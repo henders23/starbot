@@ -6,7 +6,7 @@ const ABLE=/trooper|hunter|reaper/;
 export class Squads{
   constructor(G){this.G=G;this.t=1;this.L=[];this.q=[];this.cx=0;this.cz=0;this.camp=0;this.nt=6;this.told=false;}
   release(e){e.ord=null;e.hold=false;const i=this.q.indexOf(e);if(i>=0)this.q.splice(i,1);}
-  ok(e){return e.alive&&!e.out&&!e.com&&!e.held&&!(e.hack>0)&&!(e.groove>0)&&!e.crawl&&!(e.panic>0);}
+  ok(e){return e.alive&&!e.void&&!e.out&&!e.com&&!e.held&&!(e.hack>0)&&!(e.groove>0)&&!e.crawl&&!(e.panic>0);}
   update(dt){const G=this.G,p=G.player;
     if(Math.hypot(p.x-this.cx,p.z-this.cz)>3.2){this.cx=p.x;this.cz=p.z;this.camp=0;}else this.camp+=dt;this.nt-=dt;
     const e=this.q.shift();if(e&&this.ok2(e))this.route(e); // one route a frame keeps this cheap

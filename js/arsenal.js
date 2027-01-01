@@ -24,8 +24,8 @@ export class Arsenal{
 
   // special rounds call this when they land
   land(s,tgt){const G=this.G;
-    if(s.sp==='well'){const y=clamp(s.y-s.dy*.6,1.8,3.2);this.wells.push({x:s.x-s.dx*.8,y,z:s.z-s.dz*.8,t:3.4,n:0});G.sound('grav',s,1.8);G.shake(.3,s);}
-    else if(s.sp==='disco'){this.discos.push({x:s.x-s.dx*.5,z:s.z-s.dz*.5,y:Math.max(.5,s.y),t:4.6,r:0,in:new Set()});G.sound('disco',s);}
+    if(s.sp==='well'){const y=G.space.on?s.y:clamp(s.y-s.dy*.6,1.8,3.2);this.wells.push({x:s.x-s.dx*.8,y,z:s.z-s.dz*.8,t:3.4,n:0});G.sound('grav',s,1.8);G.shake(.3,s);}
+    else if(s.sp==='disco'){this.discos.push({x:s.x-s.dx*.5,z:s.z-s.dz*.5,y:G.space.on?s.y:Math.max(.5,s.y),t:4.6,r:0,in:new Set()});G.sound('disco',s);}
     else if(s.sp==='hack'){if(tgt){if(tgt.boss){tgt.zap=Math.max(tgt.zap,1.4);tgt.hurt(60,0,0,0);G.sound('zap',tgt);}else{tgt.hack=13;tgt.foeT=0;tgt.wind=tgt.shots=0;G.sound('hack',tgt);G.hitMark();G.stats.hits++;}for(let i=0;i<14;i++)G.fx.add(P.GLOW,s.x,s.y,s.z,rnd(-2,2),rnd(0,3),rnd(-2,2),.5,.1,.02,.6,8,2);}else G.fx.sparks(s.x,s.y,s.z,-s.dx,.3,-s.dz,6,[.2,1,.4]);}}
 
   // a hacked robot sees its old friends as targets
@@ -43,7 +43,7 @@ export class Arsenal{
       if(!b){const X=Math.hypot(d.x,d.y,d.z);muzzle(p.r,'R',v);G.shot({x:v.x,y:v.y,z:v.z,dx:d.x/X,dy:d.y/X,dz:d.z/X,v:45,dmg:110*p.mod.dmg,mine:true,col:[.7,.3,1],len:1.4,push:9});G.sound('shotgun',null,.5);p.cd=.35;return;}
       this.held={...b,t:0,r:0};if(b.e){b.e.held=true;b.e.wind=b.e.shots=0;b.e.flail=true;}else{W.falling.delete(b.q);W.remove(b.q.c);if(b.q.t==='block')W.settle?.(W.walls[b.q.wallId]||{m:new Map()},b.q);}}
     const h=this.held;if(!h)return;h.t+=dt;h.r+=dt*3;const o=h.e||h.q;if(!o.alive){if(h.e)h.e.held=false;this.held=null;return;}
-    const R=2.5+(h.e?h.e.rad:Math.max(o.h[0],o.h[2])),tx=p.x+d.x*R,tz=p.z+d.z*R,ty=Math.max(.5,p.y+1.5+d.y*R)-(h.e?h.e.h*.4:0),k=1-Math.exp(-9*dt);o.x+=(tx-o.x)*k;o.y+=(ty-o.y)*k;o.z+=(tz-o.z)*k;
+    const R=2.5+(h.e?h.e.rad:Math.max(o.h[0],o.h[2])),tx=p.x+d.x*R,tz=p.z+d.z*R,ty=Math.max(G.space.on?-1e9:.5,p.y+1.5+d.y*R)-(h.e?h.e.h*.4:0),k=1-Math.exp(-9*dt);o.x+=(tx-o.x)*k;o.y+=(ty-o.y)*k;o.z+=(tz-o.z)*k;
     if(h.e){o.vx=o.vz=0;o.spin=h.r;o.tilt=.5;}else{o.jy=h.r;W.place(o);}
     for(const s of['L','R']){muzzle(p.r,s,v);G.fx.bolt(v.x,v.y,v.z,o.x,h.e?o.cy:o.y,o.z);}G.fx.add(P.GLOW,o.x,h.e?o.cy:o.y,o.z,0,0,0,.1,.9,.7,2.5,1,5);
     if(!I.fire||h.t>6||!p.alive||p.gun!==6)this.fling(p);}
@@ -53,12 +53,12 @@ export class Arsenal{
   update(dt){const G=this.G,W=G.world,fx=G.fx,p=G.player;
     for(let i=this.beams.length-1;i>=0;i--){const b=this.beams[i],k=b.t/.38,[x,y,z]=b.o,[X,Y,Z]=b.d,L=b.L;for(const[w,c]of[[.16,[1.2*k,5*k,9*k]],[.045,[8*k,10*k,11*k]]])fx.streak(x+X*L/2,y+Y*L/2,z+Z*L/2,X*L*1.2,Y*L*1.2+.001,Z*L*1.2,w*k,...c);if((b.t-=dt)<=0)this.beams.splice(i,1);}
     // thrown robots and scenery
-    for(let i=this.thrown.length-1;i>=0;i--){const h=this.thrown[i],o=h.o;h.t+=dt;h.vy-=11*dt;let end=h.t>2.5||!o.alive;const L=Math.hypot(h.vx,h.vy,h.vz),s=L*dt,y=h.e?o.y+o.h*.5:o.y,r=W.ray(o.x,y,o.z,h.vx/L,h.vy/L,h.vz/L,s+.4);
+    for(let i=this.thrown.length-1;i>=0;i--){const h=this.thrown[i],o=h.o;h.t+=dt;h.vy-=G.space.on?0:11*dt;let end=h.t>2.5||!o.alive;const L=Math.hypot(h.vx,h.vy,h.vz),s=L*dt,y=h.e?o.y+o.h*.5:o.y,r=W.ray(o.x,y,o.z,h.vx/L,h.vy/L,h.vz/L,s+.4);
       if(r.c){if(r.c.prop&&!r.c.prop.armor)W.hurt(r.c.prop,400,h.vx*.4,3,h.vz*.4);end=true;}else{o.x+=h.vx*dt;o.y+=h.vy*dt;o.z+=h.vz*dt;}
-      if(h.e){o.spin=(o.spin||0)+dt*16;o.tilt=.9;if(o.y<0)o.y=0,end=true;}else if(o.alive){o.jy+=dt*9;W.place(o);if(o.y<.2)end=true;}
+      if(h.e){o.spin=(o.spin||0)+dt*16;o.tilt=.9;if(o.y<0&&!G.space.on)o.y=0,end=true;}else if(o.alive){o.jy+=dt*9;W.place(o);if(o.y<.2&&!G.space.on)end=true;}
       if(h.foe){if(Math.random()<dt*40)fx.smoke(o.x,y,o.z,1,.5,.2);if(p.alive&&!h.pl&&Math.hypot(p.x-o.x,p.z-o.z)<Math.max(o.h[0],o.h[2])+.65&&Math.abs(p.y+(p.tilt>.5?.3:1)-y)<o.h[1]+(p.tilt>.5?.45:.95)){h.pl=1;p.hurt(22,o.x-h.vx,o.z-h.vz);p.vx+=h.vx*.5;p.vz+=h.vz*.5;G.shake(.6);G.sound('bonk');end=true;}}else fx.add(P.GLOW,o.x,y,o.z,0,0,0,.25,.5,.1,2.5,1,5);
       for(const e of G.enemies)if(e.alive&&!e.out&&!h.hit.has(e)&&Math.hypot(e.x-o.x,e.z-o.z)<e.rad+.85&&Math.abs(e.cy-y)<e.h*.5+.8){h.hit.add(e);e.hurt(h.dmg,h.vx*2.2,12,h.vz*2.2);G.sound('bonk',e);G.hitMark();G.hitStop=.03;if(--h.n<=0)end=true;}
-      if(end){this.thrown.splice(i,1);const x=o.x,z=o.z;G.sound('break',o);G.shake(.3,o);if(h.e){o.held=false;if(o.alive)G.kill(o,h.vx*1.6,10,h.vz*1.6,'gun');}else if(o.alive)W.hurt(o,9999,h.vx*.35,4,h.vz*.35);if(h.foe)G.fx.smoke(x,Math.max(.4,y),z,6,1.2,.25);else G.explode(x-h.vx*dt,Math.max(.5,y),z-h.vz*dt,2.6,90,[.7,.35,1],null,1);}}
+      if(end){this.thrown.splice(i,1);const x=o.x,z=o.z;G.sound('break',o);G.shake(.3,o);if(h.e){o.held=false;if(o.alive)G.kill(o,h.vx*1.6,10,h.vz*1.6,'gun');}else if(o.alive)W.hurt(o,9999,h.vx*.35,4,h.vz*.35);if(h.foe)G.fx.smoke(x,Math.max(.4,y),z,6,1.2,.25);else G.explode(x-h.vx*dt,Math.max(G.space.on?-1e9:.5,y),z-h.vz*dt,2.6,90,[.7,.35,1],null,1);}}
     // black holes
     this.hole.visible=this.wells.length>0;
     for(let i=this.wells.length-1;i>=0;i--){const w=this.wells[i],R=11;w.t-=dt;const g=Math.min(1,(3.4-w.t)*3)*Math.min(1,w.t*5+.3),sz=.62*g+Math.sin(G.time*30)*.02;this.hole.position.set(w.x,w.y,w.z);this.hole.scale.setScalar(sz);
@@ -74,7 +74,7 @@ export class Arsenal{
       {const dx=w.x-p.x,dz=w.z-p.z,d=Math.hypot(dx,dz)||1;if(d<8&&d>1.5){p.vx+=dx/d*dt*16*(1-d/9);p.vz+=dz/d*dt*16*(1-d/9);}}
       if(w.t<=0){this.wells.splice(i,1);G.explode(w.x,w.y,w.z,7,230,[.75,.4,1]);for(let k=0;k<26;k++)W.chunk(w.x,w.y,w.z,rnd(-11,11),rnd(2,10),rnd(-11,11),rnd(.12,.34),0x4a4f55,pick([0,1,2]));G.shake(.6,w);}}
     // party bombs
-    for(let i=this.discos.length-1;i>=0;i--){const d=this.discos[i];d.t-=dt;d.r+=dt*4;d.y=damp(d.y,2.9,4,dt);const beat=Math.floor(G.time*4);
+    for(let i=this.discos.length-1;i>=0;i--){const d=this.discos[i];d.t-=dt;d.r+=dt*4;d.y=damp(d.y,G.space.on?d.y:2.9,4,dt);const beat=Math.floor(G.time*4);
       for(let k=0;k<7;k++){const a=d.r+k*.9,c=HUES[(k+beat)%5],X=Math.sin(a),Z=Math.cos(a),h=W.ray(d.x,d.y,d.z,X*.72,-.69,Z*.72,9),L=h.t;fx.streak(d.x+X*.72*L/2,d.y-.69*L/2,d.z+Z*.72*L/2,X*.72*L,-.69*L,Z*.72*L,.05,c[0]*.7,c[1]*.7,c[2]*.7,.8);fx.add(P.GLOW,d.x+X*.72*L,d.y-.69*L+.05,d.z+Z*.72*L,0,0,0,.05,.5,.5,c[0]*.5,c[1]*.5,c[2]*.5);}
       if(Math.random()<dt*10){const c=HUES[beat%5];fx.light(d.x,d.y,d.z,new THREE.Color(c[0]/9,c[1]/9,c[2]/9),60,.22,14);}
       for(const e of G.enemies)if(e.alive&&!e.out&&!e.com&&!e.held&&Math.hypot(e.x-d.x,e.z-d.z)<7.5){if(e.boss){if(!d.in.has(e)){d.in.add(e);e.zap=2;}continue;}if(!d.in.has(e)){d.in.add(e);}e.groove=.2;}

@@ -27,12 +27,13 @@ export class Player{
   magOf(i){return Math.round(GUNS[i].mag*this.mod.mag);}
   swap(i){if(!this.own[i]||i===this.gun)return;this.gun=i;this.rel=0;this.cd=.16;this.G.sound('reload');const g=GUNS[i];if(g.hint&&!this.hinted){this.hinted=true;this.G.say(g.hint);}}
   reload(){const g=GUNS[this.gun],a=this.ammo[this.gun];if(this.rel>0||a.m>=this.magOf(this.gun)||(!g.inf&&a.r<=0))return;this.rel=g.rel;this.G.sound('reload');}
-  startDive(ix,iz){if(this.dive||!this.alive)return;let l=Math.hypot(ix,iz);if(l<.2){ix=Math.sin(this.yaw);iz=Math.cos(this.yaw);l=1;}
+  startDive(ix,iz){if(this.G.space.on)return this.G.space.boost();if(this.dive||!this.alive)return;let l=Math.hypot(ix,iz);if(l<.2){ix=Math.sin(this.yaw);iz=Math.cos(this.yaw);l=1;}
     this.tx=ix/l;this.tz=iz/l;const s=8.4*this.mod.speed;this.vx=this.tx*s;this.vz=this.tz*s;this.vy=4.6;this.dive={t:0,land:false};this.G.sound('dive');this.G.stats.dives++;}
   update(dt,rdt,I){
     const G=this.G,W=G.world;this.hurtT+=dt;this.inv=Math.max(0,this.inv-dt);
     const s=Math.sin(this.yaw),c=Math.cos(this.yaw);
     // I.mx: right, I.mz: forward
+    if(G.space.on)G.space.drive(this,dt,I);else{
     const wx=s*I.mz-c*I.mx,wz=c*I.mz+s*I.mx;
     if(this.alive){
       if(this.dive){const d=this.dive;d.t+=dt;this.tilt=damp(this.tilt,d.up?0:1,d.up?9:13,dt);
@@ -43,7 +44,7 @@ export class Player{
         const v2=Math.hypot(this.vx,this.vz);this.step+=v2*dt;if(this.step>1.75){this.step=0;G.sound('step');}}
     }else{this.vx*=Math.exp(-3*dt);this.vz*=Math.exp(-3*dt);this.tilt=damp(this.tilt,1,6,dt);}
     for(const q of W.vents){const dx=q.x-this.x,dz=q.z-this.z,d=Math.hypot(dx,dz);if(d<14&&d>1.2){const f=dt*34/(1+d*.35);this.vx+=dx/d*f;this.vz+=dz/d*f;}}
-    this.move(dt);
+    this.move(dt);}
     // weapons
     this.cd-=dt;this.ndcd-=dt;this.recL=damp(this.recL,0,14,dt);this.recR=damp(this.recR,0,14,dt);this.bloom=damp(this.bloom,0,7,dt);
     if(this.rel>0){this.rel-=dt;if(this.rel<=0){const g=GUNS[this.gun],a=this.ammo[this.gun],n=this.magOf(this.gun)-a.m;if(g.inf)a.m+=n;else{const q=Math.min(n,a.r);a.m+=q;a.r-=q;}}}
@@ -111,7 +112,7 @@ export class Enemy{
   get cy(){return this.y+(this.t.fly?0:this.low?.4:this.h*.56);}
   alert(){if(this.state==='idle'){this.state='fight';this.cd=rnd(.25,.9);this.G.fx.add(P.GLOW,this.x,this.y+this.h+.3,this.z,0,.6,0,.4,.22,.05,8,1.4,.3);}}
   has(k){return!this.parts[k]||this.parts[k].hp>0;}
-  update(dt){const G=this.G,W=G.world,t=this.t,r=this.r;let p=G.player;this.rec=damp(this.rec,0,12,dt);r.tint=this.lead?[2.1,.62,.5]:null;
+  update(dt){if(this.G.space.enemy(this,dt))return;const G=this.G,W=G.world,t=this.t,r=this.r;let p=G.player;this.rec=damp(this.rec,0,12,dt);r.tint=this.lead?[2.1,.62,.5]:null;
     if(r.stepped&&t.smash&&this.alive){r.stepped=false;const k=this.boss?1.2:.5;G.sound('land',this,k);if(this.boss){G.shake(.1,this);G.fx.smoke(this.x+rnd(-1,1),.1,this.z+rnd(-1,1),2,1.1,.25);}}
     if(this.held){if(Math.random()<dt*12)G.fx.sparks(this.x,this.cy,this.z,0,0,0,2,[.7,.4,1],4);return;}
     if(this.hack>0&&this.alive){this.hack-=dt;this.foeT-=dt;r.tint=[.45,1.7,.7];p=G.ars.foe(this);if(Math.random()<dt*9)G.fx.add(P.GLOW,this.x+rnd(-.4,.4),this.y+this.h+.2,this.z+rnd(-.4,.4),0,1,0,.5,.09,.02,.5,8,2);if(this.hack<=0){G.explode(this.x,this.cy,this.z,2.4,60,[.3,1,.5],this);G.kill(this,rnd(-20,20),8,rnd(-20,20),'hack');return;}}
@@ -235,6 +236,6 @@ export class Enemy{
     if(this.boss&&pt.k!=='leg'){G.say(pt.nm+' destroyed');G.hitStop=.18;this.stun=Math.max(this.stun,1.1);this.beam=this.beamW=0;this.shots=0;this.wind=0;G.pickup('ammo',this.x+rnd(-3,3),this.z+rnd(-3,3));if(pt.boom)G.dly.push({t:.25,f:()=>{if(this.alive){G.explode(this.x,2.6,this.z,6,60,undefined,null);this.hurt(this.max*.16,0,0,0);}}});
       if(this.n==='dread'&&this.parts.plateL.hp<=0&&this.parts.plateR.hp<=0&&!this.open){this.open=true;G.dly.push({t:1.4,f:()=>this.alive&&G.say('The core is exposed')});}}}
   draw(dt){const r=this.r,S=this.boss&&SKIN[this.n];if(S)S.u.uDmg.value=clamp(1-this.hp/this.max,0,1)*.75;const c=this.G.camP,q=this.st||(this.st={aim:this.aim});r.far=Math.hypot(c.x-this.x,c.z-this.z)>this.G.g.q.lod*(this.boss?2.2:1);if(this.state==='idle')this.aim.set(Math.sin(this.yaw),-.1,Math.cos(this.yaw));
-    Object.assign(q,{x:this.x,y:this.y,z:this.z,yaw:this.yaw,vx:this.ice>0?0:this.vx,vz:this.ice>0?0:this.vz,tilt:this.tilt,tx:this.tx,tz:this.tz,air:this.drop||this.air||this.float>0||this.fly2,recR:this.t.twin&&this.rs==='L'?0:this.rec,recL:this.n==='heavy'||this.t.twin&&this.rs!=='L'?0:this.rec,crouch:this.stq>0?1:this.cr,kn:this.kn,crawl:this.crawl,club:this.disarmed&&this.limb&&!this.crawl,lift:this.up?1:0,relaxed:this.state==='idle',spin:this.spin,flail:this.flail,twist:this.twist,swing:this.swing>0?1-this.swing:0,rev:this.rev>0||this.dash>0?1:0,curl:this.curl,sink:this.sink,prone:this.prone||this.crawl||this.down>0});
+    Object.assign(q,{x:this.x,y:this.y,z:this.z,yaw:this.yaw,vx:this.ice>0?0:this.vx,vz:this.ice>0?0:this.vz,tilt:this.tilt,tx:this.tx,tz:this.tz,air:this.drop||this.air||this.float>0||this.fly2||this.void,recR:this.t.twin&&this.rs==='L'?0:this.rec,recL:this.n==='heavy'||this.t.twin&&this.rs!=='L'?0:this.rec,crouch:this.stq>0?1:this.cr,kn:this.kn,crawl:this.crawl,club:this.disarmed&&this.limb&&!this.crawl,lift:this.up?1:0,relaxed:this.state==='idle',spin:this.spin,flail:this.flail,twist:this.twist,swing:this.swing>0?1-this.swing:0,rev:this.rev>0||this.dash>0?1:0,curl:this.curl,sink:this.sink,prone:this.prone||this.crawl||this.down>0});
     if(!(this.ice>0)||!this.posed){pose(r,q,dt);this.posed=true;}this.G.bots.draw(r);if(this.hs){for(const h of this.hs)if(r.hide[h.j])h.r=0;else h.p.set(h.o[1],h.o[2],h.o[3]).applyMatrix4(r.o[h.j].matrixWorld);this.hsOk=true;}}
 }

@@ -80,7 +80,7 @@ export class World{
       if(d>1e-8){d=Math.sqrt(d);b.x=qx+dx/d*r;b.z=qz+dz/d*r;}
       else{const a=[b.x-c.x0+r,c.x1-b.x+r,b.z-c.z0+r,c.z1-b.z+r],m=Math.min(...a),i=a.indexOf(m);if(i===0)b.x=c.x0-r;else if(i===1)b.x=c.x1+r;else if(i===2)b.z=c.z0-r;else b.z=c.z1+r;}});return t;}
   ray(x,y,z,dx,dy,dz,max,skip){const H=this.hitR||(this.hitR={});H.t=max;H.c=null;H.nx=-dx;H.ny=-dy;H.nz=-dz;
-    if(dy<0){const t=-y/dy;if(t<H.t){H.t=t;H.c='floor';H.nx=0;H.ny=1;H.nz=0;}}
+    const S=this.ship;if(dy<0){const t=-y/dy,q=S&&this.roomAt(x+dx*t,z+dz*t);if(t<H.t&&(!S||t>=0&&q&&!q.gone)){H.t=t;H.c='floor';H.nx=0;H.ny=1;H.nz=0;}}
     else if(dy>0){const r=this.roomAt(x,z);if(r){const t=(r.h-y)/dy;if(t<H.t&&t>0){const q=this.roomAt(x+dx*t,z+dz*t);if(!q||q.h<=r.h+.1){H.t=t;H.c='ceil';H.nx=0;H.ny=-1;H.nz=0;}}}}
     let i=Math.floor(x/2),j=Math.floor(z/2);const si=dx>0?1:-1,sj=dz>0?1:-1,ti=Math.abs(2/dx),tj=Math.abs(2/dz);let ni=dx?((dx>0?i+1:i)*2-x)/dx:1e9,nj=dz?((dz>0?j+1:j)*2-z)/dz:1e9,t=0;
     for(let n=0;n<80&&t<H.t;n++){const l=this.hash.get(i*4096+j);
@@ -90,7 +90,7 @@ export class World{
         u=(c.z0-z)/dz;v=(c.z1-z)/dz;if(dz===0){if(z<c.z0||z>c.z1)continue;}else{let s=-1;if(u>v){const q=u;u=v;v=q;s=1;}if(u>a){a=u;ax=2;sg=s;}if(v<b)b=v;if(a>b)continue;}
         if(a<H.t&&ax>=0){H.t=a;H.c=c;H.nx=ax===0?sg:0;H.ny=ax===1?sg:0;H.nz=ax===2?sg:0;}}
       if(ni<nj){t=ni;ni+=ti;i+=si;}else{t=nj;nj+=tj;j+=sj;}}
-    return H;}
+    if(S&&(!H.c||this.game.space.outside(x,y,z)))S.ray(x,y,z,dx,dy,dz,H);return H;}
   sees(a,ay,b,by){const dx=b.x-a.x,dy=by-ay,dz=b.z-a.z,d=Math.hypot(dx,dy,dz)||1;const h=this.ray(a.x,ay,a.z,dx/d,dy/d,dz/d,d,c=>c.prop&&c.prop.def.glass);return h.t>=d-.05;}
   // ---- navigation: one distance field toward the player, shared by everyone ----
   flood(px,pz){const{nx,nz,nav,flow}=this;flow.fill(-1);let i=Math.floor((px-this.x0)*2),j=Math.floor((pz-this.z0)*2);const q=this.q||(this.q=new Int32Array(nx*nz));let a=0,b=0;
@@ -122,7 +122,7 @@ export class World{
   // wall of destructible blocks from (x,z) along x or z
   blocks(x,z,len,rows,ax,tint=0xffffff){const w={id:this.walls.length,m:new Map()};this.walls.push(w);for(let b=0;b<rows;b++)for(let a=0;a<len*2;a++){const q=a*.5+.25;const p=this.prop('block',ax?x:x+q,.25+b*.5,ax?z+q:z,{ry:ax?Math.PI/2:0,tint,wallId:w.id,bx:a,by:b,fixed:true});if(p)w.m.set(a+','+b,p);}
     const e=ax?[x-.16,z,x+.16,z+len]:[x,z-.16,x+len,z+.16];if(rows>=5)this.grid.fill(...e.map((v,i)=>v+(i<2?-.05:.05)),1);return w;}
-  hurt(p,dmg,ix=0,iy=0,iz=0,src){if(!p.alive||p.armor)return;p.hp-=dmg;if(p.hang&&dmg>0){p.hang=false;this.falling.add(p);this.game.sound('clank',p);}
+  hurt(p,dmg,ix=0,iy=0,iz=0,src){if(!p.alive||p.armor)return;if(p.hurt)return p.hurt(dmg,ix,iy,iz);p.hp-=dmg;if(p.hang&&dmg>0){p.hang=false;this.falling.add(p);this.game.sound('clank',p);}
     if(p.hp<=0)this.kill(p,ix,iy,iz);else if(p.def.hp>80){p.tint.multiplyScalar(.985);this.place(p);if(p.hp<p.def.hp*.55)this.smokers.add(p);}}
   kill(p,ix,iy,iz){if(!p.alive)return;p.alive=false;this.remove(p.c);this.place(p);p.set.free.push(p.i);this.smokers.delete(p);this.props.splice(this.props.indexOf(p),1);this.falling.delete(p);
     const d=p.def,G=this.game,fx=this.fx;this.damage+=d.pts;G.onBreak(p);
@@ -150,7 +150,7 @@ export class World{
   chunk(x,y,z,vx,vy,vz,s,col,k=0){const D=this.deb[k];let b=D.a[D.at];if(!b)D.a[D.at]=b={q:new THREE.Quaternion(),c:new THREE.Color()};D.at=(D.at+1)%D.n;
     b.x=x;b.y=y;b.z=z;b.vx=vx;b.vy=vy;b.vz=vz;b.s=s;b.c.set(col);b.l=rnd(12,22);b.w=new THREE.Vector3(rnd(-9,9),rnd(-9,9),rnd(-9,9));b.q.set(rnd(-1,1),rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize();b.rest=false;b.on=true;return b;}
   // shared integrator for debris and robot parts
-  body(b,dt,r){if(b.rest&&!this.vents.length&&!this.zones?.length){if(b.chk===undefined||(b.chk-=dt)<0){b.chk=.4;if(this.ground(b.x,b.z,.02,b.y)<b.y-r-.12)b.rest=false;}return;}
+  body(b,dt,r){if(this.ship&&this.game.space.free(b.x,b.y,b.z)){b.rest=false;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;World.spin(b,dt);return;}if(b.rest&&!this.vents.length&&!this.zones?.length){if(b.chk===undefined||(b.chk-=dt)<0){b.chk=.4;if(this.ground(b.x,b.z,.02,b.y)<b.y-r-.12)b.rest=false;}return;}
     for(const v of this.vents){const dx=v.x-b.x,dy=v.y-b.y,dz=v.z-b.z,q=Math.hypot(dx,dy,dz);if(q<15){const f=dt*190/(q+1.5);b.vx+=dx/q*f;b.vy+=dy/q*f+dt*6;b.vz+=dz/q*f;b.rest=false;if(q<1.3){b.out=true;}}}
     if(b.out){b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;World.spin(b,dt);b.l-=dt*2;return;}
     let gv=15;if(this.zones)for(const z of this.zones)if(Math.hypot(b.x-z.x,b.z-z.z)<z.r){gv=b.y<2.6?-5:1;b.rest=false;}
@@ -207,7 +207,7 @@ export class World{
         fragmentShader:'varying float h;varying vec3 n,e,c;void main(){float f=abs(dot(normalize(n),normalize(e)));gl_FragColor=vec4(c*pow(f,2.5)*h*h*.085*smoothstep(1.,4.,length(e)),1.);}'});
       const im=this.coneM=new THREE.InstancedMesh(g,m,this.cones.length);im.frustumCulled=false;im.renderOrder=6;this.cones.forEach(([x,y,z,c],i)=>{im.setMatrixAt(i,new THREE.Matrix4().makeScale(1,y,1).setPosition(x,y-.05,z));im.setColorAt(i,new THREE.Color(c));});this.scene.add(im);}}
   // draw only rooms that can be seen: the one you are in, and those next to it
-  cull(x,z){const near=r=>x>r.x-9&&x<r.x+r.w+9&&z>r.z-9&&z<r.z+r.d+9;this.floors??=this.rooms.map(r=>r.fm);for(const r of this.rooms){const v=near(r);r.mesh.visible=r.fm.visible=v;r.fm.userData.on=v;}for(const k in this.sets){const q=this.sets[k];q.im.visible=q.im.count>0&&near(q.room);}}
+  cull(x,z){const near=r=>x>r.x-9&&x<r.x+r.w+9&&z>r.z-9&&z<r.z+r.d+9;this.floors??=this.rooms.map(r=>r.fm);const S=this.ship,sp=S&&this.game.space,far=sp&&(sp.on||!!this.game.cin);for(const r of this.rooms){const v=S?!r.gone&&(near(r)||!!r.sh&&far):near(r);r.vis=v;r.mesh.visible=v||!!r.sh&&far&&!r.blown;r.fm.visible=v;r.fm.userData.on=v;}for(const k in this.sets){const q=this.sets[k];q.im.visible=q.im.count>0&&(q.room?q.room.vis:true);}}
   // molten pool: blocks navigation, but not falling in
   pool(r,x0,z0,x1,z1){this.pools.push({x0,z0,x1,z1});const t=r.th,w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2;for(const s of[-1,1]){r.g.box(cx,.12,cz+s*(d/2+.14),w+.5,.34,.28,t.trim,MT,{b:.05}).box(cx+s*(w/2+.14),.12,cz,.28,.34,d+.5,t.trim,MT,{b:.05});}
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d).rotateX(-Math.PI/2),new THREE.ShaderMaterial({uniforms:{t:{value:0}},vertexShader:'varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
@@ -230,12 +230,12 @@ export function sky(scene){const g=new THREE.Group();
       void main(){vec3 v=normalize(d);vec3 c=vec3(.004,.006,.012);float a=n(v*3.)*.6+n(v*7.)*.3+n(v*15.)*.1;float bd=exp(-pow(dot(v,normalize(vec3(.35,.86,.38)))*3.2,2.));c=vec3(.0015,.002,.003)+vec3(.05,.045,.042)*bd*(.25+pow(a,2.)*1.6)*smoothstep(.75,.35,n(v*9.+3.)*bd);
       vec3 q=v*140.;vec3 i=floor(q);float s=h(i);if(s>.965){vec3 o=fract(q)-.5;c+=vec3(1.,.95,.9)*smoothstep(.22,.0,length(o))*(s-.965)*70.;}
       float u=max(dot(v,normalize(vec3(.75,.32,-.55))),0.);c+=vec3(1.,.8,.55)*(pow(u,1800.)*40.+pow(u,60.)*.12);gl_FragColor=vec4(c,1.);}`}));
-  const pl=new THREE.Mesh(new THREE.SphereGeometry(150,48,32),new THREE.ShaderMaterial({vertexShader:'varying vec3 n,p,w;void main(){n=normalize(normal);p=position;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  const pl=new THREE.Mesh(new THREE.SphereGeometry(150,48,32),new THREE.ShaderMaterial({depthWrite:false,vertexShader:'varying vec3 n,p,w;void main(){n=normalize(normal);p=position;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec3 n,p,w;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float s(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){vec3 L=normalize(vec3(.75,.5,-.35)),N=normalize(n),V=normalize(cameraPosition-w);float y=p.y*.05+p.x*.012;float b=s(vec2(y*2.,1.))*.5+s(vec2(y*6.+s(p.xy*.03)*1.6,3.))*.35+s(vec2(p.x*.03+y*3.,y*9.))*.25;
       vec3 c=mix(vec3(.55,.16,.06),vec3(.95,.66,.38),b);float d=max(dot(N,L),0.);float r=pow(1.-clamp(dot(N,V),0.,1.),3.);gl_FragColor=vec4(c*d*1.25+vec3(1.,.5,.22)*r*(d*1.4+.03),1.);}`}));
   pl.position.set(330,-15,120);g.add(st,pl);
   // distant warships
   const G=new Geo(1);for(const[x,y,z,s]of[[260,35,-110,1],[330,70,-10,.8],[190,-25,-190,.9],[60,30,-260,1.2],[-40,50,-300,.9],[40,30,300,1.1]]){const c=0x20262c;G.box(x,y,z,70*s,9*s,13*s,c,DK,{b:2}).box(x-12*s,y+7*s,z,24*s,8*s,9*s,c,DK,{b:1.5}).box(x+30*s,y,z,16*s,14*s,18*s,c,DK,{b:2});for(let i=0;i<14;i++)G.box(x-30*s+i*4.4*s,y+(i%3-1)*2*s,z-6.7*s,1.4*s,.5*s,.2,0xffd090,GL(5)).box(x-30*s+i*4.4*s,y+(i%3-1)*2*s,z+6.7*s,1.4*s,.5*s,.2,0xffd090,GL(5));G.box(x+39*s,y,z,1.5*s,8*s,12*s,0x50b0ff,GL(6));}
-  const sm=new THREE.Mesh(G.build(),new THREE.ShaderMaterial({vertexShader:'attribute vec3 color,aMat;varying vec3 c,n;varying float g;void main(){c=color;g=aMat.z;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 c,n;varying float g;void main(){gl_FragColor=vec4(g>0.?c*g:c*(max(dot(normalize(n),normalize(vec3(.75,.5,-.35))),0.)*2.5+.15),1.);}'}));
-  g.add(sm);g.traverse(o=>{o.frustumCulled=false;o.renderOrder=-5;});scene.add(g);return g;}
+  const sm=new THREE.Mesh(G.build(),new THREE.ShaderMaterial({depthWrite:false,vertexShader:'attribute vec3 color,aMat;varying vec3 c,n;varying float g;void main(){c=color;g=aMat.z;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 c,n;varying float g;void main(){gl_FragColor=vec4(g>0.?c*g:c*(max(dot(normalize(n),normalize(vec3(.75,.5,-.35))),0.)*2.5+.15),1.);}'}));
+  g.add(sm);g.traverse(o=>{o.frustumCulled=false;o.renderOrder=o===st?-9:o===pl?-8:-7;});g.ships=sm;scene.add(g);return g;}

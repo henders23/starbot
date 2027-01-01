@@ -30,6 +30,7 @@ kbd{font:700 15px "Saira Condensed",sans-serif;background:#2c3336;padding:2px 7p
 /* in-game display */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:2;text-shadow:0 1px 3px #000c}
 body.play #view{cursor:none}
+#hud{transition:opacity .3s}.cin #hud{opacity:0}body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;background:#000;z-index:1;pointer-events:none;transition:height .45s}body::before{top:0}body::after{bottom:0}body.cin::before,body.cin::after{height:10vh}
 .bar{height:9px;background:#0009;overflow:hidden}.bar i{display:block;height:100%;background:var(--bone);transform-origin:left}
 #goal{position:absolute;left:26px;top:22px;max-width:min(330px,29vw)}#goalT{font:700 25px/1.1 "Saira Condensed",sans-serif}#goalS{color:var(--red);font:700 21px "Saira Condensed",sans-serif}#goalB{margin-top:6px;width:min(220px,100%)}#goalB i{background:var(--red)}
 #dmg{position:absolute;right:26px;top:22px;text-align:right;font-size:15px}#bill{font:700 28px/1 "Saira Condensed",sans-serif}
@@ -59,7 +60,7 @@ h1 small{display:block;font-size:.42em;letter-spacing:0;line-height:1;color:#e04
 <div id="boot">Loading the ship</div>
 <section id="menu" class="pane">
   <div><h1><small>Warbot:</small> Hullbreaker</h1><p>You are a war robot. Board the cruiser, dive through the gunfire in slow motion, and wreck whatever is in the way. Ammo is limited, so grab what they drop.</p></div>
-  <nav><button id="bCap" class="hot">Capture the bridge<small>Three rooms, two sub-bosses, one Dreadnought</small></button><button id="bSur">Survive the waves<small>Hold the arena and pick upgrades</small></button><button id="bRng">Weapons playground<small>All ten guns, endless ammo, no dying</small></button><button id="bOpt" class="thin">Settings</button><span id="best"></span></nav>
+  <nav><button id="bCap" class="hot">Capture the bridge<small>Three rooms, two sub-bosses, one Dreadnought</small></button><button id="bWrk">Wreck the warship<small>Tear it apart, piece by piece, then get out</small></button><button id="bSur">Survive the waves<small>Hold the arena and pick upgrades</small></button><button id="bRng">Weapons playground<small>All ten guns, endless ammo, no dying</small></button><button id="bOpt" class="thin">Settings</button><span id="best"></span></nav>
   <div class="keys"><span><kbd>W A S D</kbd>Move</span><span><kbd>Mouse</kbd>Aim and fire</span><span><kbd>Space</kbd>Slow-motion dive</span><span><kbd>Shift</kbd>Slow time</span><span><kbd>Right click</kbd>Zoom</span><span><kbd>G</kbd>Grenade</span><span><kbd>Q</kbd>Shockwave</span><span><kbd>1 to 0</kbd>Weapons</span><span><kbd>R</kbd>Reload</span><span><kbd>Esc</kbd>Pause</span></div>
 </section>
 <section id="hud" hidden>
