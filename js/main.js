@@ -215,7 +215,7 @@ class Game{
       else if(s.t>.012){this.fx.streak(s.x-s.dx*k*.5,s.y-s.dy*k*.5,s.z-s.dz*k*.5,s.dx*k,s.dy*k,s.dz*k,s.mine?.016:.032,c[0]*b*1.5,c[1]*b*1.3,c[2]*b*1.3);if(!s.mine)this.fx.streak(s.x,s.y,s.z,s.dx*.34,s.dy*.34,s.dz*.34,.07,c[0]*7,c[1]*6,c[2]*5);}
       if(dead)S.splice(i,1);}
     for(let i=this.nades.length-1;i>=0;i--){const n=this.nades[i];n.t-=dt;W.body(n,dt,.14);n.rest=false;let near=false;if(!n.foe)for(const e of this.enemies)if(e.alive&&Math.hypot(e.x-n.x,e.cy-n.y,e.z-n.z)<e.rad+.45)near=true;
-      this.fx.add(P.GLOW,n.x,n.y,n.z,0,0,0,.06,.16+.1*(Math.sin(n.t*40)>0),.1,8,2,.5);if(Math.random()<dt*60)this.fx.add(P.GLOW,n.x,n.y,n.z,0,0,0,.3,.07,.02,4,1.2,.3);if(n.t<=0||near){this.nades.splice(i,1);n.foe?this.explode(n.x,n.y+.1,n.z,3.8,70):this.explode(n.x,n.y+.1,n.z,4.8*Math.sqrt(p.mod.boom),165);}}}
+      this.fx.add(P.GLOW,n.x,n.y,n.z,0,0,0,.06,.16+.1*(Math.sin(n.t*40)>0),.1,8,2,.5);if(Math.random()<dt*60)this.fx.add(P.GLOW,n.x,n.y,n.z,0,0,0,.3,.07,.02,4,1.2,.3);if(n.t<=0||near){this.nades.splice(i,1);n.foe?this.explode(n.x,n.y+.1,n.z,3.8,58):this.explode(n.x,n.y+.1,n.z,4.8*Math.sqrt(p.mod.boom),165);}}}
   // ---- camera ----
   camera(dt,rdt){const p=this.player,c=this.cam,W=this.world;this.shakeV=Math.max(0,this.shakeV-rdt*1.9);this.kick=damp(this.kick,0,12,rdt);this.rv+=(-210*this.rp-20*this.rv)*rdt;this.rp=clamp(this.rp+this.rv*rdt,-.03,.06);this.rr=damp(this.rr,0,13,rdt);this.rz=damp(this.rz,0,9,rdt);
     if(this.state==='menu'){const t=this.time*.12,asp=innerWidth/innerHeight;const a=p.yaw+.45+Math.sin(t)*.22,r=asp<1?3.1:3.5;c.position.set(p.x+Math.sin(a)*r,1.35+Math.sin(t*.7)*.12,p.z+Math.cos(a)*r);const side=asp<1?0:1.05;c.fov=asp<1?70:44;c.lookAt(p.x-Math.cos(a)*side,asp<1?1.25:1.2,p.z+Math.sin(a)*side);c.updateProjectionMatrix();return;}
@@ -290,4 +290,4 @@ class Game{
     if(!menu)this.hud();}
 }
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`,money=n=>n.toLocaleString('en-US')+' cr';
-try{const o=store.get('opt',{}).quality;await Promise.all([loadSurfaces(img,o==='low'),loadSkins(!touch&&o!=='low',k=>{$('boot').textContent='Loading '+Math.round(k*100)+'%';})]);window.game=new Game();game.zoneT=zoneOf;window.THREE_=THREE;}catch(e){console.error(e);$('boot').textContent='This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try a recent version of Chrome, Edge or Firefox.';}
+try{const o=store.get('opt',{}).quality;await Promise.all([loadSurfaces(img,o==='low'),loadSkins(!touch&&o!=='low',k=>{$('boot').textContent='Loading '+Math.round(k*100)+'%';})]);window.game=new Game();window.THREE_=THREE;}catch(e){console.error(e);$('boot').textContent='This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try a recent version of Chrome, Edge or Firefox.';}

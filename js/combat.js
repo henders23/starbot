@@ -34,5 +34,5 @@ export function react(e,dt){const G=e.G,W=G.world,n=e.kn;if(!n)return false;cons
   for(const q of e.stumps){if(q.t>0)q.t-=dt;if(Math.random()<dt*(q.t>0?14:1.2)){v.setFromMatrixPosition(e.r.o[q.j].matrixWorld);G.fx.sparks(v.x,v.y,v.z,0,.2,0,4,[.6,.8,1],4);if(q.t>0&&Math.random()<.4)G.fx.smoke(v.x,v.y,v.z,1,.35,.06);}}
   if(!(e.down>0))return false;
   e.down-=dt;const up=e.down<.45;e.tilt=damp(e.tilt,up?(e.crawl?.9:0):1,up?9:10,dt);e.vy-=16*dt;e.y+=e.vy*dt;const g=W.ground(e.x,e.z,.25,e.y+.5);if(e.y<=g){e.y=g;e.vy=0;const k=Math.exp(-4.5*dt);e.vx*=k;e.vz*=k;if(!e.fell2){e.fell2=true;G.sound('land',e,e.t.smash?1.2:.6);G.shake(e.t.smash?.2:.06,e);G.fx.smoke(e.x,g+.1,e.z,3,.9,.25);}if(Math.hypot(e.vx,e.vz)>1.5&&Math.random()<dt*30)G.fx.sparks(e.x,g+.08,e.z,0,.3,0,3);}
-  e.x+=e.vx*dt;e.z+=e.vz*dt;W.push(e,e.rad,.8,.4,c=>{if(c.prop?.t==='glass'||c.prop?.t==='window'&&Math.hypot(e.vx,e.vz)>5){W.hurt(c.prop,60,e.vx,1,e.vz);return true;}return false;});
+  {const q=Math.hypot(e.vx,e.vz);if(q>12){e.vx*=12/q;e.vz*=12/q;}}const N=Math.max(1,Math.ceil(Math.hypot(e.vx,e.vz)*dt/.3));for(let i=0;i<N;i++){e.x+=e.vx*dt/N;e.z+=e.vz*dt/N;W.push(e,e.rad,.8,.4,c=>{if(c.prop?.t==='glass'||c.prop?.t==='window'&&Math.hypot(e.vx,e.vz)>5){W.hurt(c.prop,60,e.vx,1,e.vz);return true;}return false;});}
   if(e.down<=0&&!e.crawl)e.tilt=0;return true;}

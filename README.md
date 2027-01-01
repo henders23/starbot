@@ -3,6 +3,8 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 
 - js/main.js: loop, camera, bullets, explosions, HUD, menus
 - js/actors.js: player, weapons (GUNS), enemy types (TYPE) and AI
+- js/combat.js: where shots land, limbs coming off, staggering, knockdowns and crawling
+- js/squad.js: enemy squads, cover, flanking, grenades and panic
 - js/arsenal.js: railgun, saw blades, gravity gun, black hole, hacking darts, party bombs
 - js/hazards.js: fire, arcs, cryo, loose missiles, gravity failure. js/comedy.js: silly deaths
 - js/missions.js: capture (three rooms, three bosses), survival and weapons playground scripts, upgrades
