@@ -55,11 +55,13 @@ export const Progress={
   get perks(){return{thrust:1+.15*this.up.legs,turrets:this.up.pods>1?1:0,cutter:1+.2*this.up.arms};}
 }.load();
 
-// Experience for the modes that exist today. Retrying from a checkpoint pays only for what is new.
-export function missionXp(G){const s=G.stats,L=[];if(G.mode==='range')return[0,L];
+// Experience for a mission. Retrying from a checkpoint pays only for what is new.
+// A mission's `pay` is [label, base] and its `feat` returns [label, 0..1]. On the war map the place sets the base: op.pay.
+// Bonuses: 20% of the base for the damage bill, 15% for the best combo, 15% for the feat. Losing pays up to 25%.
+export function missionXp(G){const s=G.stats,L=[],D=G.def,op=G.op,base=op.free?D.pay?.[1]:op.pay;if(D.pay===null)return[0,L];
   if(G.mode==='survive'){const w=Math.max(0,G.mission.S.wave-1);if(w)L.push(['Waves held',w*90]);if(s.kills)L.push(['Robots scrapped',s.kills*2]);}
-  else if(G.state==='won'||G.won){L.push(G.mode==='wreck'?['Ship destroyed',1200]:['Ship captured',1000],['Damage bill',Math.round(200*clamp(G.world.damage/12e6,0,1))],['Best combo',Math.round(150*clamp(s.bestCombo/40,0,1))]);if(s.wings>1)L.push(['Both wings torn off',150]);}
-  else if(s.kills)L.push(['Robots scrapped',Math.min(250,s.kills*3)]);
+  else if(G.state==='won'||G.won){const f=D.feat?.(G);L.push([D.pay?.[0]||D.won||'Mission complete',base],['Damage bill',Math.round(base*.2*clamp(G.world.damage/12e6,0,1))],['Best combo',Math.round(base*.15*clamp(s.bestCombo/40,0,1))]);if(f)L.push([f[0],Math.round(base*.15*clamp(f[1],0,1))]);}
+  else if(s.kills)L.push(['Robots scrapped',Math.round(Math.min(base*.25,s.kills*3))]);
   const t=L.reduce((a,x)=>a+x[1],0),paid=s.xpPaid||0;s.xpPaid=Math.max(t,paid);return[Math.max(0,t-paid),L.filter(x=>x[1]>0)];}
 
 // ---- in play ----
