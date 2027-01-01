@@ -52,7 +52,7 @@ class Game{
     for(const[x,y,z,q]of w.cables||[]){if(!q)continue;const H=w.roomAt(x,z)?.h||10,c=new THREE.Mesh(cg,cm);c.scale.y=H-y;c.position.set(x,(H+y)/2,z);w.scene.add(c);w.anim.push(()=>{c.visible=q.alive&&q.hang;});}
     this.hz=new Hazards(this);this.sq=new Squads(this);this.rp=this.rv=this.rr=this.rz=0;this.ars?.dispose();this.ars=new Arsenal(this);
     this.player=new Player(this,w.start);fit(this.player);this.stats={shots:0,hits:0,kills:0,dives:0,bestCombo:0,space:0,t:0,wave:0,heads:0,gags:0};
-    this.mission={capture,survive,range}[mode](this);this.navT=0;this.calm=true;}
+    this.mission={capture,survive,range}[mode](this);this.navT=0;this.calm=true;if(this.capK!==mode){this.capK=mode;this.bots.begin();this.bots.end();w.cull(0,0);for(const r of w.rooms)r.mesh.visible=r.fm.visible=true;for(const k in w.sets)w.sets[k].im.visible=w.sets[k].im.count>0;this.g.capture(this.scene,w.rooms,[this.fx.mesh,this.fx.dec,this.blob,...w.cones.filter(c=>c.isObject3D)]);}}
   // ---- menus ----
   title(){this.state='menu';document.body.className='menu';$('menu').hidden=false;$('hud').hidden=true;$('over').hidden=true;$('pause').hidden=true;$('perks').hidden=true;
     if(this.mode!=='capture'||this.cp||this.world.damage)this.load('capture');const p=this.player;p.x=10;p.z=-7.4;p.yaw=-.5;p.relaxed=true;this.cp=0;
@@ -269,7 +269,7 @@ class Game{
     this.present(dt,rdt);}
   present(dt,rdt){const p=this.player,W=this.world,menu=this.state==='menu';
     if(menu){p.aim.set(Math.sin(p.yaw+.5),-.02,Math.cos(p.yaw+.5));p.update(rdt,rdt,{mx:0,mz:0});}
-    this.camera(dt,rdt);p.pose(dt||0);this.wear(rdt);W.cull(this.cam.position.x,this.cam.position.z);
+    this.camera(dt,rdt);{const r=W.roomAt(p.x,p.z);if(r)this.g.useProbe(this.scene,r.id);}p.pose(dt||0);this.wear(rdt);W.cull(this.cam.position.x,this.cam.position.z);
     const al=this.alarm?.5+.5*Math.sin(performance.now()*.005):0;U.uTint.value.set(lerp(U.uTint.value.x,this.alarm?1+al*.5:1,.1),lerp(U.uTint.value.y,this.alarm?.75-al*.45:1,.1),lerp(U.uTint.value.z,this.alarm?.75-al*.5:1,.1));
     const B=this.bots;B.begin();const near=this.camP.distanceTo(v.set(p.x,p.y+1.2,p.z));if(near>.95||menu||this.finalT>0)B.draw(p.r);this.garage.gear.draw(p.r,near>.95||menu||this.finalT>0);
     let n=0;const o=World.O,bl=(x,y,z,r)=>{if(n<40){o.position.set(x,y+.02,z);o.rotation.set(0,0,0);o.scale.set(r,1,r);o.updateMatrix();this.blob.setMatrixAt(n++,o.matrix);}};

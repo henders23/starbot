@@ -84,7 +84,7 @@ export function arena(w){
   for(const s of[-1,1])for(const k of[-1,1]){w.edge(k,s*18,'open');w.edge(s*18,k,'open');}
   row(x=>w.edge(x,-18,'window'),6,14);row(x=>w.edge(x,18,'window'),-14,-6);row(z=>w.edge(18,z,'big'),4,16);row(z=>w.edge(-18,z,'window'),-14,-6);
   w.begin();const S=w.static.bind(w),{c,b,K,col,one,hang}=kit(w);
-  S(A,0,0,0,8,.5,8,0x5b564b,undefined,{b:.1});A.g.box(0,.52,0,6,.03,6,0xffb347,GL(.25),{b:.005});w.signs.push(['DNG',0,.56,0,4,.7,'floor'],['HAZ',0,.02,-16.8,6,.9,'floor'],['HAZ',0,.02,16.8,6,.9,'floor'],['BAY',0,6.2,-17.5,13,1.7,0]);
+  S(A,0,0,0,8,.5,8,0x5b564b,undefined,{b:.1});A.g.box(0,.52,0,6,.03,6,0x4a4d50,[.7,.42,0],{b:.005});for(const q of[-1,1])A.g.box(q*3.05,.525,0,.08,.03,6.2,0xffa040,GL(2.2),{b:.005}).box(0,.525,q*3.05,6.2,.03,.08,0xffa040,GL(2.2),{b:.005});w.signs.push(['DNG',0,.56,0,4,.7,'floor'],['HAZ',0,.02,-16.8,6,.9,'floor'],['HAZ',0,.02,16.8,6,.9,'floor'],['BAY',0,6.2,-17.5,13,1.7,0]);
   for(const x of[-11,0,11])for(const z of[-11,0,11])w.lampAt(x,z,7.5,(x+z)%22?0xfff2e6:0xffd0a0,x||z?2.1:2.8,12);w.light(18,10,16,0xb8d0f0,3.2);w.light(-17,14,9,0xffa870,1);w.light(16,-15,9,0xb0e0f0,1);for(const[x,z]of[[0,-21],[0,21],[21,0],[-21,0]])w.light(x,z,8,0xff8a68,1);
   w.shafts.push([18,18,5,15,10,-13,-4,0xb8d0f0]);
   w.gates=[w.door(0,-18,0,4,false,'hall'),w.door(0,18,0,4,false,'hall'),w.door(18,0,1,4,false,'hall'),w.door(-18,0,1,4,false,'hall')];
