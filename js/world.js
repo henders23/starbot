@@ -35,18 +35,18 @@ export class World{
     this.nx=Math.round(this.w*2);this.nz=Math.round(this.d*2);this.nav=new Uint8Array(this.nx*this.nz);this.flow=new Int32Array(this.nx*this.nz);this.stamp=0;
     for(let j=0;j<this.nz;j++)for(let i=0;i<this.nx;i++)if(this.idAt(this.x0+i/2+.25,this.z0+j/2+.25)<0)this.nav[j*this.nx+i]=100;
     for(const r of this.rooms)this.shell(r);}
-  shell(r){const t=r.th,g=r.g,f=r.f,pl=new THREE.PlaneGeometry(r.w,r.d);
+  shell(r){const t=r.th;if(t.shell)return t.shell(this,r);const tw=t.tall||tallWall,g=r.g,f=r.f,pl=new THREE.PlaneGeometry(r.w,r.d);
     f.add(pl,r.x+r.w/2,0,r.z+r.d/2,t.floor,[.3,.62,0],-Math.PI/2);
-    g.add(pl,r.x+r.w/2,r.h,r.z+r.d/2,t.wall,[.3,.8,0],Math.PI/2);
-    const tall=r.h>6;if(tall)tallCeiling(r);else{
+    if(!t.glassRoof)g.add(pl,r.x+r.w/2,r.h,r.z+r.d/2,t.wall,[.3,.8,0],Math.PI/2);
+    const tall=r.h>6;if(t.ceil)t.ceil(r);else if(tall)tallCeiling(r);else{
     for(let x=r.x+2;x<r.x+r.w;x+=4)g.box(x,r.h-.18,r.z+r.d/2,.34,.36,r.d,t.dark,DK,{b:.05});
     const n=Math.max(1,Math.round(r.d/8));for(let i=0;i<n;i++){const z=r.z+(i+.5)*r.d/n+1.1;g.cyl(r.x+r.w/2,r.h-.5,z,.13,.13,r.w,0x8c8f8c,MT,{rz:Math.PI/2,s:8}).cyl(r.x+r.w/2,r.h-.42,z+.36,.07,.07,r.w,t.trim,MT,{rz:Math.PI/2,s:6});}
       for(let x=r.x+1;x<r.x+r.w;x+=4)for(const s of[-1,1])g.box(x,r.h/2,r.z+(s>0?r.d:0)-s*.18,.4,r.h,.36,t.wall,MT,{b:.08}).box(x,r.h-.3,r.z+(s>0?r.d:0)-s*.5,.4,.3,1,t.wall,MT,{b:.06,rx:s*.6});}
     for(let j=0;j<r.d/2;j++)for(let i=0;i<r.w/2;i++){const x=r.x+i*2+1,z=r.z+j*2+1;
       for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const o=this.idAt(x+dx*2,z+dz*2);if(o===r.id)continue;const ex=x+dx,ez=z+dz,e=this.edges.get(ex+','+ez),ry=Math.atan2(-dx,-dz);
         g.base=new THREE.Matrix4().makeRotationY(ry).setPosition(ex,0,ez);
-        if(e==='open'){const H=3.1;if(r.h>6){tallWall(g,r,t,Math.round((dx?ez:ex)/2+8));g.box(0,3.3,.3,2,.5,.7,t.trim,MT,{b:.08});}else if(r.h>H+.05)this.panels(g,r,H,r.h,t);}
-        else{this.wall(g,tall&&e!=='big'?{h:3.1}:r,t,e,(i+j)%2,ex,ez,dx,dz);if(tall&&e!=='big')tallWall(g,r,t,Math.round((dx?ez:ex)/2+8));this.solid(ex-(dx?.16:1),0,ez-(dz?.16:1),ex+(dx?.16:1),r.h,ez+(dz?.16:1),{wall:1,win:e==='window'&&[dx,dz]});}
+        if(e==='open'){const H=3.1;if(r.h>6){tw(g,r,t,Math.round((dx?ez:ex)/2+8));g.box(0,3.3,.3,2,.5,.7,t.trim,MT,{b:.08});}else if(r.h>H+.05)this.panels(g,r,H,r.h,t);}
+        else{this.wall(g,tall&&e!=='big'?{h:3.1}:r,t,e,(i+j)%2,ex,ez,dx,dz);if(tall&&e!=='big')tw(g,r,t,Math.round((dx?ez:ex)/2+8));this.solid(ex-(dx?.16:1),0,ez-(dz?.16:1),ex+(dx?.16:1),r.h,ez+(dz?.16:1),{wall:1,win:e==='window'&&[dx,dz]});}
         g.base=null;}}}
   panels(g,r,y0,y1,t){g.box(0,(y0+y1)/2,-.04,2,y1-y0,.16,t.wall,MT,{b:.02});let y=y0+.1;while(y<y1-.4){const h=Math.min(1.5,y1-y-.15);g.box(0,y+h/2,.06,1.86,h,.1,t.wall,MT,{b:.035});y+=h+.1;}}
   wall(g,r,t,e,odd,ex,ez,dx,dz){const k=this.R();
@@ -56,6 +56,7 @@ export class World{
       this.winQ=this.winQ||[];this.winQ.push([ex,ez,dx,dz]);return;}
     if(e==='big'){const H=r.h-1.4,k4=((Math.round((dx?ez:ex)/2)%4)+4)%4;g.box(0,.3,0,2,.6,.5,t.dark,DK).box(0,.62,.2,2,.06,.1,t.acc,GL(.5));g.box(0,(H+r.h)/2,.1,2,r.h-H,.8,t.wall,MT,{b:.06}).box(0,H+.05,.45,2,.1,.12,t.acc,GL(1.1));g.box(0,H*.5+.3,-.1,2,.1,.16,t.dark,DK);
       if(k4===0)g.box(-1,(H+.6)/2,.1,.7,H-.6,.9,t.wall,MT,{b:.12}).box(-1,(H+.6)/2,.58,.16,H-1.5,.08,t.acc,GL(.9)).box(-1,1,.3,1,1.6,1,t.dark,DK,{b:.1,t:[.75,.7]});else if(k4===2)g.box(-1,(H+.6)/2,-.05,.16,H-.6,.24,t.dark,DK,{b:.03});return;}
+    if(t.low)return t.low(g,r,t,odd,k);
     g.box(0,r.h/2,-.06,2,r.h,.12,t.dark,DK,{b:.005});
     g.box(0,.26,.06,1.98,.52,.2,t.dark,DK,{b:.05}).box(0,.56,.1,1.98,.05,.08,t.trim,MT,{b:.01});
     const top=Math.min(r.h,3.1);
@@ -110,13 +111,13 @@ export class World{
     const R=[];let c=[x0,z0],i=0;while(i<P.length){let j=Math.min(P.length-1,i+14);while(j>i&&!clear(c,P[j]))j--;R.push(c=P[j]);i=j+1;}return R;}
   free(x,z){const i=Math.floor((x-this.x0)*2),j=Math.floor((z-this.z0)*2);return i>=0&&j>=0&&i<this.nx&&j<this.nz&&!this.nav[j*this.nx+i];}
   // ---- props ----
-  set(t,rid){const key=t+'@'+rid;if(this.sets[key])return this.sets[key];const d=DEF[t];World.G??={};let g=World.G[t],m=this.mProp;if(d.glass)m=this.mGlass;if(!g)g=World.G[t]=d.glass?bevelBox(d.h[0]*2,d.h[1]*2,d.h[2]*2,.01):propGeo(t);
+  set(t,rid){const key=t+'@'+rid;if(this.sets[key])return this.sets[key];const d=DEF[t];World.G??={};let g=World.G[t],m=this.mProp;if(d.glass)m=this.mGlass;if(d.mat)m=this.mats?.[d.mat]||m;if(!g)g=World.G[t]=d.glass?bevelBox(d.h[0]*2,d.h[1]*2,d.h[2]*2,.01):propGeo(t);
     const im=new THREE.InstancedMesh(g,m,d.cap);im.userData.keep=true;im.count=0;im.frustumCulled=false;im.castShadow=!!d.sh;im.receiveShadow=!d.glass;im.setColorAt(0,new THREE.Color());if(d.glass)im.renderOrder=5;this.scene.add(im);return this.sets[key]={im,free:[],d,room:this.rooms[rid]};}
   prop(t,x,y,z,o={}){const s=this.set(t,Math.max(0,this.idAt(x,z)>=0?this.idAt(x,z):this.idAt(x-(o.win?.[0]||0),z-(o.win?.[1]||0)))),d=s.d;let i=s.free.pop();if(i===undefined){if(s.im.count>=d.cap)return null;i=s.im.count++;}
     const r=!!o.ry&&Math.abs(Math.sin(o.ry))>.7,h=r?[d.h[2],d.h[1],d.h[0]]:d.h;
     const p={t,def:d,set:s,i,x,y,z,ry:o.ry||0,jy:o.jy||0,hp:o.hp||d.hp,h,alive:true,light:o.light,fixed:o.fixed,hang:o.hang,vy:0,tint:new THREE.Color(o.tint??0xffffff),wallId:o.wallId,bx:o.bx,by:o.by,tag:o.tag,dir:o.dir,win:o.win,armor:o.armor};
     p.c=this.solid(x-h[0],y-h[1],z-h[2],x+h[0],y+h[1],z+h[2],{prop:p,nonav:t==='lamp'});this.props.push(p);this.place(p);return p;}
-  place(p){const o=World.O;o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.ry+p.jy,0);o.scale.setScalar(p.alive?p.sc||1:0);o.updateMatrix();const m=p.set.im;m.setMatrixAt(p.i,o.matrix);m.setColorAt(p.i,p.tint);m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;}
+  place(p){const o=World.O;o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.ry+p.jy,0);o.scale.setScalar(p.alive?p.sc||1:0);o.updateMatrix();if(p.mx&&p.alive)o.matrix.copy(p.mx);const m=p.set.im;m.setMatrixAt(p.i,o.matrix);m.setColorAt(p.i,p.tint);m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;}
   static O=new THREE.Object3D();
   relink(p){this.remove(p.c);const h=p.h;Object.assign(p.c,{x0:p.x-h[0],y0:p.y-h[1],z0:p.z-h[2],x1:p.x+h[0],y1:p.y+h[1],z1:p.z+h[2],on:true});this.link(p.c,1);}
   // wall of destructible blocks from (x,z) along x or z
@@ -124,11 +125,11 @@ export class World{
     const e=ax?[x-.16,z,x+.16,z+len]:[x,z-.16,x+len,z+.16];if(rows>=5)this.grid.fill(...e.map((v,i)=>v+(i<2?-.05:.05)),1);return w;}
   hurt(p,dmg,ix=0,iy=0,iz=0,src){if(!p.alive||p.armor)return;p.hp-=dmg;if(p.hang&&dmg>0){p.hang=false;this.falling.add(p);this.game.sound('clank',p);}
     if(p.hp<=0)this.kill(p,ix,iy,iz);else if(p.def.hp>80){p.tint.multiplyScalar(.985);this.place(p);if(p.hp<p.def.hp*.55)this.smokers.add(p);}}
-  kill(p,ix,iy,iz){if(!p.alive)return;p.alive=false;this.remove(p.c);this.place(p);p.set.free.push(p.i);this.smokers.delete(p);this.props.splice(this.props.indexOf(p),1);this.falling.delete(p);
+  kill(p,ix,iy,iz){if(!p.alive||p.def.onKill&&p.def.onKill(this,p,ix,iy,iz))return;p.alive=false;this.remove(p.c);this.place(p);p.set.free.push(p.i);this.smokers.delete(p);this.props.splice(this.props.indexOf(p),1);this.falling.delete(p);
     const d=p.def,G=this.game,fx=this.fx;this.damage+=d.pts;G.onBreak(p);
     if(d.glass){G.sound('glass',p);for(let i=0;i<26;i++){const a=rnd(-1,1)*p.h[0],b=rnd(-1,1)*p.h[1],c=rnd(-1,1)*p.h[2];this.chunk(p.x+a,p.y+b,p.z+c,ix*rnd(.2,1)+rnd(-1,1),rnd(-.5,2.5),iz*rnd(.2,1)+rnd(-1,1),rnd(.04,.17),0xbfefff,2);}fx.sparks(p.x,p.y,p.z,ix*.1,0,iz*.1,10,[.5,.9,1],5);
       if(p.win)this.breach(p);return;}
-    for(let i=0;i<d.deb;i++){const c=p.t==='block'?0x6e6b64:i%3?(p.tint===0xffffff||p.tint===undefined||p.t==='lamp'?0x5c6062:p.tint):0x2a2c2f;this.chunk(p.x+rnd(-.8,.8)*p.h[0],p.y+rnd(-.8,.8)*p.h[1],p.z+rnd(-.8,.8)*p.h[2],ix*rnd(.3,1)+rnd(-2.2,2.2),iy*.5+rnd(.5,4.5),iz*rnd(.3,1)+rnd(-2.2,2.2),rnd(.1,.28)*(d.big?rnd(1,3.4):p.t==='container'?1.9:d.stone?1.6:p.t==='block'?.9:1.1),d.stone?0x6e6b64:c,i%2);}
+    for(let i=0;i<d.deb;i++){const c=d.col?pick(d.col):p.t==='block'?0x6e6b64:i%3?(p.tint===0xffffff||p.tint===undefined||p.t==='lamp'?0x5c6062:p.tint):0x2a2c2f;this.chunk(p.x+rnd(-.8,.8)*p.h[0],p.y+rnd(-.8,.8)*p.h[1],p.z+rnd(-.8,.8)*p.h[2],ix*rnd(.3,1)+rnd(-2.2,2.2),iy*.5+rnd(.5,4.5),iz*rnd(.3,1)+rnd(-2.2,2.2),rnd(.1,.28)*(d.big?rnd(1,3.4):p.t==='container'?1.9:d.stone?1.6:p.t==='block'?.9:1.1),d.stone&&!d.col?0x6e6b64:c,d.ice?2:i%2);}
     if(d.fx)G.hazard(d.fx,p);
     if(d.boom){this.boomQ.push({t:rnd(.04,.13),x:p.x,y:p.y,z:p.z,r:d.boom,d:d.dmg,cy:d.cy});}
     else{G.sound(p.t==='block'?'block':'break',p);fx.smoke(p.x,p.y,p.z,p.t==='block'?2:d.stone?9:5,p.h[0]*1.3,p.t==='block'||d.stone?.3:.16);if(d.spark)fx.sparks(p.x,p.y,p.z,0,.5,0,22,[.5,.8,1],6);}
@@ -195,7 +196,7 @@ export class World{
     // hull-window wall tiles must let bodies through once the glass is gone
     for(const l of this.hash.values())for(const c of l)if(c.win&&!c.split){c.split=true;}
     const seen=new Set();for(const l of[...this.hash.values()])for(const c of[...l])if(c.win&&!seen.has(c)){seen.add(c);this.remove(c);this.solid(c.x0,0,c.z0,c.x1,.94,c.z1,{wall:1});this.solid(c.x0,2.74,c.z0,c.x1,c.y1,c.z1,{wall:1});}
-    for(const r of this.rooms){const a=new THREE.Mesh(r.g.build(),this.mHull),b=new THREE.Mesh(r.f.build(),this.mFloor);a.receiveShadow=b.receiveShadow=true;this.scene.add(a,b);r.mesh=a;r.fm=b;r.g=r.f=null;a.matrixAutoUpdate=b.matrixAutoUpdate=false;}
+    for(const r of this.rooms){const a=new THREE.Mesh(r.g.build(),this.mHull),b=new THREE.Mesh(r.f.build(),r.mat||this.mFloor);a.receiveShadow=b.receiveShadow=true;this.scene.add(a,b);r.mesh=a;r.fm=b;r.g=r.f=null;a.matrixAutoUpdate=b.matrixAutoUpdate=false;}
     if(this.signs.length){World.ST??=signTex();const m=uber({map:World.ST,rough:this.gfx.hull.rough,normal:null},{detail:false,mat:{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}});const q=new THREE.Mesh(signGeo(this.signs),m);q.receiveShadow=true;q.renderOrder=1;this.scene.add(q);}
     for(const[x0,x1,z0,z1,h,dx,dz,c]of this.shafts){ // light pouring through the great windows
       const p=[],u=[],id=[];for(let i=0;i<4;i++){const o=p.length/3,k=.9-i*.24;p.push(x0,h*k,z0,x1,h*k,z1,x1+dx,0,z1+dz,x0+dx,0,z0+dz);u.push(0,1,1,1,1,0,0,0);id.push(o,o+1,o+2,o,o+2,o+3);}
@@ -219,7 +220,7 @@ export class World{
   inPool(x,z){if(this.bridges)for(const[a,b]of this.bridges)if(x>a&&x<b)return false;for(const p of this.pools)if(x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1)return true;return false;}
   coneOff(x,z){const i=this.cones.findIndex(c=>Math.abs(c[0]-x)<.1&&Math.abs(c[2]-z)<.1);if(i>=0){this.coneM.setColorAt(i,new THREE.Color(0,0,0));this.coneM.instanceColor.needsUpdate=true;}}
   static(r,x,y,z,w,h,d,col,m=MT,o={}){r.g.box(x,y+h/2,z,w,h,d,col,m,o);if(!o.ghost)this.solid(x-w/2,y,z-d/2,x+w/2,y+h,z+d/2,{});if(h+y>2&&!o.ghost&&y<1)this.grid.fill(x-w/2,z-d/2,x+w/2,z+d/2,1);}
-  dispose(){this.parent.remove(this.scene);this.scene.traverse(o=>{if(!o.userData.keep)o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();});this.grid.tex.dispose();}
+  dispose(){for(const f of this.off||[])f();this.parent.remove(this.scene);this.scene.traverse(o=>{if(!o.userData.keep)o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();});this.grid.tex.dispose();}
 }
 
 // ---------- space outside the windows ----------
