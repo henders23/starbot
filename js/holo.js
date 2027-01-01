@@ -5,7 +5,7 @@ import {SKIN} from './skins.js';
 import {pose} from './robots.js';
 const mat=new THREE.ShaderMaterial({uniforms:{z:{value:0},pl:{value:0}},side:THREE.DoubleSide,
   vertexShader:'attribute float aPl;varying vec3 n;varying float p;void main(){n=normalize(normalMatrix*normal);p=aPl;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform float z,pl;varying vec3 n;varying float p;void main(){vec3 m=normalize(n);float f=abs(m.z),s=.2+.34*max(0.,dot(m,normalize(vec3(-.4,.75,.5))))+.55*pow(1.-f,1.6);float i=pl>.5&&p>.5?40.+floor(p+.5):z;gl_FragColor=vec4(s,i/255.,f,1.);}'});
+  fragmentShader:'uniform float z,pl;varying vec3 n;varying float p;void main(){vec3 m=normalize(n);float f=abs(m.z),s=.34+.36*max(0.,dot(m,normalize(vec3(-.4,.75,.5))))+.55*pow(1.-f,1.6);float i=pl>.5&&p>.5?40.+floor(p+.5):z;gl_FragColor=vec4(s,i/255.,f,1.);}'});
 // items: [geometry, matrix, zone, has plates]; returns {w,h,zones:Map(zone -> white mask canvas)}
 function scan(gl,items,right,up,w,h,pad=.04){
   const z=new THREE.Vector3().crossVectors(right,up),M=new THREE.Matrix4().makeBasis(right,up,z),I=M.clone().invert(),s=new THREE.Scene(),b=new THREE.Box3(),t=new THREE.Box3(),T=new THREE.Matrix4();

@@ -1,8 +1,8 @@
 // Mission orders. node orders.mjs rules  checks the rules; node orders.mjs shots [low|medium|high] [desk|phone]  takes pictures into /tmp/ord_*.png
 import {open} from './h.mjs';const[,,what='rules',q='medium',dev='desk']=process.argv,phone=dev==='phone';const p=await open({q:what==='rules'?'low':q,ctx:phone?{viewport:{width:844,height:390},hasTouch:true,isMobile:true}:{viewport:{width:1280,height:720}}});
 if(what==='rules'){const R=await p.evaluate(async()=>{await document.fonts.ready;const G=game,O=G.orders,r=[],ok=(n,c)=>r.push((c?'ok   ':'FAIL ')+n);G.pause=()=>{};window.T=(n,d=1/60)=>{for(let i=0;i<n;i++)G.tick(d);};
-  G.begin('capture');G.player.inv=1e9;T(3);ok('room one gives an order',O.cur?.text==='Clear the launch bay'&&!document.getElementById('order').hidden);
-  T(330);ok('announcement hands over to the corner panel',document.getElementById('order').hidden&&!document.getElementById('goal').hidden);ok('count kept up to date',/left/.test(O.cur.count));
+  G.begin('capture');G.player.inv=1e9;T(3);ok('room one gives an order',O.cur?.text==='Clear the launch bay'&&!document.getElementById('goal').hidden&&O.newT>0);
+  T(380);ok('the panel stays after typing',O.newT<=0&&!document.getElementById('goal').hidden);ok('count kept up to date',/left/.test(O.cur.count));
   G.mission.update=()=>{};G.enemies=[];G.player.inv=1e9;const P=G.player;let n=0,f=0;
   O.give({text:'a',at:[P.x+3,0,P.z],reach:2,onDone:()=>n++});T(5);ok('not reached yet',n===0);P.x+=2;T(5);ok('reached once',n===1);T(20);ok('only once',n===1);
   const k=[{x:5,y:1,z:0,alive:true},{x:9,y:1,z:0,alive:true}];O.give({text:'b',kill:k,onDone:()=>n++});T(2);ok('targets counted','0 of 2'===O.cur.count);k[0].alive=false;T(2);ok('one down','1 of 2'===O.cur.count&&document.querySelectorAll('#marks div:not([hidden])').length===1);k[1].alive=false;T(2);ok('all down',n===2);
@@ -20,8 +20,8 @@ await shot('4go',()=>{game.begin('capture',0);game.enemies=[];game.mission.updat
 await shot('5trail',()=>{T(200);});
 await shot('6kill',()=>{const W=game.world.props.filter(q=>q.alive&&q.t==='tank');game.orders.give({icon:'break',urgent:true,text:'Destroy the fuel tanks',sub:'Then get clear of the blast',kill:W,time:45,label:'Tank'});T(150);});
 await shot('7late',()=>{game.orders.cur.left=8;T(200);});
-await shot('8bonus',()=>{const o=game.orders;o.give({icon:'kill',text:'Destroy the Kraken arms',big:false});o.cur.count='3 of 8';o.cur.progress=3/8;o.gauge('Your ship',()=>.62);o.bonus({text:'Lose no hull plates',time:80});T(60);});
-await shot('8open',()=>{const q=game.player;Object.assign(q,{x:33,z:4.5,yaw:Math.PI/2+.3,pitch:-.25});game.camP.set(0,0,0);game.orders.give({icon:'go',text:'Get to the lift',at:[42,0,0],label:'Lift',reach:2,big:false});T(60);});
+await shot('8bonus',()=>{const o=game.orders;o.give({icon:'kill',text:'Destroy the Kraken arms',quiet:true});o.cur.count='3 of 8';o.cur.progress=3/8;o.gauge('Your ship',()=>.62);o.bonus({text:'Lose no hull plates',time:80});T(60);});
+await shot('8open',()=>{const q=game.player;Object.assign(q,{x:33,z:4.5,yaw:Math.PI/2+.3,pitch:-.25});game.camP.set(0,0,0);game.orders.give({icon:'go',text:'Get to the lift',at:[42,0,0],label:'Lift',reach:2,quiet:true});T(60);});
 await shot('9boss',()=>{const q=game.player;Object.assign(q,{x:20,z:2,pitch:.05});game.camP.set(0,0,0);game.boss=game.spawn('marauder',29,2);game.orders.give({icon:'kill',urgent:true,text:'Destroy the Marauder',sub:'Shoot off its cannons'});T(130);});
 }
 console.log(p.errs.filter(e=>!/ReadPixels|ERR_FAILED/.test(e)).slice(0,5).join('\n'));await p.done();
