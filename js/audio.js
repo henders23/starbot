@@ -18,7 +18,7 @@ export class Audio{
   chain(g,pan,t,len){const c=this.ctx,a=c.createGain(),p=c.createStereoPanner();p.pan.value=pan;a.connect(p);p.connect(this.sfx);a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.0008,t+len);return a;}
   noise(g,len,f0,f1,pan=0,type='lowpass',q=.8,dl=0){const c=this.ctx,t=c.currentTime+dl,r=clamp(this.ts*1.1+.1,.35,1);len/=r;const s=c.createBufferSource();s.buffer=this.nb;s.playbackRate.value=r;const f=c.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0*r,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1*r),t+len);s.connect(f);f.connect(this.chain(g,pan,t,len));s.start(t,Math.random());s.stop(t+len);}
   tone(g,len,f0,f1,pan=0,type='sine',dl=0){const c=this.ctx,t=c.currentTime+dl,r=clamp(this.ts*1.1+.1,.35,1);len/=r;const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f0*r,t);o.frequency.exponentialRampToValueAtTime(Math.max(18,f1*r),t+len);o.connect(this.chain(g,pan,t,len));o.start(t);o.stop(t+len);}
-  play(n,pos,lis,k=1){if(!this.ctx)return;const now=this.ctx.currentTime,gap={hit:.035,clank:.05,block:.04,eshot:.05,glass:.05,step:.1,boom:.05,break:.05,zap:.12,saw:.06,bark:.12,bonk:.08}[n]||.01;if(now-(this.last[n]||0)<gap)return;this.last[n]=now;
+  play(n,pos,lis,k=1){if(!this.ctx)return;const now=this.ctx.currentTime,gap={hit:.035,clank:.05,block:.04,eshot:.05,glass:.05,step:.1,boom:.05,break:.05,zap:.12,saw:.06,bark:.12,bonk:.08,key:.045}[n]||.01;if(now-(this.last[n]||0)<gap)return;this.last[n]=now;
     const{g:v,pan}=this.at(pos,lis),g=v*k;if(g<.02)return;const N=(...a)=>this.noise(...a),T=(...a)=>this.tone(...a),j=rnd(.92,1.08);
     switch(n){
       case'smg':N(.5*g,.13,5200*j,500,pan);T(.5*g,.09,240*j,60,pan,'square');N(.2*g,.03,9000,6000,pan,'highpass');break;
@@ -53,6 +53,9 @@ export class Audio{
       case'shock':N(1,.7,2400,60);T(1.1,.8,160,24);break;
       case'alarm':for(let i=0;i<3;i++){T(.14,.28,640,640,0,'square',i*.55);T(.14,.25,480,480,0,'square',i*.55+.28);}break;
       case'goal':[440,554,659,880].forEach((f,i)=>T(.2,.35,f,f,0,'triangle',i*.09));break;
+      case'order':N(.5,.03,3400,1800,0,'bandpass',3);T(.16,.05,1250,1250,0,'square',.05);T(.16,.09,1660,1660,0,'square',.12);N(.1,.5,2400,2000,0,'bandpass',2,.1);break;
+      case'key':N(.1*g,.018,rnd(3200,4800),2600,0,'bandpass',5);T(.035*g,.02,rnd(1500,1900),1500,0,'square');break;
+      case'late':T(.13,.07,980,980,0,'square');break;
       case'tele':T(.25*g,.35,180,1300,pan,'sawtooth');break;
       case'zap':for(let i=0;i<6;i++)N(.5*g,rnd(.03,.09),rnd(3000,8000),rnd(800,3000),pan,'bandpass',2,i*rnd(.03,.07));T(.35*g,.5,110,90,pan,'sawtooth');break;
       case'ice':N(.6*g,.7,9000,2500,pan,'highpass');for(let i=0;i<5;i++)T(.1*g,rnd(.2,.6),rnd(3000,6000),rnd(2500,5000),pan,'triangle',i*.05);break;
