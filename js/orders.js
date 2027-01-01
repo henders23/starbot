@@ -12,6 +12,9 @@
 // When it ends   reach: metres from `at`. kill: targets, done when all are destroyed (fills in `at` and `count`). until: function returning true.
 //                time: seconds; running out fails the order, or completes it when survive:true. Or call order.done(), order.fail()
 // Then           onDone(order), onFail(order). A new order replaces the current one. order.set({count,progress,at,...}) changes it quietly.
+// Extras         G.orders.bonus({text:'Stay unseen',...}) is an optional objective under the main order. It takes the same endings, and
+//                finishing or failing it never touches the mission. It stays through later orders; read its .state ('on' 'done' 'failed') to pay for it.
+//                G.orders.gauge('Your ship',()=>ship.hp/ship.max) shows a live 0 to 1 value as a bar, red under 30%. G.orders.gauge() removes it.
 // The older G.goal(title,position,detail,progress) still works and gives a quiet order.
 import * as THREE from '../vendor/three.module.min.js';
 import {clamp} from './util.js';
@@ -28,7 +31,7 @@ class Order{
   constructor(S,o){this.S=S;this.state='on';Object.assign(this,o);this.left=o.time;if(o.kill){this.kill=list(o.kill);this.at??=this.kill;}}
   get on(){return this.state==='on';}
   set(o){Object.assign(this,o);if('time'in o)this.left=o.time;this.S.dirty=true;return this;}
-  end(state,f){if(!this.on)return this;this.state=state;const S=this.S;if(S.cur===this){S.doneT=1.6;S.dirty=true;S.path=0;}f?.(this);return this;}
+  end(state,f){if(!this.on)return this;this.state=state;const S=this.S;S.dirty=true;if(S.cur===this){S.doneT=1.6;S.path=0;}else if(S.side===this){S.sideT=3.5;S.G.sound(state==='done'?'goal':'late');}f?.(this);return this;}
   done(){return this.end('done',this.onDone);}
   fail(){return this.end('failed',this.onFail);}
 }
@@ -46,10 +49,12 @@ export class Orders{
     const one=(geo,f,n)=>{geo.setAttribute('aI',new THREE.InstancedBufferAttribute(Float32Array.from({length:n},(_,i)=>i),1));const m=new THREE.InstancedMesh(geo,mat(f),n);m.frustumCulled=false;m.count=0;m.renderOrder=4;G.scene.add(m);return m;};
     this.trail=one(new THREE.PlaneGeometry(1.25,1.25).rotateX(-Math.PI/2).rotateY(Math.PI),ARROW,MAX);this.ring=one(new THREE.PlaneGeometry(3.4,3.4).rotateX(-Math.PI/2),RING,1);this.beam=one(new THREE.CylinderGeometry(.55,.55,5,16,1,true).translate(0,2.5,0),BEAM,1);
     this.clear();}
-  clear(){this.cur=null;this.queue=null;this.bigT=0;this.doneT=0;this.key='';this.dirty=true;this.path=0;this.trail.count=this.ring.count=this.beam.count=0;$('order').hidden=true;document.body.classList.remove('ord');$('marks').replaceChildren();$('orderT').textContent='';}
+  clear(){this.cur=this.side=this.meter=null;this.sideT=0;this.queue=null;this.bigT=0;this.doneT=0;this.key='';this.dirty=true;this.path=0;this.trail.count=this.ring.count=this.beam.count=0;$('order').hidden=true;document.body.classList.remove('ord');$('marks').replaceChildren();$('orderT').textContent='';}
   give(o){const q=this.cur=new Order(this,o);if(!o.step)this.queue=null;this.doneT=0;this.dirty=true;this.path=0;if(q.big!==false)this.announce(q);else this.endBig();this.fresh=true;return q;}
   // one after another; `done` runs when the last is finished. An order that fails stops the run.
   run(steps,done){const Q=this.queue={};let i=0;const next=()=>{if(i>=steps.length){this.queue=null;done?.();return;}const s=steps[i++];this.give({...s,step:true,onDone:o=>{s.onDone?.(o);if(this.queue===Q)next();}});};next();}
+  bonus(o){this.dirty=true;return this.side=new Order(this,o);}
+  gauge(text,value){this.meter=text?{text,value,n:-1}:null;this.dirty=true;}
   goal(t,pos,sub,prog){let c=this.cur;if(!c?.on||c.text!==t){c=this.give({text:t,big:false});c.quiet=true;}if(pos!==undefined&&(c.quiet||pos))c.at=pos;if(c.count!==sub||c.progress!==prog){c.count=sub;c.progress=prog;this.dirty=true;}}
   // ---- the large announcement ----
   announce(q){const e=$('order');this.bigO=q;this.bigU=clamp(Math.floor(innerWidth/108),6,9);const n=Math.min(26,Math.floor((innerWidth*.94/this.bigU-13)/2)),L=wrap(q.text.toUpperCase(),n),m=n*2,H=q.head?wrap(q.head.toUpperCase(),m):[],B=q.sub?wrap(q.sub,m):[];
@@ -61,11 +66,12 @@ export class Orders{
     e.hidden=false;e.className='';void e.offsetWidth;e.className='on';document.body.classList.add('ord');$('orderT').textContent=[q.head,q.text,q.sub].filter(Boolean).join('. ');this.G.sound(q.urgent?'alarm':'order',null,q.urgent?.5:1);}
   endBig(){if(this.bigT>0){this.bigT=0;$('order').hidden=true;document.body.classList.remove('ord');}}
   // ---- rules ----
-  update(dt){const q=this.cur,p=this.G.player;if(!q?.on)return;
+  update(dt){const s=this.side,m=this.meter;this.rule(this.cur,dt);if(s===this.side)this.rule(s,dt);if(m){const n=Math.round(clamp(m.value()||0,0,1)*100);if(n!==m.n){m.n=n;this.dirty=true;}}}
+  rule(q,dt){const p=this.G.player;if(!q?.on)return;
     if(q.kill){const n=q.kill.filter(dead).length,s=`${n} of ${q.kill.length}`;if(q.kill.length>1&&q.count!==s){q.count=s;q.progress=n/q.kill.length;this.dirty=true;}if(n===q.kill.length)return q.done();}
     if(q.until?.(this.G))return q.done();
     if(q.reach)for(const t of list(q.at)){const s=spot(t);if(s&&Math.hypot(s.x-p.x,s.z-p.z)<q.reach&&Math.abs(s.y-p.y)<Math.max(3,q.reach))return q.done();}
-    if(q.time){const a=Math.ceil(q.left);q.left-=dt;if(Math.ceil(q.left)!==a){this.dirty=true;if(q.left<10&&q.left>0&&!q.survive)this.G.sound('late');}if(q.left<=0)q.survive?q.done():q.fail();}}
+    if(q.time){const a=Math.ceil(q.left);q.left-=dt;if(Math.ceil(q.left)!==a){this.dirty=true;if(q===this.cur&&q.left<10&&q.left>0&&!q.survive)this.G.sound('late');}if(q.left<=0)q.survive?q.done():q.fail();}}
   // ---- the way there ----
   // walks the enemies' distance field backwards, so the arrows go round walls and through doors
   route(){const q=this.cur,G=this.G,W=G.world,p=G.player,T=this.trail;this.path=0;
@@ -83,8 +89,9 @@ export class Orders{
     if(this.bigT>0){const B=this.big,o=this.bigO,F=ICONS[o.icon]||ICONS[o.at?'go':'warn'],f=F[Math.floor(this.T*5)%F.length].split('\n');this.pic.forEach((c,i)=>c.text=f[i]);$('order').classList.toggle('boss',!$('bossW').hidden);if(B.t<this.typed&&B.t>.3)G.sound('key');B.tick(dt);this.bigT-=dt;
       if(this.bigT<=.2)$('order').className=$('order').className.replace('on','off');if(this.bigT<=0){this.bigT=.001;this.endBig();this.fresh=this.dirty=true;}}
     if(this.doneT>0&&(this.doneT-=dt)<=0)this.dirty=true;
+    if(this.sideT>0&&(this.sideT-=dt)<=0){this.dirty=true;if(!this.side?.on)this.side=null;}
     const blink=Math.floor(this.T*2)%2;if(q?.left<10&&on&&blink!==this.bl)this.dirty=true;this.bl=blink;
-    const show=q&&!(this.bigT>0)&&(on||this.doneT>0),e=$('goal');if(e.hidden===!!show)e.hidden=!show;if(show){if(this.dirty)this.panel(q);this.small.tick(dt);}
+    const show=q&&!(this.bigT>0)&&(on||this.doneT>0||G.state!=='over'&&(this.side||this.meter)),e=$('goal');if(e.hidden===!!show)e.hidden=!show;if(show){if(this.dirty)this.panel(q);this.small.tick(dt);}
     this.markers(on?q:null);this.floor(on?q:null,dt);}
   panel(q){this.dirty=false;const touch=document.body.classList.contains('touch'),u=touch||innerWidth<700?6:8,z=1.5,max=Math.floor(Math.min(330,innerWidth*(innerWidth<innerHeight?.54:.29))/u),L=wrap(q.text.toUpperCase(),Math.floor((max-2)/z)),late=q.on&&q.left<10&&!q.survive,lv=q.urgent||late?4:2;
     const tag=q.state==='done'?' DONE ':q.state==='failed'?' FAILED ':' ORDERS ',I=[{x:1,y:.3,text:tag,inv:true,lv:q.state==='failed'?4:lv}];let y=1.6;const quick=this.fresh;
@@ -93,6 +100,9 @@ export class Orders{
     const t=[touch&&q.count,q.time&&q.on&&clock(Math.max(0,q.left))].filter(Boolean).join('  ');if(t)I.push({x:Math.max(tag.length+3,max-t.length-1),y:.3,text:t,lv:late?(this.bl?4:3):3});
     const C=touch?[]:q.count?wrap(q.count,max-2):q.sub?wrap(q.sub,max-2):[];for(const s of C){I.push({x:1,y:y+.1,text:s,lv:2});y+=1;}
     if(!touch&&q.progress!==undefined&&q.progress!==null){const n=max-4,f=Math.round(clamp(q.progress,0,1)*n);I.push({x:1,y:y+.1,text:'['+' '.repeat(n)+']',lv:1},{x:2,y:y+.1,text:'#'.repeat(f),lv},{x:2+f,y:y+.1,text:'.'.repeat(n-f),lv:1});y+=1;}
+    const M=this.meter,B=this.side;if(M&&M.n>=0){const v=M.n+'%',n=Math.max(4,max-M.text.length-v.length-6),f=Math.round(M.n/100*n),l=M.n<30?4:3;y+=.25;I.push({x:1,y,text:M.text,lv:2},{x:M.text.length+2,y,text:'#'.repeat(f),lv:l},{x:M.text.length+2+f,y,text:'.'.repeat(n-f),lv:1},{x:max-1-v.length,y,text:v,lv:l});y+=1;}
+    if(B){const st=B.state,l=st==='failed'?4:st==='done'?3:2,x=st==='failed'?'lost':st==='done'?'done':[B.count,B.time&&clock(Math.max(0,B.left))].filter(Boolean).join(' ');y+=.25;wrap('Bonus: '+B.text+(x?' ('+x+')':''),max-2).forEach(s=>{I.push({x:1,y,text:s,lv:l});y+=1;});}
+    $('hud').style.setProperty('--oh',Math.round(18+(y+.4)*u*2+8)+'px');
     this.small.size(max,y+.4,u);this.small.show(I,quick);this.fresh=false;if(quick&&q.big===false)$('orderT').textContent=q.text;}
   markers(q){const box=$('marks'),G=this.G,p=G.player,L=q?list(q.at).map(spot).filter(Boolean):[];if(L.length>1){L.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z));L.length=Math.min(L.length,MARKS);}
     while(box.children.length<L.length){const e=document.createElement('div');e.append(document.createElement('b'),document.createElement('span'));box.append(e);}
