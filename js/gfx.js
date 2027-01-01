@@ -186,7 +186,7 @@ export class Gfx{
     b(0,0,0,20,12,20,0x2a2c2f,1);for(const x of[-6,-2,2,6])b(x,5,0,1,.2,12,0xffffff,7);b(-9,1,0,.2,1,14,0xffdcb8,2.4);b(9,1,0,.2,1,14,0xc8dcf0,2.4);b(0,-5.5,0,18,.1,18,0x11151a,1);b(0,2,9.5,12,.4,.1,0xffffff,4);
     const p=this.pm=new THREE.PMREMGenerator(this.r);this.envTex=p.fromScene(s,.03).texture;this.probes=[];}
   // one all-round picture per room, taken when the level loads
-  capture(scene,rooms,hide){for(const q of this.probes)q.rt.dispose();this.probes=[];U.uProbe.value.w=0;scene.environment=this.envTex;const c=this.cube??=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType}),cam=this.ccam??=new THREE.CubeCamera(.1,400,c),vis=hide.map(h=>h.visible),on=U.uRefK.value;hide.forEach(h=>h.visible=false);U.uRefK.value=0;
+  capture(scene,rooms,hide){for(const q of this.probes)q?.rt.dispose();this.probes=[];U.uProbe.value.w=0;scene.environment=this.envTex;const c=this.cube??=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType}),cam=this.ccam??=new THREE.CubeCamera(.1,400,c),vis=hide.map(h=>h.visible),on=U.uRefK.value;hide.forEach(h=>h.visible=false);U.uRefK.value=0;
     for(const r of rooms){if(r.w*r.d<300&&rooms.length>1)continue;cam.position.set(r.x+r.w/2,Math.min(3,r.h*.45),r.z+r.d/2);cam.update(this.r,scene);this.probes[r.id]={rt:this.pm.fromCubemap(c.texture),r,p:cam.position.clone()};}
     hide.forEach((h,i)=>h.visible=vis[i]);U.uRefK.value=on;this.at=null;}
   noProbe(){this.at=null;U.uProbe.value.w=0;}
