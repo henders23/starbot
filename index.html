@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Starbot 5</title>
-<meta name="claude:search" content="Starbot 5 is a browser 3D third-person shooter. You play a war robot boarding an enemy starship, diving in slow motion, shooting enemy robots, giant mechanical spiders and bosses, and wrecking the scenery. It has a three-room capture-the-bridge mission and an endless wave survival mode, with a metal-and-orange sci-fi look. Also known as a bullet-time action game or robot shooter.">
+<meta name="claude:search" content="Starbot 5 is a browser 3D third-person shooter. You play a war robot boarding an enemy starship, diving in slow motion, shooting enemy robots, walking tanks and bosses, and wrecking the scenery. It has a three-room capture-the-bridge mission and an endless wave survival mode, with a metal-and-orange sci-fi look. Also known as a bullet-time action game or robot shooter.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=Saira:wght@400;500;600&display=swap">
 <style>
@@ -41,7 +41,7 @@ body.play #view{cursor:none}
 #dir{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px;opacity:0;background:radial-gradient(ellipse 70px 16px at 50% 9px,#ff3a18,#0000 70%)}#dir.on{animation:h .8s}
 #say{position:absolute;left:0;right:0;top:19%;text-align:center;font:800 clamp(28px,4.6vw,50px)/1.05 "Saira Condensed",sans-serif;opacity:0;padding:0 16px}#say.on{animation:s 2.4s}@keyframes s{0%{opacity:0;transform:translateY(8px)}8%,75%{opacity:1;transform:none}100%{opacity:0}}
 #bossW{position:absolute;left:50%;top:22px;width:min(430px,32vw);transform:translateX(-50%);text-align:center;font:700 22px "Saira Condensed",sans-serif}#bossB{background:var(--red)!important}#bossW .bar{height:13px}#pips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin-top:6px;font-size:15px;font-weight:700}#pips span{display:block;min-width:16px}#pips span::after{content:"";display:block;height:4px;background:linear-gradient(90deg,var(--bone) var(--k),#0009 var(--k))}#pips .off{color:#8a8880;text-decoration:line-through}#pips .off::after{background:#0009}
-#talk div{position:absolute;left:0;top:0;font:700 17px/1.1 "Saira Condensed",sans-serif;background:var(--bone);color:var(--ink);padding:5px 9px;border-radius:3px;text-shadow:none;white-space:nowrap}#talk div::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid #0000;border-top-color:var(--bone);border-bottom:0}#mag.low,#res.low{color:var(--red)}
+#mag.low,#res.low{color:var(--red)}
 #marks div{position:absolute;left:0;top:0;font:700 16px "Saira Condensed",sans-serif;padding-left:16px}#marks div::before{content:"";position:absolute;left:-6px;top:5px;width:12px;height:12px;background:var(--red);transform:rotate(45deg);box-shadow:0 0 0 2px #0009}
 #fps{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:14px}
 #pad{display:none}.touch #pad{display:block}.touch #arm{bottom:auto;right:auto;left:26px;top:88px;text-align:left}.touch #guns,.touch #gunD{display:none}.touch #mag{font-size:40px}.touch #combo{top:220px}.touch #vit{bottom:12px;left:50%;transform:translateX(-50%)}.touch #hpN{font-size:30px}.touch #dmg{right:80px}.touch #goalT{font-size:20px}
@@ -65,7 +65,6 @@ body.play #view{cursor:none}
   <div id="marks"></div><div id="cross"></div><div id="hit"></div><div id="dir"></div>
   <div id="goal"><div id="goalT"></div><div id="goalS"></div><div id="goalB" class="bar" hidden><i></i></div></div>
   <div id="bossW" hidden><span id="bossN"></span><div class="bar"><i id="bossB"></i></div><div id="pips"></div></div>
-  <div id="talk" aria-hidden="true"></div>
   <div id="dmg">Damage bill<div id="bill">0 cr</div></div>
   <div id="combo" hidden><div id="comboN"></div><div class="bar"><i id="comboT"></i></div></div>
   <div id="say" role="status"></div>

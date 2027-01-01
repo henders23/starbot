@@ -1,7 +1,7 @@
 // Staged action shots. node act.mjs [quality] [name,name] ; images go to /tmp
 import {open} from './h.mjs';const q=process.argv[2]||'high',only=process.argv[3];const p=await open({q});
 await p.evaluate(()=>{game.pause=()=>{};window.H=Math.PI/2;window.T=n=>{for(let i=0;i<n;i++)game.tick(1/60);};window.set=(x,z,yaw,pi=0)=>{const q=game.player;Object.assign(q,{x,z,yaw,pitch:pi,vx:0,vz:0});game.camP.set(0,0,0);};
- window.room=(n)=>{game.begin('capture',0);if(n)game.begin('capture',n);T(2);game.enemies=[];game.mission.update=()=>{};game.player.inv=99;};window.wp=i=>{room(0);set(16,2.5,H-.1,0);for(let k=0;k<12;k++){const e=game.spawn(['trooper','hunter','reaper','trooper','spider','trooper'][k%6],23+k%4*2.4,-2+(k/4|0)*3);e.cd=99;}game.player.own.fill(true);game.player.swap(i);T(14);};window.hold=n=>{game.I.fire=true;T(n);};window.near=(L)=>{for(const[n,x,z,y]of L)game.spawn(n,x,z,{yaw:y??-1.57,idle:true});};});
+ window.room=(n)=>{game.begin('capture',0);if(n)game.begin('capture',n);T(2);game.enemies=[];game.mission.update=()=>{};game.player.inv=99;};window.wp=i=>{room(0);set(16,2.5,H-.1,0);for(let k=0;k<12;k++){const e=game.spawn(['trooper','hunter','reaper','trooper','crusher','trooper'][k%6],23+k%4*2.4,-2+(k/4|0)*3);e.cd=99;}game.player.own.fill(true);game.player.swap(i);T(14);};window.hold=n=>{game.I.fire=true;T(n);};window.near=(L)=>{for(const[n,x,z,y]of L)game.spawn(n,x,z,{yaw:y??-1.57,idle:true});};});
 const S={
  menu:()=>{T(5);},
  bay:()=>{room(0);set(3,-3,H,-.02);T(3);},
@@ -17,15 +17,15 @@ const S={
  foundry2:()=>{room(1);set(90,8,-H-.5,0);T(3);},
  deck:()=>{room(2);set(112,2,H,.02);T(3);},
  deck2:()=>{room(2);set(148,-8,-H+.5,0);T(3);},
- lineA:()=>{room(0);set(20,2.5,H,0);near([['trooper',24,.5],['hunter',24.2,2],['reaper',24.2,3.6],['heavy',26,5.6],['spider',27.5,-1],['grinder',28,2.5]]);T(3);},
- widow:()=>{room(0);set(20,2,H,0.05);game.boss=game.spawn('widow',27,2);T(30);},
+ lineA:()=>{room(0);set(20,2.5,H,0);near([['trooper',24,.5],['hunter',24.2,2],['reaper',24.2,3.6],['heavy',26,5.6],['crusher',27.5,-1],['grinder',28,2.5]]);T(3);},
+ marauder:()=>{room(0);set(20,2,H,0.05);game.boss=game.spawn('marauder',27,2);T(30);},
  foreman:()=>{room(1);set(84,4,H,0.05);game.boss=game.spawn('foreman',90.5,3);T(30);},
  dread:()=>{room(2);set(127,5,H+.25,0.1);game.boss=game.spawn('dread',137,1);T(40);},
  wasp:()=>{room(2);set(127,5,H+.1,0.15);near([['wasp',133,3]]);T(3);},
- fight:()=>{room(0);set(16,2.5,H-.1,0);for(let i=0;i<12;i++)game.spawn(['trooper','hunter','reaper','trooper','spider','grinder'][i%6],24+i%4*3,-4+(i/4|0)*4);game.player.give(2);game.player.gun=2;game.I.fire=true;T(70);},
+ fight:()=>{room(0);set(16,2.5,H-.1,0);for(let i=0;i<12;i++)game.spawn(['trooper','hunter','reaper','trooper','crusher','grinder'][i%6],24+i%4*3,-4+(i/4|0)*4);game.player.give(2);game.player.gun=2;game.I.fire=true;T(70);},
  hazards:()=>{room(0);set(16,2.5,H-.1,0);for(let i=0;i<9;i++)game.spawn(['trooper','hunter','reaper'][i%3],24+i%3*2.4,-3+(i/3|0)*3);for(const q of[...game.world.props])if(['coil','rack','grav'].includes(q.t)&&q.x<30)game.world.hurt(q,999,0,0,0);T(40);},
  cryo:()=>{room(1);set(56.5,-1,H+.2,0);for(let i=0;i<5;i++)game.spawn(['trooper','hunter'][i%2],60+i%3*1.6,-5+(i/3|0)*2);T(5);for(const q of[...game.world.props])if(q.t==='cryo')game.world.hurt(q,999,0,0,0);T(25);},
- arena:()=>{game.begin('survive');T(200);set(-11,11,2.4,-.05);for(let i=0;i<8;i++)game.spawn(['trooper','hunter','reaper','spider'][i%4],-5+i*1.6,6-i*1.6);game.player.inv=9;T(40);}};
-Object.assign(S,Object.fromEntries([['trooper',3.2],['hunter',3.2],['reaper',3.2],['heavy',4],['spider',4.6],['grinder',4.4],['wasp',4.2],['widow',8],['foreman',6.5],['dread',9.5]].map(([n,d])=>['m_'+n,`room(0);set(24,12,0);game.spawn('${n}',24,3.4,{yaw:-2.2});game.enemies[0].update=()=>{};T(25);game.draw=()=>{const e=game.enemies[0],c=game.cam,h=e.y+e.t.h*.5;c.fov=42;c.position.set(e.x-${d}*.9,h+${d}*.14,e.z-${d}*.35);c.lookAt(e.x,h,e.z);c.updateProjectionMatrix();game.world.cull(c.position.x,c.position.z);game.g.render(game.scene,[]);};document.getElementById('hud').hidden=true;`])));
+ arena:()=>{game.begin('survive');T(200);set(-11,11,2.4,-.05);for(let i=0;i<8;i++)game.spawn(['trooper','hunter','reaper','crusher'][i%4],-5+i*1.6,6-i*1.6);game.player.inv=9;T(40);}};
+Object.assign(S,Object.fromEntries([['trooper',3.2],['hunter',3.2],['reaper',3.2],['heavy',4],['crusher',4.6],['grinder',4.4],['wasp',4.2],['marauder',8],['foreman',6.5],['dread',9.5]].map(([n,d])=>['m_'+n,`room(0);set(24,12,0);game.spawn('${n}',24,3.4,{yaw:-2.2});game.enemies[0].update=()=>{};T(25);game.draw=()=>{const e=game.enemies[0],c=game.cam,h=e.y+e.t.h*.5;c.fov=42;c.position.set(e.x-${d}*.9,h+${d}*.14,e.z-${d}*.35);c.lookAt(e.x,h,e.z);c.updateProjectionMatrix();game.world.cull(c.position.x,c.position.z);game.g.render(game.scene,[]);};document.getElementById('hud').hidden=true;`])));
 const out=[];for(const k in S){if(only?!only.split(',').some(o=>o===k||o.endsWith('*')&&k.startsWith(o.slice(0,-1))):k.startsWith('m_'))continue;await p.evaluate(S[k]);await p.evaluate(()=>{document.getElementById('say').className='';game.draw();});await p.screenshot({path:`/tmp/${k}.png`});out.push(k+await p.evaluate(()=>JSON.stringify(game.g.stats)));}
 console.log(out.join('\n'),p.errs.filter(e=>!/ReadPixels|ERR_FAILED/.test(e)).slice(0,3).join('\n'));await p.done();

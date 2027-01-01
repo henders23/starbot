@@ -11,7 +11,7 @@ import {Audio} from './audio.js';
 import {Player,Enemy,GUNS} from './actors.js';
 import {Arsenal} from './arsenal.js';
 import {Hazards} from './hazards.js';
-import {LINES,comedy,gagFor} from './comedy.js';
+import {comedy,gagFor} from './comedy.js';
 import {capture,survive,range,PERKS} from './missions.js';
 
 const $=i=>document.getElementById(i),v=new THREE.Vector3(),u=new THREE.Vector3(),m4=new THREE.Matrix4();
@@ -29,7 +29,7 @@ class Game{
     const sun=this.sun=new THREE.DirectionalLight(0xffffff,.0001);sun.castShadow=this.g.q.shadow>0;sun.shadow.mapSize.setScalar(this.g.q.shadow||512);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:34});sun.shadow.bias=-.0012;sun.shadow.normalBias=.03;sun.shadow.radius=2;s.add(sun,sun.target);
     this.fx=new Fx(s,1500);this.fx.limit(this.g.q.parts);this.bots=new Bots(s,uber(this.g.armor,{ns:.5,rim:true}));
     this.blob=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;void main(){float a=max(0.,1.-dot(v,v));gl_FragColor=vec4(0.,0.,0.,a*a*.75);}'}),40);this.blob.frustumCulled=false;this.blob.renderOrder=3;s.add(this.blob);
-    for(const k of['hero','trooper','hunter','reaper','heavy','foreman','spider','widow','dread','grinder','wasp'])this.bots.kind(k);
+    for(const k of['hero','trooper','hunter','reaper','heavy','foreman','crusher','marauder','dread','grinder','wasp'])this.bots.kind(k);
     this.pickGeo();
     this.I={mx:0,mz:0,fire:false,aim:false,nade:false,shock:false};this.keys={};this.time=0;this.ts=1;this.state='menu';this.mode='capture';this.cp=0;this.best=store.get('best',{});
     this.shakeV=0;this.kick=0;this.camD=3.4;this.camP=new THREE.Vector3();this.cin=null;this.hurtA=0;this.slowA=0;this.stats={};this.diff=DIFF[this.opt.diff]||DIFF.normal;
@@ -39,7 +39,7 @@ class Game{
     this.g.r.compile(s,this.cam);requestAnimationFrame(t=>this.loop(t));$('boot').remove();
   }
   load(mode,cp=0){
-    this.world?.dispose();this.mode=mode;this.enemies=[];this.shots=[];this.nades=[];this.parts=[];this.pick=[];this.dly=[];this.lift=[];this.talk=[];this.talkT=0;this.boss=null;this.fin=null;this.marks=[];this.alarm=false;this.fx.clear();this.finalT=0;this.combo=0;this.comboT=0;this.hitStop=0;this.slowOn=false;this.goalPos=null;
+    this.world?.dispose();this.mode=mode;this.enemies=[];this.shots=[];this.nades=[];this.parts=[];this.pick=[];this.dly=[];this.lift=[];this.boss=null;this.fin=null;this.marks=[];this.alarm=false;this.fx.clear();this.finalT=0;this.combo=0;this.comboT=0;this.hitStop=0;this.slowOn=false;this.goalPos=null;
     const w=this.world=new World(this.g,this.scene,this.fx);w.game=this;w.initDebris(this.g.q.debris);(mode==='capture'?cruiser:arena)(w);w.finish(this.g.q.cones);
     const cg=new THREE.CylinderGeometry(.03,.03,1,5),cm=new THREE.MeshBasicMaterial({color:0x08090a});
     for(const[x,y,z,q]of w.cables||[]){if(!q)continue;const H=w.roomAt(x,z)?.h||10,c=new THREE.Mesh(cg,cm);c.scale.y=H-y;c.position.set(x,(H+y)/2,z);w.scene.add(c);w.anim.push(()=>{c.visible=q.alive&&q.hang;});}
@@ -103,18 +103,16 @@ class Game{
   toggleSlow(){if(this.slowOn){this.slowOn=false;this.sound('slowoff');}else if(this.player.focus>.08&&this.player.alive){this.slowOn=true;this.sound('slowon');this.fx.add(P.RING,this.player.x,this.player.y+1,this.player.z,0,0,0,.4,.4,6,.6,1.6,2,.5);}}
   // ---- services for other modules ----
   hazard(k,p){this.hz.add(k,p);}
-  // a robot says something silly; only a few at a time so it stays readable
-  bark(e,k){const L=LINES[k];if(!L)return;const imp=!/alert|zap|float|ice/.test(k);if(this.talk.length>4||this.talkT>0&&!imp||!imp&&Math.random()<.4)return;if(Math.hypot(e.x-this.player.x,e.z-this.player.z)>26)return;this.talkT=.35;this.talk=this.talk.filter(q=>q.e!==e);this.talk.push({e,s:pick(L),t:1.9});this.sound('bark',e);}
   intro(e){this.say(e.t.boss);this.fin={x:e.x,y:e.h*.5,z:e.z,r:e.h*1.5+4,a:Math.atan2(this.player.x-e.x,this.player.z-e.z)-.5,ts:.55};this.finalT=2.1;}
   // detach joints as loose wreckage
   pieces(e,J,vx,vy,vz){const r=e.r;r.root.updateMatrixWorld(true);for(const q of J){if(r.hide[q]||!r.o[q])continue;this.part(e,q,vx+rnd(-1,1),vy+rnd(-1,1),vz+rnd(-1,1));}}
   part(e,q,vx,vy,vz){const b={n:e.n,p:q,w:new THREE.Vector3(rnd(-10,10),rnd(-10,10),rnd(-10,10)),q:new THREE.Quaternion(),s:SCALE[e.n],l:rnd(9,15),clk:/torso|body|th/.test(q),c:e.ice>0?[.5,1.2,1.9]:null};e.r.o[q].matrixWorld.decompose(v,b.q,u);b.x=v.x;b.y=v.y;b.z=v.z;b.vx=vx;b.vy=vy;b.vz=vz;this.parts.push(b);return b;}
-  flyHead(e){e.r.root.updateMatrixWorld(true);const b=this.part(e,'head',rnd(-2,2),7,rnd(-2,2));b.jet=2.4;b.h=.4;b.l=8;this.talk.push({e:b,s:pick(LINES.head),t:2.2});}
+  flyHead(e){e.r.root.updateMatrixWorld(true);const b=this.part(e,'head',rnd(-2,2),7,rnd(-2,2));b.jet=2.4;b.h=.4;b.l=8;}
   confetti(x,y,z,n){for(let i=0;i<n;i++){const b=this.world.chunk(x,y,z,rnd(-6,6),rnd(3,9),rnd(-6,6),rnd(.06,.12),pick([0xff5226,0xffc23a,0x6fe3ff,0x7dff8a,0xff6fd0,0xefe9dc]),1);b.l=rnd(4,7);}}
   // stray shots from a robot that has lost control; they hit its friends too
   wild(e,a){const y=rnd(-.15,.35);this.shot({x:e.x+Math.sin(a)*.6,y:e.y+1.2,z:e.z+Math.cos(a)*.6,dx:Math.sin(a)/Math.hypot(1,y),dy:y/Math.hypot(1,y),dz:Math.cos(a)/Math.hypot(1,y),v:38,dmg:22,mine:true,free:true,col:[1,.3,.1],len:.9,push:1.5});this.sound('eshot',e);}
   nova(e){for(let i=0;i<22;i++){const a=i/22*6.283;this.shot({x:e.x+Math.sin(a)*2,y:1.1,z:e.z+Math.cos(a)*2,dx:Math.sin(a),dy:0,dz:Math.cos(a),v:13,dmg:9,mine:false,col:[1,.15,.25],len:.9,push:1,own:e});}this.sound('rocket',e);}
-  punch(p){this.sound('swish');const s=p.side^=1;p[s?'recR':'recL']=1.3;const X=Math.sin(p.yaw),Z=Math.cos(p.yaw),f=e=>{const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz)||1;return d<2.3+(e.rad||e.h?.[0]||0)&&(dx*X+dz*Z)/d>.45;};let hit=false;for(const e of this.enemies)if(e.alive&&!e.out&&e.y<2&&f(e)){e.hurt(85*p.mod.dmg,X*60,16,Z*60);hit=true;if(Math.random()<.3)this.bark(e,'punch');}
+  punch(p){this.sound('swish');const s=p.side^=1;p[s?'recR':'recL']=1.3;const X=Math.sin(p.yaw),Z=Math.cos(p.yaw),f=e=>{const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz)||1;return d<2.3+(e.rad||e.h?.[0]||0)&&(dx*X+dz*Z)/d>.45;};let hit=false;for(const e of this.enemies)if(e.alive&&!e.out&&e.y<2&&f(e)){e.hurt(85*p.mod.dmg,X*60,16,Z*60);hit=true;}
     for(const q of[...this.world.props])if(q.alive&&!q.hang&&q.y-q.h[1]<2&&f(q)){this.world.hurt(q,45,X*8,3,Z*8);hit=true;}if(hit){this.sound('bonk');this.shake(.25);this.hitStop=.04;}}
   bossHalf(e){this.say(e.n==='dread'?'The Dreadnought calls for backup':'It is calling for backup');this.fx.blast(e.x,e.y+e.h*.7,e.z,2);this.sound('boom',e);const L=e.n==='dread'?['wasp','hunter','hunter','reaper']:['reaper','hunter','trooper'];for(const k of L){const a=rnd(6.28);this.spawn(k,e.x+Math.sin(a)*6,e.z+Math.cos(a)*6,{drop:10});}}
   sound(n,pos,k){const c=this.player;this.snd.play(n,pos,{x:c.x,z:c.z,yaw:c.yaw},k);}
@@ -178,7 +176,7 @@ class Game{
       const want=p.alive&&(q.t==='hp'?p.hp<p.max:q.t==='nade'?p.nades<6:true);if(want&&d<(q.small?2.6:1.7)){q.x+=dx*dt*9;q.z+=dz*dt*9;if(d<.9){this.pick.splice(i,1);this.sound('pick');
           if(q.t==='hp')p.hp=Math.min(p.max,p.hp+(q.small?14:60));if(q.t==='nade')p.nades=Math.min(6,p.nades+3);if(q.t==='ammo')GUNS.forEach((g,j)=>{if(p.own[j])p.ammo[j].r=Math.min(g.max,p.ammo[j].r+Math.ceil(g.res*(q.small?.1:.45)));});
           if(q.t==='gun'){p.give(q.g);p.swap(q.g);this.say(GUNS[q.g].hint||GUNS[q.g].n+': '+GUNS[q.g].d.toLowerCase());this.gunUI();}continue;}}
-      if(q.t==='gun'){const gy=this.world.ground(q.x,q.z,.1,1.3),B=this.bots;o.position.set(q.x+Math.sin(q.k*1.5)*-.75,gy+1+Math.sin(q.k*2.4)*.08,q.z+Math.cos(q.k*1.5)*-.75);o.rotation.set(-Math.PI/2,0,0);o.rotation.order='YXZ';o.rotation.y=q.k*1.5;o.scale.setScalar(1.6);o.updateMatrix();B.put('hero','g'+q.g+'R',o.matrix,1.5);const J=B.k.hero.J['b'+q.g+'R'];if(J){m4.makeTranslation(J[1],J[2],J[3]).premultiply(o.matrix);B.put('hero','b'+q.g+'R',m4,1.5);}o.rotation.order='XYZ';if(Math.random()<dt*14)this.fx.add(P.GLOW,q.x+rnd(-.5,.5),gy+.1,q.z+rnd(-.5,.5),0,1.6,0,.9,.07,.02,...GUNS[q.g].col.map(c=>c*6));continue;}
+      if(q.t==='gun'){const gy=this.world.ground(q.x,q.z,.1,1.3),B=this.bots;o.position.set(q.x+Math.sin(q.k*1.5)*-.75,gy+1+Math.sin(q.k*2.4)*.08,q.z+Math.cos(q.k*1.5)*-.75);o.rotation.set(-Math.PI/2,0,0);o.rotation.order='YXZ';o.rotation.y=q.k*1.5;o.scale.setScalar(1.6);o.updateMatrix();B.put('hero','g'+q.g+'R',o.matrix,1.5);B.put('hero','x'+q.g+'R',o.matrix,1.5);const J=B.k.hero.J['b'+q.g+'R'];if(J){m4.makeTranslation(J[1],J[2],J[3]).premultiply(o.matrix);B.put('hero','b'+q.g+'R',m4,1.5);}o.rotation.order='XYZ';if(Math.random()<dt*14)this.fx.add(P.GLOW,q.x+rnd(-.5,.5),gy+.1,q.z+rnd(-.5,.5),0,1.6,0,.9,.07,.02,...GUNS[q.g].col.map(c=>c*6));continue;}
       const m=this.pk[q.t];if(!m||n[q.t]>=24)continue;const gy=this.world.ground(q.x,q.z,.1,1.3);o.position.set(q.x,gy+q.y+Math.sin(q.k*2.4)*.08,q.z);o.rotation.set(0,q.k*1.5,q.t==='gun'?.15:0);o.scale.setScalar(q.small?.72:1);o.updateMatrix();m.setMatrixAt(n[q.t]++,o.matrix);}
     for(const k in this.pk){this.pk[k].count=n[k];this.pk[k].instanceMatrix.needsUpdate=true;}}
   // ---- bullets ----
@@ -235,7 +233,6 @@ class Game{
     set('gunN',g.n);set('gunD',g.d);set('mag',p.rel>0?'··':String(a.m));set('res',p.rel>0?'Reloading':p.mod.inf?'∞':String(a.r));$('mag').classList.toggle('low',a.m<g.mag*.2);$('res').classList.toggle('low',a.r<g.mag);set('nad',String(p.nades));if(this.gunK!==p.gun+p.own.join())this.gunUI();
     set('bill',money(this.world.damage));const cb=$('combo');cb.hidden=this.combo<2;if(this.combo>1){set('comboN','×'+this.combo);$('comboT').style.transform=`scaleX(${clamp(this.comboT/3.4,0,1)})`;}
     const B=this.boss;$('bossW').hidden=!B?.alive;if(B){$('bossB').style.transform=`scaleX(${clamp(B.hp/B.max,0,1)})`;const L=Object.values(B.parts).filter(q=>q.max<1e6);if(this.bossU!==B){this.bossU=B;set('bossN',B.t.boss);$('pips').replaceChildren(...L.map(q=>{const e=document.createElement('span');if(q.k!=='leg')e.textContent=q.nm;return e;}));}[...$('pips').children].forEach((e,i)=>{const k=clamp(L[i].hp/L[i].max,0,1)*100|0;if(e.k!==k){e.k=k;e.style.setProperty('--k',k+'%');e.className=k?'':'off';}});}
-    const tk=$('talk');while(tk.children.length<6)tk.append(document.createElement('div'));[...tk.children].forEach((e,i)=>{const q=this.talk[i];if(!q){e.hidden=true;return;}v.set(q.e.x,q.e.y+(q.e.h||1)+.45,q.e.z).project(this.cam);const off=v.z>1||Math.abs(v.x)>1.05||Math.abs(v.y)>1.05;e.hidden=off;if(off)return;if(e.textContent!==q.s)e.textContent=q.s;e.style.transform=`translate(${(v.x*.5+.5)*innerWidth}px,${(-v.y*.5+.5)*innerHeight}px) translate(-50%,-100%)`;e.style.opacity=Math.min(1,q.t*4);});
     // objective markers
     const L=this.marks.length?this.marks.map(m=>[m.x,m.y+1.7,m.z]):this.goalPos&&!this.enemies.some(e=>e.alive&&e.state!=='idle')?[this.goalPos]:[];const box=$('marks');while(box.children.length<L.length)box.append(document.createElement('div'));
     [...box.children].forEach((e,i)=>{const q=L[i];e.hidden=!q;if(!q)return;v.set(...q).project(this.cam);const back=v.z>1;let x=v.x*(back?-1:1),y=back?-.8:v.y;x=clamp(x,-.9,.9);y=clamp(y,-.75,.8);e.style.transform=`translate(${(x*.5+.5)*innerWidth}px,${(-y*.5+.5)*innerHeight}px)`;const d=Math.round(Math.hypot(q[0]-p.x,q[2]-p.z))+' m';if(e.textContent!==d)e.textContent=d;});
@@ -261,7 +258,7 @@ class Game{
       p.update(pdt,rdt,this.finalT>.2?{...I,fire:false,mx:0,mz:0}:I);if(this.finalT>0)p.inv=.5;
       this.navT-=dt;if(this.navT<=0){this.navT=.28;W.flood(p.x,p.z);}
       this.shooters=this.enemies.reduce((n,e)=>n+(e.alive&&(e.shots>0||e.wind>0)?1:0),0);
-      this.hz.update(dt);this.ars.update(dt);this.talkT-=rdt;for(let i=this.talk.length-1;i>=0;i--){const q=this.talk[i];if((q.t-=rdt)<0)this.talk.splice(i,1);}
+      this.hz.update(dt);this.ars.update(dt);
       for(let i=0;i<this.enemies.length;i++){const e=this.enemies[i];if(!e.gone)e.update(dt);if(e.alive&&e.t.smash&&!e.out){const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz)||1,R=e.rad*.8+.4;if(d<R&&p.y<e.y+e.h*.7){p.x+=dx/d*(R-d);p.z+=dz/d*(R-d);W.push(p,p.rad,1.8);}}}this.enemies=this.enemies.filter(e=>!e.gone);this.bullets(dt);
       if(this.state==='play')this.mission.update(dt);if(this.comboT>0&&(this.comboT-=dt)<=0)this.combo=0;
       if(this.state!=='play'&&(this.overT-=rdt)<=0)this.over();}
@@ -286,4 +283,4 @@ class Game{
     if(!menu)this.hud();}
 }
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`,money=n=>n.toLocaleString('en-US')+' cr';
-try{const o=store.get('opt',{}).quality;await loadSkins(o==='low'||(touch&&o!=='high'));window.game=new Game();window.THREE_=THREE;}catch(e){console.error(e);$('boot').textContent='This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try a recent version of Chrome, Edge or Firefox.';}
+try{const o=store.get('opt',{}).quality;await loadSkins(!touch&&o!=='low',k=>{$('boot').textContent='Loading '+Math.round(k*100)+'%';});window.game=new Game();window.THREE_=THREE;}catch(e){console.error(e);$('boot').textContent='This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try a recent version of Chrome, Edge or Firefox.';}

@@ -1,35 +1,19 @@
-// Silly ways for robots to go, and the things they say about it.
+// Silly ways for robots to go.
 import {clamp,damp,rnd,pick} from './util.js';
 import {P} from './fx.js';
-export const LINES={
-  alert:['Intruder!','It has guns!','Who let that in?','Oh no. That one.','Threat level: eek'],
-  head:['I can see my house!','Has anyone seen my head?','Wheee!','Body? BODY?','404: body not found'],
-  chicken:['Who turned off the lights?','Marco!','*running noises*','I meant to do that'],
-  jet:['Not the jetpack!','Too much thrust!','How do I land?','To infinity and OW'],
-  swell:['I feel bloated','Pressure... nominal?','Uh oh','Stand back'],
-  dance:['Error! Error! Boogie!','Does not compute!','I regret my firmware','Who pressed shuffle?'],
-  plank:['Installing update 1 of 847','Low battery','Shutting down. Rude.','Please restart me','Nap time'],
-  legs:['Legs, come back!','Legs out!','Freedom!','I quit!'],
-  melt:['I\'ll be... ow ow ow','Warm! Warm!','Tell my toaster I love her','Is it hot in here?'],
-  space:['In space, no oneeee','So long!','I forgot my keys!','Taxi!'],
-  float:['I believe I can fly','Put me down!','Whoa, whoa!','I skipped this training'],
-  ice:['C-c-cold','Chill, dude'],gun:['My gun!','That was expensive!','Fists it is','Plan B! PLAN B!'],leg:['My leg!','That one was my favourite','I have spares','Still standing!'],
-  bonk:['Who put that there?','Ow','Brakes! BRAKES!','Stars...'],spin:['Mayday! Mayday!','I\'m getting dizzy','Left! No, LEFT!','Abandon me!'],flip:['Little help?','Not the belly!','I am a dead bug'],zap:['Bzzzzzt','Shocking!','My hair!'],hack:['I work for you now!','Changing sides!','New boss, who dis?','Sorry, friends!','I never liked them'],disco:['Is that... funk?','My legs! They\'re grooving!','Boogie protocol engaged','I can\'t stop!','Best. Battle. Ever.'],well:['Nooooooo','Is that a hole?','Physics, why!','This sucks!'],punch:['You ran out of bullets?','Hey!']};
-
 const sing=(G,e)=>G.sound('whoa',e);
-export function comedy(e,k){const G=e.G,r=e.r;e.com={k,t:0};e.ice=0;e.zap=0;e.topple=undefined;e.air=false;e.float=0;G.bark(e,k);G.stats.gags++;
+export function comedy(e,k){const G=e.G,r=e.r;e.com={k,t:0};e.ice=0;e.zap=0;e.topple=undefined;e.air=false;e.float=0;G.stats.gags++;
   const c=e.com;switch(k){
     case'chicken':r.hide.head=true;G.flyHead(e);c.T=rnd(1.8,2.9);c.a=rnd(6.28);e.flail=true;break;
     case'jet':c.T=3;e.flail=true;e.fly2=true;e.vy=3;G.sound('rocket',e);break;
     case'swell':c.T=1.5;e.vx=e.vz=0;G.sound('inflate',e);break;
     case'dance':c.T=1.9;e.vx=e.vz=0;sing(G,e);break;
     case'plank':c.T=3;e.tx=Math.sin(e.yaw)*pick([1,-1]);e.tz=Math.cos(e.yaw)*(e.tx*Math.sin(e.yaw)>0?1:-1);e.vx=e.vz=0;G.sound('shutdown',e);break;
-    case'legs':{const J=['torso','head','uaL','faL','uaR','faR'];G.pieces(e,J,e.vx,4.5,e.vz);for(const j of J)r.hide[j]=true;G.fx.sparks(e.x,e.y+1,e.z,0,1,0,22);c.T=rnd(2,3.2);c.a=rnd(6.28);break;}
+    case'legs':{const J=['torso','head','uaL','faL','uaR','faR','gun','pack','tank','saw'];G.pieces(e,J,e.vx,4.5,e.vz);for(const j of J)r.hide[j]=true;G.fx.sparks(e.x,e.y+1,e.z,0,1,0,22);c.T=rnd(2,3.2);c.a=rnd(6.28);break;}
     case'melt':c.T=2.4;e.vx=e.vz=0;e.flail=true;G.sound('sizzle',e);break;
     case'spin':c.T=4;c.vy=2;sing(G,e);break;
     case'roll':c.T=2.8;c.a=e.yaw;G.sound('rev',e);break;
-    case'boss':c.T=2.6;e.vx=e.vz=0;G.hitStop=.35;break;
-    case'flip':c.T=2.3;c.d=pick([-1,1]);G.sound('land',e);break;}}
+    case'boss':c.T=2.6;e.vx=e.vz=0;G.hitStop=.35;break;}}
 const end=e=>{e.flail=false;e.G.shatter(e);};
 export function runGag(e,dt){const G=e.G,W=G.world,c=e.com,r=e.r,fx=G.fx;c.t+=dt;
   const fall=()=>{e.vy-=16*dt;e.y+=e.vy*dt;const g=W.ground(e.x,e.z,.25,e.y+.5);if(e.y<g){e.y=g;e.vy=0;return true;}return false;};
@@ -53,10 +37,9 @@ export function runGag(e,dt){const G=e.G,W=G.world,c=e.com,r=e.r,fx=G.fx;c.t+=dt
       if(c.t>c.T){const{x,z}=e;end(e);G.explode(x,.7,z,3.8,80);}break;}
     case'boss':{c.n=(c.n||0)-dt;e.flail=true;r.flash=Math.random()<.3?.6:r.flash;if(c.n<0){c.n=rnd(.12,.26);const a=rnd(6.28),q=e.rad*rnd(.2,1);const x=e.x+Math.sin(a)*q,y=e.y+rnd(.6,e.h),z=e.z+Math.cos(a)*q;fx.blast(x,y,z,rnd(1.2,2.6));G.sound('boom',e,.7);G.shake(.22,e);const J=r.k.names.filter(j=>!r.hide[j]&&!/^(body|torso|pelvis|root)$/.test(j));if(J.length&&Math.random()<.5){const j=pick(J);G.pieces(e,[j],rnd(-5,5),rnd(4,9),rnd(-5,5));r.hide[j]=true;}}
       if(c.t>c.T){const{x,z}=e,y=e.y+e.h*.5;end(e);G.explode(x,y,z,9,300);G.confetti(x,y+1,z,60);G.hitStop=.3;}break;}
-    case'flip':{e.curl=Math.min(1,(e.curl||0)+dt*2.8);fall();if(Math.random()<dt*10)fx.sparks(e.x,e.y+1,e.z,0,1,0,4,[.6,.8,1],5);if(c.t>c.T){const{x,z}=e;end(e);G.explode(x,.7,z,3.4,70);}break;}
   }}
 // choose a gag that suits how the robot died
 export function gagFor(e,how,imp){const b=e.r.k.kind;if(e.boss)return null;if(how==='melt')return'melt';if(how==='ice'||how==='space'||how==='disco'||how==='well')return null;
-  if(b==='drone')return'spin';if(b==='walker')return'flip';if(b==='wheel')return'roll';if(how==='hack')return pick(['plank','dance','jet','swell','plank']);if(how==='zap')return pick(['dance','dance','plank']);
-  const p=Math.random();if(how==='head')return p<.75?'chicken':null;if(imp>34)return p<.3?'legs':null;if(e.n==='heavy')return p<.6?pick(['swell','dance','jet']):null;
+  if(b==='drone')return'spin';if(b==='wheel')return'roll';if(how==='hack')return pick(['plank','dance','jet','swell','plank']);if(how==='zap')return pick(['dance','dance','plank']);
+  const p=Math.random();if(how==='head')return p<.75?'chicken':null;if(imp>34)return p<.3?'legs':null;if(e.t.smash)return p<.6?pick(['swell','dance','jet']):null;
   return p<.62?pick(['jet','swell','dance','plank','legs','chicken','plank']):null;}
