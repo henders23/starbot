@@ -4,7 +4,7 @@ import {open} from './h.mjs';const mode=process.argv[2]||'capture',lim=+(process
 await p.evaluate(({mode,diff,cp})=>{game.opt.diff=diff;game.begin(mode);if(cp)game.begin(mode,cp);game.pause=()=>{};
  const G=game;window.B={t:0,log:[],cpu:0,n:0,max:0,deaths:0,peak:0,dry:0};
  const say=G.say.bind(G);G.say=t=>{const P=G.player;B.log.push(Math.round(B.t)+'s '+t+' | hp '+Math.round(P.hp)+' ammo '+P.ammo.map(a=>a.m+a.r).join('/')+' live '+G.enemies.length);say(t);};
- const gag={};const bk=G.bark.bind(G);G.bark=(e,k)=>{gag[k]=(gag[k]||0)+1;bk(e,k);};B.gag=gag;
+ 
  window.step=()=>{const P=G.player,W=G.world,K=G.keys;for(const k in K)K[k]=false;
   if(G.state==='perk'){G.take(0);return;}if(G.state==='over'){if(G.won||mode==='survive'){B.end=true;return;}B.deaths++;B.log.push(Math.round(B.t)+'s DIED cp '+G.cp);G.begin('capture',G.cp);return;}
   let e=null,bd=1e9;for(const q of G.enemies)if(q.alive){const d=Math.hypot(q.x-P.x,q.z-P.z);if(d<bd&&d<32&&W.sees(P,P.y+1.4,q,q.cy)){bd=d;e=q;}}
@@ -21,5 +21,5 @@ await p.evaluate(({mode,diff,cp})=>{game.opt.diff=diff;game.begin(mode);if(cp)ga
 const cdp=await p.context().newCDPSession(p);await cdp.send('Debugger.enable');let beat=Date.now();cdp.on('Debugger.paused',e=>{console.log('HUNG',e.callFrames.slice(0,7).map(f=>f.functionName+':'+f.location.lineNumber+':'+f.location.columnNumber).join(' < '));process.exit(1);});setInterval(()=>{if(Date.now()-beat>15000)cdp.send('Debugger.pause');},2000).unref();
 for(let i=0;i<lim/10;i++){beat=Date.now();const r=await p.evaluate(()=>{for(let i=0;i<300&&!B.end;i++)step();const P=game.player,S=game.mission.S;return{t:Math.round(B.t),st:S.ph?S.stage+S.ph:'w'+S.wave,left:S.q.length,x:+P.x.toFixed(1),z:+P.z.toFixed(1),hp:Math.round(P.hp),en:game.enemies.length,boss:game.boss&&Math.round(game.boss.hp),prop:game.world.props.length,end:B.end,won:game.won,cpu:+(B.cpu/B.n).toFixed(2),max:+B.max.toFixed(0)};});
  if(i%4===0||r.end)console.log(JSON.stringify(r));if(r.end||p.errs.some(e=>/PAGE/.test(e)))break;}
-console.log(await p.evaluate(()=>B.log.join('\n')+'\n'+JSON.stringify(game.stats)+' deaths '+B.deaths+' peak '+B.peak+' dryTicks '+B.dry+' bill '+game.world.damage+' guns '+JSON.stringify(B.use)+' gags '+JSON.stringify(B.gag)+' enemies '+JSON.stringify(game.enemies.slice(0,5).map(e=>[e.n,e.x|0,e.y|0,e.z|0,e.alive,e.state]))));
+console.log(await p.evaluate(()=>B.log.join('\n')+'\n'+JSON.stringify(game.stats)+' deaths '+B.deaths+' peak '+B.peak+' dryTicks '+B.dry+' bill '+game.world.damage+' guns '+JSON.stringify(B.use)+' enemies '+JSON.stringify(game.enemies.slice(0,5).map(e=>[e.n,e.x|0,e.y|0,e.z|0,e.alive,e.state]))));
 console.log([...new Set(p.errs.filter(e=>!/ReadPixels|ERR_FAILED/.test(e)))].slice(0,5).join('\n---\n'));await p.done();

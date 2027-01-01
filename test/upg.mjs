@@ -1,0 +1,27 @@
+// Checks the upgrade screen with real clicks, and every upgrade in play.
+import {open} from './h.mjs';const p=await open({q:'low',ctx:{viewport:{width:1280,height:720}}});let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,x);};const E=f=>p.evaluate(f);
+await E(async()=>{window.M=await import('./js/upgrades.js');window.PR=M.Progress;window.T=(n,d=1/30)=>{for(let i=0;i<n;i++)game.tick(d);};game.pause=()=>{};game.lock=()=>{};});
+ok('new robot has one point',await E(()=>PR.points===1&&PR.rank===1));
+await p.click('#menu .upg');ok('yard opens from the title',await E(()=>{T(5);game.draw();return game.state==='garage'&&!document.getElementById('yard').hidden;}));
+await p.click('#yard .tabs button:nth-child(5)');await E(()=>T(40));await p.click('#yard li .hot');ok('bought with a click',await E(()=>PR.up.pods===1&&PR.points===0&&game.garage.job?.k==='pods1'));
+ok('next one is out of reach',await p.$eval('#yard li .hot',b=>b.disabled&&b.textContent==='Needs 2 points'));
+await E(()=>T(130));ok('weld finishes',await E(()=>!game.garage.job));
+const y0=await E(()=>game.garage.dy);await p.mouse.move(380,400);await p.mouse.down();await p.mouse.move(520,400,{steps:4});await p.mouse.up();ok('drag turns the robot',await E(()=>game.garage.dy)>y0+.5);
+ok('saved',await E(()=>JSON.parse(localStorage.getItem('sb5_bot')).up.pods===1));
+await p.click('#yard li .undo');ok('refund',await E(()=>PR.up.pods===0&&PR.points===1));
+await p.click('#yard .foot .hot');ok('Done returns to the title',await E(()=>game.state==='menu'&&!document.getElementById('menu').hidden&&game.bots.k.hero.list[0].parent===game.scene&&document.getElementById('yard').hidden));
+ok('title draws',await E(()=>{T(3);game.draw();return true;}));
+await E(()=>{PR.xp=120000;for(const k in PR.up)PR.up[k]=3;PR.save();game.begin('capture');T(3);game.enemies=[];game.mission.update=()=>{};window.P=game.player;window.near=(n,d=3)=>{game.enemies=[];const a=[];for(let i=0;i<n;i++){const e=game.spawn('trooper',P.x+d,P.z+i*.8);e.cd=99;e.state='fight';e.update=function(){};a.push(e);}return a;};});
+ok('stats applied',await E(()=>P.max===130&&P.hp===130&&Math.abs(P.mod.dmg-1.3225)<1e-6&&P.magOf(0)===62&&P.ammo[0].m===62&&P.mod.bounce===1),await E(()=>JSON.stringify(P.mod)));
+ok('reactor repairs',await E(()=>{P.hp=60;P.hurtT=9;T(30);return P.hp>64;}));
+ok('missiles launch and hit',await E(()=>{const e=near(2,9);const h=e.reduce((a,x)=>a+x.hp,0);P.upg.pod=0;T(4);const n=game.shots.filter(s=>s.home).length+game.dly.length;T(80);window.R=[n,h,e.reduce((a,x)=>a+Math.max(0,x.alive?x.hp:0),0)];return R[0]>=5&&R[2]<R[1];}),await E(()=>R.join()));
+ok('reactive armour',await E(()=>{P.upg.pod=99;const[e]=near(1,2);const h=e.hp;P.inv=0;P.hurt(5,P.x+2,P.z);P.hurtT=0;M.power(game,1/30,1/30);return e.hp<h;}));
+ok('magnet',await E(()=>{game.enemies=[];game.pick=[];game.drop(P.x+6,P.z,'ammo',.5);const q=game.pick[0];T(50);return!game.pick.includes(q);}));
+ok('deflector',await E(()=>{P.dive={t:.1,land:false};const s={x:P.x+1,y:P.y+1,z:P.z,dx:-1,dy:0,dz:0,v:20,dmg:5,mine:false,t:0,col:[1,1,1],len:1};game.shots=[s];M.power(game,1/60,1/60);P.dive=null;return s.mine;}));
+ok('meteor landing',await E(()=>{game.shots=[];const[e]=near(1,2.5);const h=e.hp;P.upg.landed=false;P.dive=null;M.power(game,1/60,1/60);return e.hp<h;}));
+ok('second life, once',await E(()=>{game.enemies=[];P.inv=0;P.hurt(9999,0,0);T(1);const a=P.alive&&P.hp>50&&!P.upg.life;T(90);P.inv=0;P.hurt(9999,0,0);return a&&!P.alive;}));
+const xp=await E(()=>{game.stats.kills=40;PR.xp=0;T(100);const a=PR.xp;game.over();const b=PR.xp;game.state='won';game.won=true;game.world.damage=12e6;game.stats.bestCombo=40;game.over();return[a,b,PR.xp,document.getElementById('xpGain').textContent];});
+ok('experience: loss, no double pay, win tops up',xp[0]===120&&xp[1]===120&&xp[2]===1350,xp.join(' | '));
+await p.click('#over .upg');await E(()=>T(3));await p.click('#yard .foot .hot');ok('yard from results and back',await E(()=>game.state==='over'&&!document.getElementById('over').hidden));
+ok('survival and playground start',await E(()=>{game.begin('survive');T(60);game.begin('range');T(60);return true;}));
+const er=p.errs.filter(e=>!/ReadPixels|ERR_FAILED/.test(e));ok('no console errors',!er.length,er.slice(0,3).join('\n'));await p.done();process.exit(bad?1:0);

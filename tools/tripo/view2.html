@@ -1,0 +1,7 @@
+<body style="margin:0"><canvas id=c width=1800 height=900></canvas><script type="module">
+import * as T from './node_modules/three/build/three.module.js';
+const q=new URLSearchParams(location.search),n=q.get('n');const d=await(await fetch(`out/${n}R.json`)).json();
+const r=new T.WebGLRenderer({canvas:c,preserveDrawingBuffer:true,antialias:true});r.setClearColor(0x8090a0);r.autoClear=false;const s=new T.Scene();s.add(new T.HemisphereLight(0xffffff,0x888888,4));const l=new T.DirectionalLight(0xffffff,3);l.position.set(1,4,5);s.add(l);
+const g=new T.BufferGeometry(),f=(a,k)=>new T.Float32BufferAttribute(a,k);g.setAttribute('position',f(d.P,3));g.setAttribute('normal',f(d.N,3));g.setAttribute('uv',f(d.U,2));g.setIndex(d.I);const t=await new T.TextureLoader().loadAsync(`out/${n}_col`);t.flipY=false;t.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(g,new T.MeshLambertMaterial({map:t}));m.position.set(-+(q.get('cx')||0),0,-+(q.get('cz')||0));const G=new T.Group();G.add(m);G.rotation.y=-(+q.get('a')||0)*Math.PI/180;s.add(G);
+const H=new T.GridHelper(1,20,0xff0000,0x00ff00);H.rotation.x=Math.PI/2;H.position.set(0,.5,.6);s.add(H);const z=+(q.get('z')||.5),cy=+(q.get('y')||.5);
+const V=[[0,0,1],[0,1,0]];V.forEach((v,i)=>{const cam=new T.OrthographicCamera(-z,z,z,-z,.01,10);if(v[1]){cam.up.set(0,0,-1);H.rotation.x=0;H.position.set(0,1.2,0);}cam.position.set(v[0]*4,v[1]?4:cy,v[2]*4);cam.lookAt(0,v[1]?0:cy,0);r.setViewport(i*900,0,900,900);r.render(s,cam);});window.done=1;</script>

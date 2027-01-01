@@ -10,48 +10,15 @@ export const QUALITY={
   high:{scale:1,msaa:4,shadow:2048,refl:.5,ao:12,lod:20,bloom:1,parts:1500,debris:600,cones:true,detail:true}};
 
 export const LG=.25; // light grid texel size in metres
-export const U={uLG:{value:null},uLGR:{value:new THREE.Vector4(0,0,1,1)},uTint:{value:new THREE.Vector3(1,1,1)},uAmb:{value:new THREE.Vector3(.13,.145,.175)},uTime:{value:0},uFog:{value:new THREE.Vector4(.02,.028,.04,.011)},uRef:{value:null},uRefM:{value:new THREE.Matrix4()},uRefK:{value:0},uGr:{value:null}};
+export const U={uLG:{value:null},uLGR:{value:new THREE.Vector4(0,0,1,1)},uTint:{value:new THREE.Vector3(1,1,1)},uAmb:{value:new THREE.Vector3(.165,.175,.188)},uTime:{value:0},uFog:{value:new THREE.Vector4(.024,.027,.031,.012)},uRef:{value:null},uRefM:{value:new THREE.Matrix4()},uRefK:{value:0},uGr:{value:null},uRu:{value:null}};
 
-// ---------- procedural surface textures ----------
-function noiseTile(n,cells,r){const g=new Float32Array(cells*cells);for(let i=0;i<g.length;i++)g[i]=r();
-  return(x,y)=>{const u=x/n*cells,v=y/n*cells,i=Math.floor(u),j=Math.floor(v);let a=u-i,b=v-j;a=a*a*(3-2*a);b=b*b*(3-2*b);
-    const q=(p,s)=>g[((s%cells+cells)%cells)*cells+((p%cells+cells)%cells)];
-    return lerp(lerp(q(i,j),q(i+1,j),a),lerp(q(i,j+1),q(i+1,j+1),a),b);};}
-function makeTex(kind,n=512){
-  const r=seeded({floor:7,hull:3,armor:5}[kind]),H=new Float32Array(n*n),A=new Float32Array(n*n),R=new Float32Array(n*n);
-  const n1=noiseTile(n,6,r),n2=noiseTile(n,17,r),n3=noiseTile(n,61,r),n4=noiseTile(n,150,r);
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x;
-    const f=n1(x,y)*.5+n2(x,y)*.3+n3(x,y)*.2,g=n4(x,y);
-    const wear=clamp((f-.5)*4,0,1);
-    A[i]=.8+(f-.5)*.3+(g-.5)*.07;R[i]=.78+(f-.5)*.55+(g-.5)*.1;H[i]=(g-.5)*.05;
-    if(kind==='floor'){
-      const px=x%(n/2),py=y%(n/2),e=Math.min(px,py,n/2-px,n/2-py),q=(x<n/2)!==(y<n/2);
-      if(e<3){H[i]-=1.2;A[i]*=.38;R[i]=1;}else if(e<7){A[i]*=1.1;R[i]*=.75;H[i]+=.1;}
-      else if(q){const c=n/32,u=(x+y)%c,v=(x-y+n*2)%c,cell=(Math.floor((x+y)/c)+Math.floor((x-y+n*2)/c))%2;
-        const t=cell?Math.abs(u-c/2)<1.5&&Math.abs(v-c/2)<c*.42:Math.abs(v-c/2)<1.5&&Math.abs(u-c/2)<c*.42;
-        if(t){H[i]+=.55;A[i]*=1.18;R[i]*=.7;}}
-      const bx=Math.min(Math.abs(px-16),Math.abs(px-(n/2-16))),by=Math.min(Math.abs(py-16),Math.abs(py-(n/2-16))),d=Math.hypot(bx,by);
-      if(d<5){H[i]+=d<3.5?.5:-.5;A[i]*=.8;}
-      A[i]*=1-wear*.28;R[i]-=wear*.12;
-    }else if(kind==='armor'){ // plated armour: fine panel seams, rivets along them, chips
-      const cx=x%128,cy=(y+(Math.floor(x/128)%2)*48)%96,e=Math.min(cx,128-cx,cy,96-cy);if(e<1.6){H[i]-=.9;A[i]*=.5;R[i]=.95;}else if(e<3.2){A[i]*=1.07;R[i]*=.8;}
-      const rx=Math.min(Math.abs(cx-9),Math.abs(cx-119)),ry=Math.min(Math.abs(cy-9),Math.abs(cy-87)),d=Math.hypot(rx,ry);if(d<3.6){H[i]+=d<2.4?.6:-.4;A[i]*=.85;}
-      if(f>.63&&g>.5){A[i]*=.62;R[i]*=.7;H[i]-=.25;}A[i]*=1-wear*.12;
-    }else{
-      const ps=x%(n/2),pe=Math.min(ps,n/2-ps);if(pe<1.5){H[i]-=.5;A[i]*=.72;}const st=n3(x,y*.06);A[i]*=1-clamp((st-.55)*1.5,0,.34)*((y%(n/2))/(n/2));
-      const e=Math.min(y%(n/2),n/2-y%(n/2));if(e<1.5){H[i]-=.5;A[i]*=.72;}
-      A[i]*=1-wear*.18;
-    }}
-  for(let s=0;s<(kind==='floor'?150:110);s++){let x=r()*n,y=r()*n;const a=r()*6.28,l=8+r()*60,d=r()>.45;
-    for(let t=0;t<l;t++){const i=((y|0)%n+n)%n*n+((x|0)%n+n)%n;A[i]*=d?1.16:.84;R[i]*=d?.8:1.05;H[i]-=.12;x+=Math.cos(a);y+=Math.sin(a);}}
-  const mk=(fn,srgb)=>{const d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const c=fn(x,y),i=(y*n+x)*4;d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255;}
-    const t=new THREE.DataTexture(d,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;
-    if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t;};
-  const at=(x,y)=>H[((y+n)%n)*n+(x+n)%n],b=v=>clamp(v,0,1)*255;
-  return{map:mk((x,y)=>{const a=b(A[y*n+x]);return[a,a,a];},true),
-    rough:mk((x,y)=>{const a=b(R[y*n+x]);return[a,a,a];}),
-    normal:mk((x,y)=>{const k=kind==='floor'?1.5:1.1,dx=(at(x-1,y)-at(x+1,y))*k,dy=(at(x,y-1)-at(x,y+1))*k,l=Math.hypot(dx,dy,1);return[b(dx/l*.5+.5),b(dy/l*.5+.5),b(1/l*.5+.5)];})};
-}
+// ---------- scanned surfaces ----------
+// Real metal and paint, photographed (CC0, see README). Colour maps are neutral and take their tint from the model;
+// the m map holds bare metal in red and roughness in green.
+export const SURF={};
+export async function loadSurfaces(img,small){const base=new URL('../tex/',import.meta.url).href,z=small?512:1024;
+  await Promise.all(['hull','armor','floor','rust'].map(async n=>{const[c,m,nr]=await Promise.all(['c','m','n'].map(k=>img(base+n+'_'+k+'.webp',z)));
+    const t=(i,s)=>{const q=new THREE.Texture(i);q.wrapS=q.wrapT=THREE.RepeatWrapping;q.anisotropy=8;if(s)q.colorSpace=THREE.SRGBColorSpace;q.needsUpdate=true;return q;};SURF[n]={map:t(c,true),rough:t(m),normal:t(nr)};}));}
 
 // ---------- uber material ----------
 export function uber(tex,o={}){
@@ -67,7 +34,7 @@ export function uber(tex,o={}){
         #endif
         vWP=(modelMatrix*wpq).xyz;`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-        varying vec3 vMat;varying vec3 vWP;uniform sampler2D uLG;uniform vec4 uLGR;uniform vec3 uTint,uAmb;uniform vec4 uFog;uniform sampler2D uGr;${sk?'varying float vPl;uniform float uDmg,uTime;':''}${o.refl?'uniform sampler2D uRef;uniform mat4 uRefM;uniform float uRefK;':''}
+        varying vec3 vMat;varying vec3 vWP;uniform sampler2D uLG;uniform vec4 uLGR;uniform vec3 uTint,uAmb;uniform vec4 uFog;uniform sampler2D uGr,uRu;${sk?'varying float vPl;uniform float uDmg,uTime;':''}${o.refl?'uniform sampler2D uRef;uniform mat4 uRefM;uniform float uRefK;':''}
         float lgl(vec3 c){return dot(c,vec3(.34,.5,.16));}`)
       .replace('#include <roughnessmap_fragment>',sk?`
         // painted model: packed map holds glow, roughness and metal. Damage burns the paint off; a lost plate shows the frame.
@@ -76,12 +43,15 @@ export function uber(tex,o={}){
         float ed=so*(1.-so)*4.*uDmg;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.032,.03)*(.6+dn),so*.9);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.048,.046)*(.5+dn*1.2),fr);
         float roughnessFactor=clamp(mix(mrp.g,.75,max(so,fr*.6)),.08,1.);`:`
-        // bevel normals are blended, so a short normal marks an edge: wear it to bare metal
-        float gr=texture2D(uGr,vWP.xz*.083+vWP.y*.061).g;
-        float ew=smoothstep(.1,.24,1.-length(vNormal))*smoothstep(.35,.75,texture2D(roughnessMap,vRoughnessMapUv*1.7).g)*step(vMat.z,.01);
-        diffuseColor.rgb=mix(diffuseColor.rgb*(${o.rim?'1.':'.55+gr*.6'}),${o.rim?'vec3(.3,.29,.28)':'vec3(.5,.48,.45)'},ew*${o.rim?'.35':'.45'});
-        float roughnessFactor=clamp(texture2D(roughnessMap,vRoughnessMapUv).g*vMat.y*(${o.refl?'.25+gr*1.35':o.rim?'1.25':'.75+gr*.7'}),.05,1.);${o.rim?'':'roughnessFactor=mix(roughnessFactor,.3,ew);'}`)
-      .replace('#include <metalnessmap_fragment>',sk?'float metalnessFactor=mix(mrp.b*.85,.35,max(so,fr));':`float metalnessFactor=${o.rim?'vMat.x':'mix(vMat.x,.9,ew*.6)'};`)
+        // scanned paint over metal: chips and bevel edges show bare steel, low spots collect grime and rust
+        vec3 mk=texture2D(roughnessMap,vRoughnessMapUv).rgb;float gr=texture2D(uGr,vWP.xz*.083+vWP.y*.061).g,lit=step(vMat.z,.01);
+        float ew=smoothstep(.1,.24,1.-length(vNormal))*smoothstep(.3,.62,gr)*lit;
+        float mm=max(smoothstep(.25,.8,mk.r)*${o.refl?'.45':o.rim?'.55':o.chip||'.7'}*smoothstep(.2,.5,gr+${o.refl?'.3':'.05'}),ew*${o.rim?'.3':'.45'}*(.35+mk.r))*lit;
+        vec3 tx=sampledDiffuseColor.rgb;diffuseColor.rgb=mix(vColor*tx*${o.refl?'2.6':'1.35'},tx*${o.refl?'mix(vec3(.9),vColor*3.,.6)*.7':o.rim?'.4':'.5'},mm);
+        float dirt=smoothstep(.55,.9,gr)*(1.-ew)*${o.rim?'.2':'.7'};
+        ${o.detail===false?'diffuseColor.rgb*=1.-dirt*.35;':`float ru=smoothstep(.62,.9,texture2D(uGr,vWP.zx*.31+vWP.y*.27).g*.55+gr*.55);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-dirt*.35),texture2D(uRu,vMapUv*.8).rgb*vec3(.3,.2,.14),ru*lit*${o.refl?'.1':o.rim?'.12':'.32'});`}
+        float roughnessFactor=clamp(mix(mix(.32,1.,mk.g)*vMat.y*1.5,mk.g*.55+.2,mm)*(${o.refl?'.22+gr*.95':'.8+gr*.4'})+dirt*.15,.07,1.);`)
+      .replace('#include <metalnessmap_fragment>',sk?'float metalnessFactor=mix(mrp.b*.85,.35,max(so,fr));':`float metalnessFactor=mix(vMat.x,.92,mm);`)
       .replace('#include <emissivemap_fragment>',sk?`totalEmissiveRadiance+=texture2D(map,vMapUv).rgb*mrp.r*${(+o.skin).toFixed(1)}*(1.-so)+vec3(1.,.22,.03)*(ed*ed*.35+fr*smoothstep(.8,.97,dn)*1.3)*(.6+.4*sin(uTime*9.+dn*30.));`:'totalEmissiveRadiance+=vColor*vMat.z;diffuseColor.rgb*=1.-min(vMat.z,1.)*.8;')
       .replace('#include <lights_fragment_maps>',`
         vec3 wN=inverseTransformDirection(normal,viewMatrix);
@@ -105,12 +75,12 @@ export function uber(tex,o={}){
         vec3 wV=inverseTransformDirection(geometryViewDir,viewMatrix);
         vec3 bH=normalize(bL+wV+1e-4);
         float al=max(material.roughness*material.roughness,.03);
-        reflectedLight.indirectSpecular+=bake*sh*material.specularColor*min(D_GGX(al,max(dot(wN,bH),0.)),${o.rim?'3.':'14.'})*max(dot(wN,bL),0.)*.55;
+        reflectedLight.indirectSpecular+=bake*sh*material.specularColor*min(D_GGX(al,max(dot(wN,bH),0.)),${o.rim?'5.':'14.'})*max(dot(wN,bL),0.)*.55;
         #include <lights_fragment_maps>
-        radiance*=(bake*1.1+amb)*mix(sh,1.,.45);iblIrradiance*=0.;${o.rim?'reflectedLight.indirectSpecular+=pow(1.-clamp(dot(gN,wV),0.,1.),5.)*(bake*.16+amb*.8)*(.55+.45*wN.y);':''}${o.refl?'if(uRefK>0.){vec4 rp=uRefM*vec4(vWP,1.);vec2 ru=rp.xy/rp.w*.5+.5+(wN.xz-gN.xz)*.05;vec3 rc=min(texture2D(uRef,ru,material.roughness*4.).rgb,vec3(6.));float fr=.1+.9*pow(1.-clamp(dot(gN,wV),0.,1.),3.5);radiance*=.35;reflectedLight.indirectSpecular+=rc*fr*uRefK*(1.-smoothstep(.15,.8,material.roughness));}':''}`);
+        radiance*=(bake*1.1+amb)*mix(sh,1.,.45);iblIrradiance*=0.;${o.rim?'reflectedLight.indirectSpecular+=pow(1.-clamp(dot(gN,wV),0.,1.),5.)*(bake*.07+amb*.35)*(.55+.45*wN.y);':''}${o.refl?'if(uRefK>0.){vec4 rp=uRefM*vec4(vWP,1.);vec2 ru=rp.xy/rp.w*.5+.5+(wN.xz-gN.xz)*.05;vec3 rc=min(texture2D(uRef,ru,material.roughness*4.).rgb,vec3(6.));float fr=.1+.9*pow(1.-clamp(dot(gN,wV),0.,1.),3.5);radiance*=.35;reflectedLight.indirectSpecular+=rc*fr*uRefK*(1.-smoothstep(.15,.8,material.roughness));}':''}`);
     s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`{float fd=length(vViewPosition);vec3 fc=uFog.rgb+lg.rgb*uTint*.035;outgoingLight=mix(outgoingLight,fc,1.-exp(-fd*uFog.w*(1.+.6*exp(-vWP.y*.5))));}\n#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey=()=>'uber'+(m.normalMap?1:0)+(o.rim?'r':'')+(o.refl?'f':'')+(o.skin?'s'+o.skin:'');
+  m.customProgramCacheKey=()=>'uber'+(m.normalMap?1:0)+(o.rim?'r':'')+(o.refl?'f':'')+(o.chip||'')+(o.skin?'s'+o.skin:'');
   return m;
 }
 
@@ -160,33 +130,33 @@ export class Gfx{
   constructor(canvas){
     this.r=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',stencil:false});
     this.r.shadowMap.type=THREE.PCFShadowMap;this.r.info.autoReset=false;this.r.toneMapping=THREE.NoToneMapping;
-    this.hull=makeTex('hull');this.floor=makeTex('floor');this.armor=makeTex('armor');U.uGr.value=this.hull.rough;this.rcam=new THREE.PerspectiveCamera();
+    this.hull=SURF.hull;this.floor=SURF.floor;this.armor=SURF.armor;U.uGr.value=SURF.rust.rough;U.uRu.value=SURF.rust.map;this.rcam=new THREE.PerspectiveCamera();
     this.cam=new THREE.PerspectiveCamera(70,1,.08,900);
     this.q=QUALITY.medium;this.dyn=1;this.tris=new THREE.Mesh(new THREE.PlaneGeometry(2,2));this.tris.frustumCulled=false;
     this.fs=new THREE.Scene();this.fs.add(this.tris);this.fc=new THREE.Camera();
     const mk=(u,fs)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:fs,depthTest:false,depthWrite:false});
     this.mDown=mk({t:{value:null},p:{value:new THREE.Vector2()},k:{value:0}},`varying vec2 v;uniform sampler2D t;uniform vec2 p;uniform float k;
       void main(){vec3 c=min(texture2D(t,v+p*vec2(-1.,-1.)).rgb,vec3(20.))+min(texture2D(t,v+p*vec2(1.,-1.)).rgb,vec3(20.))+min(texture2D(t,v+p*vec2(-1.,1.)).rgb,vec3(20.))+min(texture2D(t,v+p).rgb,vec3(20.));c*=.25;if(any(isnan(c))||any(isinf(c)))c=vec3(0.); // one bad pixel must not spread through the bloom
-      if(k>0.){float l=max(c.r,max(c.g,c.b));c*=smoothstep(.75,2.4,l)*min(1.,6./max(l,.01));}gl_FragColor=vec4(c,1.);}`);
+      if(k>0.){float l=max(c.r,max(c.g,c.b));c*=smoothstep(1.1,3.4,l)*min(1.,6./max(l,.01));}gl_FragColor=vec4(c,1.);}`);
     this.mUp=mk({t:{value:null},h:{value:null},p:{value:new THREE.Vector2()}},`varying vec2 v;uniform sampler2D t,h;uniform vec2 p;
       void main(){vec3 c=texture2D(t,v).rgb*4.;c+=(texture2D(t,v+p*vec2(1,0)).rgb+texture2D(t,v-p*vec2(1,0)).rgb+texture2D(t,v+p*vec2(0,1)).rgb+texture2D(t,v-p*vec2(0,1)).rgb)*2.;
       c+=texture2D(t,v+p).rgb+texture2D(t,v-p).rgb+texture2D(t,v+p*vec2(1,-1)).rgb+texture2D(t,v+p*vec2(-1,1)).rgb;gl_FragColor=vec4(c/16.*.85+texture2D(h,v).rgb,1.);}`);
     this.mOut=mk({t:{value:null},b:{value:null},slow:{value:0},hurt:{value:0},time:{value:0},asp:{value:1},fade:{value:1},kick:{value:0},ao:{value:null},aok:{value:0},px:{value:new THREE.Vector2()}},`varying vec2 v;uniform sampler2D t,b,ao;uniform float aok;uniform vec2 px;uniform float slow,hurt,time,asp,fade,kick;
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-      void main(){vec2 d=v-.5;float r=dot(d,d);vec2 o=d*r*(.004+slow*.03+kick*.05);
+      void main(){vec2 d=v-.5;float r=dot(d,d);vec2 o=d*r*(.0012+slow*.03+kick*.05);
       vec3 c;c.r=texture2D(t,v-o).r;c.g=texture2D(t,v).g;c.b=texture2D(t,v+o).b;
       vec3 nb=texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb;
-      c=clamp(c+(c-nb*.25)*.32/(1.+c),0.,24.);if(any(isnan(c)))c=vec3(0.);
+      c=clamp(c+(c-nb*.25)*.13/(1.+c),0.,24.);if(any(isnan(c)))c=vec3(0.);
       if(aok>0.){vec2 q=px;float a=(texture2D(ao,v+q*vec2(-1.,-1.)*2.).r+texture2D(ao,v+q*vec2(2.,-1.)).r+texture2D(ao,v+q*vec2(-2.,2.)).r+texture2D(ao,v+q*vec2(2.,2.)).r)*.25;c*=mix(1.,a,smoothstep(2.2,.5,max(c.r,max(c.g,c.b))));}
       if(slow>.01){vec3 s=texture2D(t,v-d*.02*slow).rgb+texture2D(t,v-d*.045*slow).rgb;c=mix(c,(c+s)/3.,slow*smoothstep(.06,.4,r));}
-      c+=texture2D(b,v).rgb*(.3+slow*.1);
-      c*=1.-r*(1.05+slow*.6);
-      c=aces(c*1.45);float l=dot(c,vec3(.3,.59,.11));
+      c+=texture2D(b,v).rgb*(.2+slow*.1);
+      c*=1.-r*(.75+slow*.6);
+      c=aces(c*1.9);float l=dot(c,vec3(.3,.59,.11));
       c=mix(c,mix(vec3(l),c,.5)*vec3(1.03,1.,.9),slow*.75);
-      c=mix(vec3(l),c,1.08);c=(c-.5)*1.06+.5;c*=mix(vec3(.93,1.,1.07),vec3(1.04,1.,.95),smoothstep(.08,.6,l));
+      c=mix(vec3(l),c,.96);c=c*c*(3.-2.*c)*.3+c*.7;c*=mix(vec3(.97,1.,1.03),vec3(1.015,1.,.975),smoothstep(.08,.6,l));
       c=mix(c,vec3(.75,.05,.02)*(l+.25),clamp(hurt*smoothstep(.05,.5,r),0.,.85));
-      c+=(h(v*vec2(asp,1.)*700.+fract(time)*9.)-.5)*(.012+slow*.02);
+      c+=(h(v*vec2(asp,1.)*700.+fract(time)*9.)-.5)*(.008+slow*.02);
       gl_FragColor=vec4(pow(max(c*fade,0.),vec3(1./2.2)),1.);}`);
     // ambient occlusion from the depth buffer, at half size: contact shadows wherever things meet
     this.mAO=mk({z:{value:null},inv:{value:new THREE.Matrix4()},nf:{value:new THREE.Vector2()},pr:{value:1},N:{value:8},asp:{value:1}},`varying vec2 v;uniform highp sampler2D z;uniform mat4 inv;uniform vec2 nf;uniform float pr,asp;uniform int N;
@@ -198,7 +168,7 @@ export class Gfx{
     this.rts=[];this.env();
   }
   env(){const s=new THREE.Scene(),b=(x,y,z,w,h,d,c,i)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:THREE.DoubleSide}));m.position.set(x,y,z);s.add(m);};
-    b(0,0,0,20,12,20,0x2a3038,1);for(const x of[-6,-2,2,6])b(x,5,0,1,.2,12,0xffffff,7);b(-9,1,0,.2,1,14,0xffa060,3);b(9,1,0,.2,1,14,0x60b0ff,3);b(0,-5.5,0,18,.1,18,0x11151a,1);b(0,2,9.5,12,.4,.1,0xffffff,4);
+    b(0,0,0,20,12,20,0x2a2c2f,1);for(const x of[-6,-2,2,6])b(x,5,0,1,.2,12,0xffffff,7);b(-9,1,0,.2,1,14,0xffdcb8,2.4);b(9,1,0,.2,1,14,0xc8dcf0,2.4);b(0,-5.5,0,18,.1,18,0x11151a,1);b(0,2,9.5,12,.4,.1,0xffffff,4);
     const p=new THREE.PMREMGenerator(this.r);this.envTex=p.fromScene(s,.03).texture;p.dispose();}
   quality(name){this.q=QUALITY[name]||QUALITY.medium;this.qn=name;this.dyn=1;this.r.shadowMap.enabled=this.q.shadow>0;this.resize(true);}
   resize(force){const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5),k=this.q.scale*this.dyn;

@@ -1,8 +1,9 @@
 // Particles, tracers, decals and the small pool of real-time lights.
 import * as THREE from '../vendor/three.module.min.js';
 import {rnd,clamp,lerp} from './util.js';
+import {U} from './gfx.js';
 
-export const P={GLOW:0,SMOKE:1,RING:2,SPARK:3};
+export const P={GLOW:0,SMOKE:1,RING:2,SPARK:3,FIRE:4,FLASH:5};
 export class Fx{
   constructor(scene,max){
     this.scene=scene;this.max=max;this.n=0;this.cap=max+700;
@@ -11,23 +12,31 @@ export class Fx{
     g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
     const a=(n,s)=>{const t=new THREE.InstancedBufferAttribute(new Float32Array(this.cap*s),s);t.setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,t);return t;};
     this.aP=a('iP',4);this.aC=a('iC',4);this.aV=a('iV',4);
-    this.mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,side:THREE.DoubleSide,
-      vertexShader:`attribute vec4 iP,iC,iV;varying vec2 q;varying vec4 c;varying float ty;
-        void main(){q=position.xy;c=iC;ty=iV.w;vec3 p=iP.xyz;
+    this.mat=new THREE.ShaderMaterial({uniforms:{uLG:U.uLG,uLGR:U.uLGR},transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,side:THREE.DoubleSide,
+      vertexShader:`attribute vec4 iP,iC,iV;varying vec2 q;varying vec4 c;varying float ty;varying vec2 e;varying vec3 lt;uniform sampler2D uLG;uniform vec4 uLGR;
+        void main(){q=position.xy;c=iC;ty=iV.w;e=iV.yz;lt=vec3(1.);vec3 p=iP.xyz;
         if(ty>1.5&&ty<2.5){p+=vec3(position.x,0.,position.y)*iP.w;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);return;}
+        // smoke takes its brightness from the baked room light
+        if(ty>.5&&ty<1.5)lt=min(texture2D(uLG,(p.xz-uLGR.xy)*uLGR.zw).rgb*mix(1.,.45,smoothstep(3.,12.,p.y)),vec3(5.))*.55+.16;
         vec4 m=viewMatrix*vec4(p,1.);
-        float sl=length(iV.xyz);
-        if(ty>2.5||sl>10.){vec3 v=(viewMatrix*vec4(iV.xyz,0.)).xyz;vec3 s=cross(v,m.xyz);s/=max(length(s),1e-4);m.xyz+=v*position.y*.5+s*position.x*iP.w;}
+        if(ty>2.5&&ty<3.5){vec3 v=(viewMatrix*vec4(iV.xyz,0.)).xyz;vec3 s=cross(v,m.xyz);s/=max(length(s),1e-4);m.xyz+=v*position.y*.5+s*position.x*iP.w;}
         else{float a=iV.x,cs=cos(a),sn=sin(a);m.xy+=mat2(cs,sn,-sn,cs)*position.xy*iP.w;}
         gl_Position=projectionMatrix*m;}`,
-      fragmentShader:`varying vec2 q;varying vec4 c;varying float ty;
+      fragmentShader:`varying vec2 q;varying vec4 c;varying float ty;varying vec2 e;varying vec3 lt;
         float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
         float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-        void main(){float r=dot(q,q);if(r>1.&&ty<2.5)discard;
-        if(ty<.5){float a=1.-r;a*=a;gl_FragColor=vec4(c.rgb*a*c.a,0.);}
-        else if(ty<1.5){float a=(1.-r)*c.a*smoothstep(.15,.75,n(q*2.2+c.r*9.)*.65+n(q*5.+3.)*.35+.25*(1.-r));gl_FragColor=vec4(c.rgb*a,a);}
+        float fb(vec2 p){return n(p)*.55+n(p*2.3+5.)*.3+n(p*5.1+9.)*.15;}
+        void main(){float r=dot(q,q);if(r>1.&&(ty<2.5||ty>3.5))discard;
+        if(ty<.5){float a=1.-r;a*=a*a;gl_FragColor=vec4(c.rgb*a*c.a,0.);}
+        else if(ty<1.5){ // smoke: billows lit from above, thinning as they age
+          vec2 u=q*1.5+e.y*23.;float d=fb(u),a=smoothstep(.22+e.x*.3,.8,d+(1.-r)*.55-.12)*smoothstep(1.,.35,r)*c.a;float s=clamp(.62+(d-fb(u+vec2(-.12,.22)))*3.2,.25,1.5);gl_FragColor=vec4(c.rgb*lt*s*a,a);}
         else if(ty<2.5){float d=sqrt(r),a=smoothstep(.55,.93,d)*smoothstep(1.,.93,d)*c.a;gl_FragColor=vec4(c.rgb*a,0.);}
-        else{float a=max(0.,1.-q.x*q.x)*max(0.,1.-q.y*q.y);gl_FragColor=vec4(c.rgb*(a+a*a*a*2.)*c.a,0.);}}`});
+        else if(ty<3.5){float a=max(0.,1.-q.x*q.x)*max(0.,1.-q.y*q.y);gl_FragColor=vec4(c.rgb*(a+a*a*a*2.)*c.a,0.);}
+        else if(ty<4.5){ // fire: burns away from the edges in, white-hot to red to soot
+          vec2 u=q*1.35+e.y*29.;float d=fb(u+fb(u*1.3+e.x*.9)*.7),b=d+(1.-r)*.62-e.x*1.05;float a=smoothstep(.18,.42,b)*smoothstep(1.,.55,r);float t=clamp((b-.2)*1.5*(1.-e.x*.55),0.,1.);
+          vec3 k=mix(vec3(.055,.01,.003),vec3(1.,.2,.025),smoothstep(.02,.35,t));k=mix(k,vec3(2.1,1.,.28),smoothstep(.3,.66,t));k=mix(k,vec3(3.,2.3,1.35),smoothstep(.62,1.,t));gl_FragColor=vec4(k*c.rgb*a*c.a,a*.72*c.a);}
+        else{ // muzzle flash: ragged star with a hot core
+          float R=sqrt(r),A=atan(q.y,q.x),s=n(vec2(cos(A)*2.3+e.y*40.,sin(A)*2.3+e.y*17.));s=.16+.95*s*s*s*1.6;float k=max(0.,1.-R/s);gl_FragColor=vec4(c.rgb*(k*k*1.3+exp(-r*26.)*1.6)*c.a,0.);}}`});
     this.mesh=new THREE.Mesh(g,this.mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=10;scene.add(this.mesh);
     // decals
     const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');
@@ -45,22 +54,26 @@ export class Fx{
   limit(n){this.live=Math.min(n,this.max);}
   add(t,x,y,z,vx,vy,vz,life,s0,s1,r,g,b,a=1,grav=0,drag=0){
     const p=this.d[this.at];this.at=(this.at+1)%(this.live||this.max);
-    p.t=t;p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.l=p.L=life;p.s0=s0;p.s1=s1;p.r=r;p.g=g;p.b=b;p.a=a;p.gr=grav;p.dr=drag;p.ro=rnd(6.28);p.rs=rnd(-.8,.8);return p;}
+    p.t=t;p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.l=p.L=life;p.s0=s0;p.s1=s1;p.r=r;p.g=g;p.b=b;p.a=a;p.gr=grav;p.dr=drag;p.ro=rnd(6.28);p.sd=Math.random();p.rs=rnd(-.8,.8);return p;}
   // one-frame streak used for bullets and beams
   streak(x,y,z,vx,vy,vz,s,r,g,b,a=1){if(this.im.length<690)this.im.push([x,y,z,vx,vy,vz,s,r,g,b,a]);}
   im=[];bolts=[];
   // jagged lightning that lasts a few frames
   bolt(x,y,z,X,Y,Z){const p=[[x,y,z]],d=Math.hypot(X-x,Y-y,Z-z),n=Math.max(3,Math.min(9,d*1.3|0)),j=Math.min(.45,d*.09);for(let i=1;i<n;i++){const k=i/n;p.push([x+(X-x)*k+rnd(-j,j),y+(Y-y)*k+rnd(-j,j),z+(Z-z)*k+rnd(-j,j)]);}p.push([X,Y,Z]);this.bolts.push({p,t:.07});if(this.bolts.length>24)this.bolts.shift();this.sparks(X,Y,Z,0,.5,0,2,[.5,.8,1],5);}
   light(x,y,z,c,i,life,dist=14){let b=this.lights[0];for(const l of this.lights)if(l.t/l.d*l.p<b.t/b.d*b.p)b=l;if(b.t>0&&b.t/b.d*b.p>i)return;b.position.set(x,y,z);b.color.set(c);b.p=i;b.t=b.d=life;b.distance=dist;}
-  sparks(x,y,z,nx,ny,nz,n,c=[1,.6,.2],sp=7){for(let i=0;i<n;i++)this.add(P.SPARK,x,y,z,nx*sp*.6+rnd(-sp,sp)*.6,ny*sp*.6+rnd(-.2,1)*sp*.6,nz*sp*.6+rnd(-sp,sp)*.6,rnd(.15,.55),.018,.004,c[0]*9,c[1]*9,c[2]*9,1,14,1);}
-  smoke(x,y,z,n,s=1,dark=.12){for(let i=0;i<n;i++)this.add(P.SMOKE,x+rnd(-.3,.3)*s,y+rnd(-.2,.3)*s,z+rnd(-.3,.3)*s,rnd(-.8,.8)*s,rnd(.3,1.4),rnd(-.8,.8)*s,rnd(.7,1.7),.25*s,1.1*s,dark,dark,dark*1.05,.5,-.3,1.5);}
-  blast(x,y,z,r,c=[1,.5,.14]){
-    this.add(P.GLOW,x,y,z,0,0,0,.14,r*.9,r*1.3,c[0]*10,c[1]*10,c[2]*10,1);
-    this.add(P.RING,x,Math.max(.12,y-.3),z,0,0,0,.42,.4,r*1.9,c[0]*3,c[1]*3,c[2]*3,.8);
-    for(let i=0;i<14;i++){const a=rnd(6.28),q=rnd(.3,1);this.add(P.GLOW,x,y,z,Math.cos(a)*q*r*1.9,rnd(0,r*1.5),Math.sin(a)*q*r*1.9,rnd(.2,.55),r*.34,r*.1,c[0]*5,c[1]*4,c[2]*4,.9,-1,3);}
-    this.sparks(x,y,z,0,.6,0,26,c,r*3.4);
-    for(let i=0;i<9;i++)this.add(P.SMOKE,x+rnd(-1,1)*r*.3,y+rnd(0,.5),z+rnd(-1,1)*r*.3,rnd(-2,2),rnd(.6,2.4),rnd(-2,2),rnd(1,2.3),r*.2,r*.55,.07,.065,.065,.62,-.4,1.6);
-    this.light(x,y+.4,z,new THREE.Color(...c),110,.38,r*3.6);this.decal(x,.015,z,0,1,0,r*1.15,1);}
+  sparks(x,y,z,nx,ny,nz,n,c=[1,.6,.2],sp=7){for(let i=0;i<n;i++){const k=rnd(.35,1.25);this.add(P.SPARK,x,y,z,(nx*sp*.6+rnd(-sp,sp)*.6)*k,(ny*sp*.6+rnd(-.2,1)*sp*.6)*k,(nz*sp*.6+rnd(-sp,sp)*.6)*k,rnd(.12,.7),.011,.003,c[0]*14,c[1]*14,c[2]*14,1,14,.8);}}
+  smoke(x,y,z,n,s=1,dark=.12){const d=dark*1.5+.03;for(let i=0;i<n;i++)this.add(P.SMOKE,x+rnd(-.3,.3)*s,y+rnd(-.2,.3)*s,z+rnd(-.3,.3)*s,rnd(-.8,.8)*s,rnd(.3,1.4),rnd(-.8,.8)*s,rnd(1,2.4),.3*s,1.35*s,d,d,d*1.03,.5,-.3,1.5);}
+  fire(x,y,z,s,n=1,up=1.6){for(let i=0;i<n;i++)this.add(P.FIRE,x+rnd(-.3,.3)*s,y+rnd(-.1,.3)*s,z+rnd(-.3,.3)*s,rnd(-.4,.4)*s,rnd(.5,1.3)*up,rnd(-.4,.4)*s,rnd(.4,.85),s*.55,s*.95,3,3,3,1,-.6,1);}
+  // muzzle flash: a ragged burst at the barrel and a shorter one ahead of it
+  muzzle(x,y,z,dx,dy,dz,s,c=[1,.75,.4]){const r=c[0]*13,g=c[1]*11,b=c[2]*9;this.add(P.FLASH,x+dx*s*.25,y+dy*s*.25,z+dz*s*.25,0,0,0,.045,s*1.15,s*.8,r,g,b);this.add(P.FLASH,x+dx*s*.75,y+dy*s*.75,z+dz*s*.75,0,0,0,.04,s*.75,s*.5,r,g,b);if(Math.random()<.35)this.add(P.SMOKE,x+dx*.2,y+dy*.2,z+dz*.2,dx*1.4,dy*1.4+.5,dz*1.4,rnd(.5,1),.07,.42*s+.1,.3,.3,.31,.2,-.2,2.5);}
+  blast(x,y,z,r,c=[1,.5,.14]){const odd=c[2]>.5||c[1]>.8,t=odd?c.map(v=>v*6):[2.9,2.9,2.9],gy=Math.max(.1,y-.3);
+    this.add(P.GLOW,x,y,z,0,0,0,.11,r*.8,r*1.5,c[0]*9,c[1]*9,c[2]*9,1);
+    for(let i=0;i<13;i++){const a=rnd(6.28),q=Math.sqrt(Math.random()),u=rnd(-.15,1);this.add(P.FIRE,x+Math.cos(a)*q*r*.16,y+u*r*.12,z+Math.sin(a)*q*r*.16,Math.cos(a)*q*r*1.9,u*r*1.5+.4,Math.sin(a)*q*r*1.9,rnd(.38,.95),r*rnd(.17,.3),r*rnd(.4,.62),t[0],t[1],t[2],1,-1.1,3.2);}
+    this.sparks(x,y,z,0,.6,0,34,c,r*3.6);
+    for(let i=0;i<9;i++)this.add(P.SPARK,x,y,z,rnd(-1,1)*r*1.3,rnd(.6,2)*r,rnd(-1,1)*r*1.3,rnd(.9,1.9),.02,.006,c[0]*12,c[1]*9,c[2]*8,1,7,.4); // embers
+    for(let i=0;i<8;i++){const d=rnd(.05,.11);this.add(P.SMOKE,x+rnd(-1,1)*r*.3,y+rnd(0,.5),z+rnd(-1,1)*r*.3,rnd(-1.6,1.6),rnd(.8,2.6),rnd(-1.6,1.6),rnd(1.6,3.4),r*.24,r*.8,d,d*.96,d*.94,.78,-.35,1.3);}
+    for(let i=0;i<8;i++){const a=i*.785+rnd(.5);this.add(P.SMOKE,x+Math.cos(a)*r*.25,gy+.1,z+Math.sin(a)*r*.25,Math.cos(a)*r*2.6,.25,Math.sin(a)*r*2.6,rnd(.6,1.1),r*.14,r*.42,.34,.32,.3,.3,-.1,3.4);} // dust thrown along the floor
+    this.light(x,y+.4,z,new THREE.Color(...c),130,.42,r*3.8);this.decal(x,.015,z,0,1,0,r*1.15,1);}
   decal(x,y,z,nx,ny,nz,s,k=0){const o=this.o;o.position.set(x+nx*.012,y+ny*.012,z+nz*.012);o.lookAt(this.v.set(x+nx,y+ny,z+nz));o.rotateZ(rnd(6.28));o.scale.set(s,s,1);o.updateMatrix();
     this.dec.setMatrixAt(this.di,o.matrix);this.du.setX(this.di,k);this.dec.instanceMatrix.needsUpdate=this.du.needsUpdate=true;this.di=(this.di+1)%this.ND;}
   update(dt,rdt,vents){
@@ -71,8 +84,10 @@ export class Fx{
       const k=1-Math.min(1,p.dr*dt);p.vx*=k;p.vy=p.vy*k-p.gr*dt;p.vz*=k;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
       if(p.y<.02&&p.t===P.SPARK){p.y=.02;p.vy*=-.4;p.vx*=.6;p.vz*=.6;}
       const f=p.l/p.L,s=lerp(p.s1,p.s0,f);
-      if(p.t===P.SPARK)put(p.x,p.y,p.z,s+.006,p.r,p.g,p.b,f*p.a,p.vx*.035,p.vy*.035+.001,p.vz*.035,3);
-      else if(p.t===P.SMOKE)put(p.x,p.y,p.z,s,p.r,p.g,p.b,p.a*Math.min(1,f*1.6)*Math.min(1,(1-f)*8+.2),p.ro+p.rs*(p.L-p.l),0,0,1);
+      if(p.t===P.SPARK)put(p.x,p.y,p.z,s+.005,p.r,p.g*(.35+.65*f),p.b*f,Math.min(1,f*1.8)*p.a,p.vx*.035,p.vy*.035+.001,p.vz*.035,3);
+      else if(p.t===P.SMOKE)put(p.x,p.y,p.z,s,p.r,p.g,p.b,p.a*Math.min(1,f*1.6)*Math.min(1,(1-f)*8+.2),p.ro+p.rs*(p.L-p.l)*.5,1-f,p.sd,1);
+      else if(p.t===P.FIRE)put(p.x,p.y,p.z,s,p.r,p.g,p.b,p.a*Math.min(1,(1-f)*12+.3),p.ro+p.rs*(p.L-p.l),1-f,p.sd,4);
+      else if(p.t===P.FLASH)put(p.x,p.y,p.z,s,p.r,p.g,p.b,p.a*(.4+.6*f),p.ro,0,p.sd,5);
       else put(p.x,p.y,p.z,s,p.r*f,p.g*f*f,p.b*f*f,p.a,p.ro,0,0,p.t);}
     for(let i=this.bolts.length-1;i>=0;i--){const b=this.bolts[i];for(let k=1;k<b.p.length;k++){const a=b.p[k-1],c=b.p[k];this.streak((a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2,(c[0]-a[0])*1.5,(c[1]-a[1])*1.5+.001,(c[2]-a[2])*1.5,.05,4,7,14);}if((b.t-=dt)<=0)this.bolts.splice(i,1);}
     for(const m of this.im)put(m[0],m[1],m[2],m[6],m[7],m[8],m[9],m[10],m[3],m[4],m[5],3);this.im.length=0;
