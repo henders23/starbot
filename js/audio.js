@@ -71,6 +71,7 @@ export class Audio{
       case'beam':T(.5*g,1.9,210,170,pan,'sawtooth');T(.3*g,1.9,317,260,pan,'sawtooth');N(.35*g,1.9,2600,1800,pan,'bandpass',1);break;
       case'bark':{const b=rnd(180,420);for(let i=0;i<4+Math.random()*3;i++)T(.13*g,.07,b*rnd(.7,1.6),b*rnd(.7,1.6),pan,'square',i*.085);break;}
       case'beat':T(.5,.12,62,40);T(.35,.12,52,34,0,'sine',.16);break;
+      default:this.extra?.[n]?.(N,T,g,pan);
     }}
   // Simple 16-step industrial sequencer; `heat` 0..1 follows the fight.
   music(){const c=this.ctx;if(!c)return;const h=this.heat;
