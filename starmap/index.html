@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Warbot: Hullbreaker star map</title>
-<meta name="claude:search" content="A clickable 3D campaign star map for the robot shooter Warbot: Hullbreaker. Pick huge enemy ships along a branching route, see how each mission type plays, open a ship's deck map, blow up its key parts and watch the hull break apart, and pretend to win or lose to watch the campaign change. Dark space scene with detailed warships, a planet and orange and blue routes. Also known as a level select or overworld map prototype.">
+<title>Warbot: Hullbreaker galactic war map</title>
+<meta name="claude:search" content="A 3D galactic war map for the robot shooter Warbot: Hullbreaker. A spiral galaxy shows who holds which part of it, with a glowing front line and battles. Pick one of 30 missions to fly down to a huge warship or a planet under attack, see your numbered aims, open a ship's deck map, blow up its key parts, then launch in a torpedo at light speed and burst out as the robot. Also known as a level select or campaign map prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=Saira:wght@400;500;600&display=swap">
 <style>
@@ -35,6 +35,7 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 16px}dt{color:v
 #go{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:auto}#go .w{grid-column:1/-1}
 #stops li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 10px;padding:7px 0;line-height:1.35}#stops b.n{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--red);color:#160500;font:800 17px/1 "Saira Condensed",sans-serif}#stops strong{font:700 20px/1.2 "Saira Condensed",sans-serif}#stops em{font-style:normal;font-size:14px;color:var(--ice);margin-left:8px;font-weight:500;font-family:Saira,sans-serif}#stops span{grid-column:2;color:#cfcabd;font-size:15px}
 #parts{display:grid;gap:6px}#parts button{display:block;width:100%;text-align:left;font-size:19px;line-height:1.15}#parts small{display:block;font:500 14px/1.3 Saira,sans-serif;margin-top:2px;opacity:.85}#room{background:#1c2b30;padding:10px 14px}
+#pan{transition:opacity .35s}#go{position:sticky;bottom:-24px;margin:auto -22px 0;padding:10px 22px;background:var(--pan);z-index:2}#pan.wait{opacity:0;pointer-events:none}#veil{position:fixed;inset:0;opacity:0;pointer-events:none;z-index:4}#skip{position:fixed;right:22px;bottom:18px;z-index:7}#brand{position:fixed;left:22px;top:18px;z-index:3}#aim{border:0}#aim h3{color:var(--hot);font-size:20px}#aim strong{display:block;font:800 28px/1.1 "Saira Condensed",sans-serif;margin-top:3px}#pan .wh{color:var(--dim)}#kl{font:700 24px/1.2 "Saira Condensed",sans-serif;color:var(--hot)}#kills{width:100%;accent-color:var(--red);height:32px}#labels .fallen{color:#e0a294}#labels .done{color:#bfeeff}
 #toast{position:fixed;left:50%;top:104px;transform:translateX(-50%);z-index:6;background:var(--bone);color:var(--ink);padding:12px 20px;max-width:min(560px,92vw);font:700 21px/1.25 "Saira Condensed",sans-serif;text-align:center}
 #boot{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#05080a;z-index:9;text-align:center;padding:20px}#boot i{display:block;width:240px;height:6px;background:#22282b}#boot i::after{content:"";display:block;height:100%;width:var(--k,4%);background:var(--red)}
 @media(max-width:1000px){#top{flex-wrap:wrap;padding:12px 16px 26px}h1{font-size:34px}#secs{order:3;width:100%}#secs button{font-size:16px;padding:8px 12px;flex:1}#pan{width:370px}}
@@ -42,11 +43,11 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 16px}dt{color:v
 #def i{font-style:normal}
 </style></head><body>
 <canvas id="view" aria-label="3D star map. Use the ship buttons to choose a mission."></canvas>
-<header id="top"><h1>Campaign</h1><div id="secs"></div><div id="stats"></div></header>
+<header id="top"><h1>Galactic war</h1><div id="secs"></div><div id="stats"></div></header>
 <div id="labels"></div><div id="marks"></div>
 <section id="foot"><h2 id="footT"></h2><div id="def"></div></section>
 <div id="acts"><button id="bFleet">Fleet and guns</button><button id="bUndo">Undo</button><button id="bNew">Start over</button></div>
-<aside id="pan" hidden></aside><div id="toast" role="status" hidden></div>
+<div id="brand" hidden><button id="bOut">Back to the galaxy</button></div><aside id="pan" hidden></aside><div id="veil"></div><button id="skip" hidden>Skip</button><div id="toast" role="status" hidden></div>
 <div id="boot"><h1>Warbot: Hullbreaker</h1><p id="bootT">Bringing the fleet in</p><i></i></div>
 <script type="module" src="map.js"></script>
 </body></html>
