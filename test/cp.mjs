@@ -1,0 +1,3 @@
+import {open} from './h.mjs';const p=await open({q:'low'});
+console.log(await p.evaluate(()=>{const o=[];game.pause=()=>{};for(let n=1;n<7;n++){game.begin('capture',n);for(let i=0;i<20;i++)game.tick(1/60);const P=game.player;o.push([n,game.mission.S.stage,P.x|0,P.z|0,P.own.map(Number).join(''),game.world.free(P.x,P.z)]);P.inv=0;P.hurt(9999,P.x+1,P.z);for(let i=0;i<200;i++)game.tick(1/60);o.push(game.state);document.getElementById('again').click();o.push([game.state,game.cp,game.mission.S.stage]);document.getElementById('bHome').click();o.push(game.state);}return JSON.stringify(o);}));
+console.log(p.errs.filter(e=>!/ReadPixels|ERR_FAILED/.test(e)).join('\n'));await p.done();
