@@ -32,8 +32,8 @@ export const SYSTEMS=[
 
 const KEY='sb5_bot',BY=Object.fromEntries(SYSTEMS.map(s=>[s.id,s]));
 // Total experience for the nth point. A first bridge capture earns two or three; from the ninth on points cost more,
-// so one run through the 24-mission campaign (about 45,000) ends near 24 of the 36.
-const need=n=>{const m=Math.max(0,n-8);return 400*n+37*n*(n-1)+76*m*(m-1);};
+// so one run through the 30-mission campaign (about 56,000) ends near 24 of the 36.
+const need=n=>{const m=Math.max(0,n-8);return 400*n+37*n*(n-1)+125*m*(m-1);};
 export const Progress={
   xp:0,up:{},start:1,listeners:new Set(),
   load(){let d;try{d=JSON.parse(localStorage.getItem(KEY));}catch{}this.xp=Math.max(0,+d?.xp||0);this.up={};for(const s of SYSTEMS)this.up[s.id]=clamp(Math.floor(+d?.up?.[s.id]||0),0,3);

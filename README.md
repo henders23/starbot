@@ -35,6 +35,8 @@ Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; meta
 
 Fonts, both SIL Open Font License (texts in fonts/): Tektur for the title, headings, buttons and numbers, and Chakra Petch for small text. js/fonts.js holds them, so they also load in a sandboxed page.
 
+js/hud.js is the in-game display (it builds its own elements inside #hud) and js/holo.js scans the real models into line art for it. A boss gets its scanner from its model and its parts list, so nothing extra is needed for a new one.
+
 ## Ships that break apart
 - `js/breakup.js` cuts a ship hull into pieces once, then moves the pieces on the graphics card in one draw call. Any mission can use it:
   - `await game.hull('raider')` before `game.begin(...)` loads a ship (`raider`, `escort`, `machine`, `alien`).
