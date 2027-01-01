@@ -20,3 +20,10 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 `tools/` holds the scripts that turned the Tripo models (`tools/tripo`, `packr.mjs` with the cutting rules in `cfg2.mjs`) and the scanned textures (`tex.cjs`, `hero.cjs`) into game files. Paths inside them point at the machine they were written on.
 
 Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; metal_plate_02 and rusty_metal_04 from Poly Haven.
+
+## Robot upgrades
+- js/upgrades.js: experience, ranks, points, the 18 upgrades and what they do in play. Missions call `Progress.award(xp, [[label, xp]])`; `Progress.rank` and `Progress.points` are readable. Saved in localStorage as `sb5_bot`.
+- js/garage.js: the upgrade screen. `game.garage.open(done)` shows it from any menu and calls `done` when the player leaves.
+- js/yard.js: the repair yard behind it. It borrows the game's robots, particles, sun and sky while it is open.
+- js/gear.js: the parts that upgrades bolt onto the robot, in the yard and in missions.
+- test/upg.mjs checks all of this; test/yard.mjs and test/gear.mjs take pictures. Set `window.STARBOT_PREVIEW` to a number before main.js loads to start with that many points.
