@@ -3,46 +3,45 @@
 <title>Warbot: Hullbreaker</title>
 <meta name="claude:search" content="Warbot: Hullbreaker is a browser 3D third-person shooter. You play a war robot boarding an enemy starship, diving in slow motion, shooting enemy robots, walking tanks and bosses, and wrecking the scenery. It has a three-room capture-the-bridge mission and an endless wave survival mode, with a metal-and-orange sci-fi look. Also known as a bullet-time action game or robot shooter.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=Saira:wght@400;500;600&display=swap">
 <style>
 :root{--bone:#efe9dc;--red:#ff5226;--ice:#6fe3ff;--ink:#101315;--dim:#b3b1a8}
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
-html,body{height:100%;overflow:hidden;background:#07090a;color:var(--bone);font:500 16px/1.45 Saira,system-ui,sans-serif;color-scheme:dark;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{height:100%;overflow:hidden;background:#07090a;color:var(--bone);font:500 16px/1.45 "Chakra Petch",system-ui,sans-serif;color-scheme:dark;user-select:none;-webkit-user-select:none;touch-action:none}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block}
-h1,h2,.num,button{font-family:"Saira Condensed",Saira,sans-serif}
+h1,h2,.num,button{font-family:Tektur,"Arial Black",sans-serif}
 #boot{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#07090a;z-index:9}
-button{font-size:22px;font-weight:700;color:var(--ink);background:var(--bone);border:0;padding:12px 22px;min-height:48px;cursor:pointer;text-align:left;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+button{font-size:20px;font-weight:700;color:var(--ink);background:var(--bone);border:0;padding:12px 22px;min-height:48px;cursor:pointer;text-align:left;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
 button:hover{background:#fff}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
 button.hot{background:var(--red);color:#160500}button.hot:hover{background:#ff6c45}
 button.thin{background:#22282bdd;color:var(--bone)}button.thin:hover{background:#343c40}
 .pane{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:4vh max(5vw,20px);overflow:auto;z-index:3}
 #menu{background:linear-gradient(90deg,#07090ae0 0,#07090a80 36%,#0000 62%);justify-content:space-between;gap:20px}
-h1{font-size:clamp(44px,7vw,92px);font-weight:800;line-height:.84;letter-spacing:-.02em}
+h1{font-size:clamp(44px,7vw,92px);font-weight:900;line-height:.84;letter-spacing:-.01em}
 #menu p{max-width:36ch;margin-top:16px;font-size:18px}
-nav{display:grid;gap:10px;width:min(340px,100%)}nav small{display:block;font:500 15px/1.3 Saira,sans-serif}
+nav{display:grid;gap:10px;width:min(340px,100%)}nav small{display:block;font:500 15px/1.3 "Chakra Petch",sans-serif}
 .keys{display:flex;flex-wrap:wrap;gap:6px 20px;max-width:760px;font-size:15px}
-kbd{font:700 15px "Saira Condensed",sans-serif;background:#2c3336;padding:2px 7px;border-radius:3px;margin-right:5px}
+kbd{font:700 14px Tektur,"Arial Black",sans-serif;background:#2c3336;padding:2px 7px;border-radius:3px;margin-right:5px}
 #pause,#over,#perks,#opts{background:#07090ac9;align-items:center;gap:18px;z-index:5}#opts{z-index:6;background:#07090af2}
-#pause nav,#over nav{width:min(320px,100%)}h2{font-size:clamp(40px,7vw,68px);line-height:1;font-weight:800;text-align:center}
-#tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 34px;max-width:680px}dt{color:var(--dim);font-size:15px}dd{font:700 clamp(22px,4vw,32px)/1.1 "Saira Condensed",sans-serif}
-#cards{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}#cards button{width:220px;display:flex;flex-direction:column;gap:6px;padding:18px}#cards b{font-size:28px;line-height:1}#cards span{font:500 16px/1.35 Saira,sans-serif;flex:1}#cards kbd{align-self:flex-start;color:var(--bone)}
-#opts form{display:grid;grid-template-columns:auto minmax(0,220px);gap:14px 24px;align-items:center}select,input[type=range]{width:100%;min-height:40px;font:500 16px Saira,sans-serif;accent-color:var(--red)}select{background:#22282b;color:var(--bone);border:1px solid #4a5458;padding:0 10px}input[type=checkbox]{width:24px;height:24px;accent-color:var(--red)}
+#pause nav,#over nav{width:min(320px,100%)}h2{font-size:clamp(34px,6vw,60px);line-height:1;font-weight:900;text-align:center}
+#tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 34px;max-width:680px}dt{color:var(--dim);font-size:15px}dd{font:700 clamp(20px,3.5vw,28px)/1.1 Tektur,"Arial Black",sans-serif}
+#cards{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}#cards button{width:220px;display:flex;flex-direction:column;gap:6px;padding:18px}#cards b{font-size:22px;line-height:1.1}#cards span{font:500 16px/1.35 "Chakra Petch",sans-serif;flex:1}#cards kbd{align-self:flex-start;color:var(--bone)}
+#opts form{display:grid;grid-template-columns:auto minmax(0,220px);gap:14px 24px;align-items:center}select,input[type=range]{width:100%;min-height:40px;font:500 16px "Chakra Petch",sans-serif;accent-color:var(--red)}select{background:#22282b;color:var(--bone);border:1px solid #4a5458;padding:0 10px}input[type=checkbox]{width:24px;height:24px;accent-color:var(--red)}
 /* in-game display */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:2;text-shadow:0 1px 3px #000c}
 body.play #view{cursor:none}
 .bar{height:9px;background:#0009;overflow:hidden}.bar i{display:block;height:100%;background:var(--bone);transform-origin:left}
-#goal{position:absolute;left:26px;top:22px;max-width:min(330px,29vw)}#goalT{font:700 25px/1.1 "Saira Condensed",sans-serif}#goalS{color:var(--red);font:700 21px "Saira Condensed",sans-serif}#goalB{margin-top:6px;width:min(220px,100%)}#goalB i{background:var(--red)}
-#dmg{position:absolute;right:26px;top:22px;text-align:right;font-size:15px}#bill{font:700 28px/1 "Saira Condensed",sans-serif}
-#combo{position:absolute;right:26px;top:96px;text-align:right;width:120px}#comboN{font:800 60px/1 "Saira Condensed",sans-serif;color:var(--red)}#comboT{background:var(--red)!important;transform-origin:right!important}
-#vit{position:absolute;left:26px;bottom:24px;width:min(270px,34vw)}#vit .row{display:flex;align-items:baseline;gap:8px}#hpN{font:800 50px/1 "Saira Condensed",sans-serif}#hpB.low{background:var(--red)}#fc{height:6px;margin-top:6px}#fcB{background:var(--ice)!important}#vit .bar:first-of-type{height:12px}
-#arm{position:absolute;right:26px;bottom:24px;text-align:right}#mag{font:800 62px/.9 "Saira Condensed",sans-serif}#res{font:700 24px "Saira Condensed",sans-serif;margin-left:8px}#gunN{font:700 22px "Saira Condensed",sans-serif}#gunD{font-size:15px;line-height:1.2;color:var(--dim);max-width:230px;margin:0 0 4px auto}#guns{display:flex;justify-content:flex-end;gap:5px;margin-top:6px}#guns i{font:700 15px/24px "Saira Condensed",sans-serif;width:26px;text-align:center;background:#0008;color:#777}#guns .own{color:var(--bone)}#guns .sel{background:var(--bone);color:var(--ink);text-shadow:none}
+#goal{position:absolute;left:26px;top:22px;max-width:min(330px,29vw)}#goalT{font:700 21px/1.15 Tektur,"Arial Black",sans-serif}#goalS{color:var(--red);font:700 18px Tektur,"Arial Black",sans-serif}#goalB{margin-top:6px;width:min(220px,100%)}#goalB i{background:var(--red)}
+#dmg{position:absolute;right:26px;top:22px;text-align:right;font-size:15px}#bill{font:700 24px/1 Tektur,"Arial Black",sans-serif}
+#combo{position:absolute;right:26px;top:96px;text-align:right;width:150px}#comboN{font:900 52px/1 Tektur,"Arial Black",sans-serif;color:var(--red)}#comboT{background:var(--red)!important;transform-origin:right!important}
+#vit{position:absolute;left:26px;bottom:24px;width:min(270px,34vw)}#vit .row{display:flex;align-items:baseline;gap:8px}#hpN{font:900 44px/1 Tektur,"Arial Black",sans-serif}#hpB.low{background:var(--red)}#fc{height:6px;margin-top:6px}#fcB{background:var(--ice)!important}#vit .bar:first-of-type{height:12px}
+#arm{position:absolute;right:26px;bottom:24px;text-align:right}#mag{font:900 54px/.95 Tektur,"Arial Black",sans-serif}#res{font:700 21px Tektur,"Arial Black",sans-serif;margin-left:8px}#gunN{font:700 19px Tektur,"Arial Black",sans-serif}#gunD{font-size:15px;line-height:1.2;color:var(--dim);max-width:230px;margin:0 0 4px auto}#guns{display:flex;justify-content:flex-end;gap:5px;margin-top:6px}#guns i{font:700 15px/24px Tektur,"Arial Black",sans-serif;width:26px;text-align:center;background:#0008;color:#777}#guns .own{color:var(--bone)}#guns .sel{background:var(--bone);color:var(--ink);text-shadow:none}
 #cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;--c:#fffd}#cross::before,#cross::after{content:"";position:absolute;inset:0;background:linear-gradient(var(--c),var(--c)) 50% 0/2px 7px no-repeat,linear-gradient(var(--c),var(--c)) 50% 100%/2px 7px no-repeat,linear-gradient(var(--c),var(--c)) 0 50%/7px 2px no-repeat,linear-gradient(var(--c),var(--c)) 100% 50%/7px 2px no-repeat}#cross::after{inset:12px;background:var(--c);border-radius:50%}#cross.hot{--c:var(--red)}
 #hit{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;opacity:0;transform:rotate(45deg);background:linear-gradient(#fff,#fff) 50% 0/2px 9px no-repeat,linear-gradient(#fff,#fff) 50% 100%/2px 9px no-repeat,linear-gradient(#fff,#fff) 0 50%/9px 2px no-repeat,linear-gradient(#fff,#fff) 100% 50%/9px 2px no-repeat}#hit.on{animation:h .16s}#hit.kill{animation:h .34s;filter:drop-shadow(0 0 1px red) sepia(1) saturate(20) hue-rotate(-40deg);scale:1.35}@keyframes h{0%{opacity:1}100%{opacity:0}}
 #dir{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px;opacity:0;background:radial-gradient(ellipse 70px 16px at 50% 9px,#ff3a18,#0000 70%)}#dir.on{animation:h .8s}
-#say{position:absolute;left:0;right:0;top:19%;text-align:center;font:800 clamp(28px,4.6vw,50px)/1.05 "Saira Condensed",sans-serif;opacity:0;padding:0 16px}#say.on{animation:s 2.4s}@keyframes s{0%{opacity:0;transform:translateY(8px)}8%,75%{opacity:1;transform:none}100%{opacity:0}}
-#bossW{position:absolute;left:50%;top:22px;width:min(430px,32vw);transform:translateX(-50%);text-align:center;font:700 22px "Saira Condensed",sans-serif}#bossB{background:var(--red)!important}#bossW .bar{height:13px}#pips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin-top:6px;font-size:15px;font-weight:700}#pips span{display:block;min-width:16px}#pips span::after{content:"";display:block;height:4px;background:linear-gradient(90deg,var(--bone) var(--k),#0009 var(--k))}#pips .off{color:#8a8880;text-decoration:line-through}#pips .off::after{background:#0009}
+#say{position:absolute;left:0;right:0;top:19%;text-align:center;font:900 clamp(24px,4vw,44px)/1.05 Tektur,"Arial Black",sans-serif;opacity:0;padding:0 max(16px,17vw)}#say.on{animation:s 2.4s}@keyframes s{0%{opacity:0;transform:translateY(8px)}8%,75%{opacity:1;transform:none}100%{opacity:0}}
+#bossW{position:absolute;left:50%;top:22px;width:min(430px,32vw);transform:translateX(-50%);text-align:center;font:700 19px Tektur,"Arial Black",sans-serif}#bossB{background:var(--red)!important}#bossW .bar{height:13px}#pips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin-top:6px;font-size:15px;font-weight:700}#pips span{display:block;min-width:16px}#pips span::after{content:"";display:block;height:4px;background:linear-gradient(90deg,var(--bone) var(--k),#0009 var(--k))}#pips .off{color:#8a8880;text-decoration:line-through}#pips .off::after{background:#0009}
 #mag.low,#res.low{color:var(--red)}
-#marks div{position:absolute;left:0;top:0;font:700 16px "Saira Condensed",sans-serif;padding-left:16px}#marks div::before{content:"";position:absolute;left:-6px;top:5px;width:12px;height:12px;background:var(--red);transform:rotate(45deg);box-shadow:0 0 0 2px #0009}
+#marks div{position:absolute;left:0;top:0;font:700 16px Tektur,"Arial Black",sans-serif;padding-left:16px}#marks div::before{content:"";position:absolute;left:-6px;top:5px;width:12px;height:12px;background:var(--red);transform:rotate(45deg);box-shadow:0 0 0 2px #0009}
 #fps{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:14px}
 #pad{display:none}.touch #pad{display:block}.touch #arm{bottom:auto;right:auto;left:26px;top:88px;text-align:left}.touch #guns,.touch #gunD{display:none}.touch #mag{font-size:40px}.touch #combo{top:220px}.touch #vit{bottom:12px;left:50%;transform:translateX(-50%)}.touch #hpN{font-size:30px}.touch #dmg{right:80px}.touch #goalT{font-size:20px}
 #pad button{position:fixed;pointer-events:auto;clip-path:none;border-radius:50%;width:64px;height:64px;padding:0;text-align:center;font-size:16px;background:#1a1f22b0;color:var(--bone);border:2px solid #fff5}#pad #tFire{width:94px;height:94px;right:24px;bottom:74px;background:#ff5226b0;font-size:22px}#tDive{right:130px;bottom:48px}#tSlow{right:128px;bottom:126px}#tNade{right:52px;bottom:182px}#tShock{right:128px;bottom:204px}#tGun{right:200px;bottom:30px}#pad #tPause{right:14px;top:14px;width:48px;height:48px}
@@ -51,8 +50,9 @@ body.play #view{cursor:none}
 @media(orientation:portrait){#menu p{display:none}.touch #vit{bottom:auto;top:84px;left:26px;transform:none;width:130px}.touch #arm{top:160px}.touch #goal{max-width:54vw}}
 @media(pointer:coarse){#menu .keys{display:none}}
 h1 small{display:block;font-size:.42em;letter-spacing:0;line-height:1;color:#e0492c}
+@media(max-height:790px){#menu p{display:none}}
 @media(max-height:680px){#menu p{display:none}h1{font-size:clamp(40px,6.5vw,72px)}nav small{display:none}}
-@media(max-height:520px){#menu p{display:none}h1{font-size:44px}button{min-height:44px;padding:8px 18px;font-size:19px}nav small{display:none}}
+@media(max-height:520px){#menu p{display:none}h1{font-size:44px}button{min-height:44px;padding:8px 18px;font-size:17px}nav small{display:none}}
 @media(prefers-reduced-motion:reduce){#say.on{animation-timing-function:steps(1)}}
 </style></head><body class="menu">
 <canvas id="view"></canvas>
