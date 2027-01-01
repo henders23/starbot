@@ -8,7 +8,7 @@ const S={
  squad:()=>{room(0);set(16,2.5,H,0);game.player.inv=1e9;const L=[];for(const[n,x,z]of[['hunter',27,1],['trooper',26,4],['trooper',28,-2],['trooper',29,3],['reaper',30,0]])L.push(game.spawn(n,x,z,{yaw:-H}));T(40);eye(L[0],4,1.6);},
  crawl:()=>{room(0);set(16,2.5,H,-.12);game.player.inv=1e9;const a=game.spawn('trooper',21,1.2,{yaw:-H}),b=game.spawn('hunter',22,3.6,{yaw:-H}),c=game.spawn('reaper',21,5,{yaw:-H});T(5);a.zone='legL';a.hurt(30,20,2,0);b.zone='armR';b.hurt(45,20,2,0);c.zone='armL';c.hurt(45,20,2,0);c.cd=b.cd=9;T(45);eye(a,4.5,1.5);},
  stag:()=>{room(0);set(16,2.5,H,-.05);game.player.inv=1e9;const a=game.spawn('trooper',20.5,1.2,{yaw:-H}),b=game.spawn('heavy',23,3.6,{yaw:-H});T(5);a.zone='armL';a.hurt(15,20,2,0);b.hurt(150,20,2,0);T(5);eye(a,4,1.6);},
- lift:()=>{room(0);set(16,2.5,H,0);game.player.inv=1e9;const a=game.spawn('crusher',25,2.5,{yaw:-H});game.world.prop('crate',26.5,.6,3,{});a.lq=0;a.los=true;a.lc=9;for(let i=0;i<140&&!(a.up&&a.gt<.3);i++)T(1);eye(a,6,2);},
+ lift:()=>{room(0);for(const q of[...game.world.props])if(q.t==='grav'||q.t==='cryo')q.alive&&(q.fixed=true,q.armor=true);set(30,12,H+1.6,0);game.player.inv=1e9;const a=game.spawn('crusher',38,12,{yaw:-H});game.world.prop('crate',39.5,.6,13,{});a.lq=0;a.los=true;a.lc=9;for(let i=0;i<140&&!(a.up&&a.gt<.3);i++)T(1);eye(a,6,2);},
  menu:()=>{T(5);},
  bay:()=>{room(0);set(3,-3,H,-.02);T(3);},
  m_hero:()=>{room(0);set(24,3,.9);T(4);game.cam.position.set(26.4,1.9,5.2);game.cam.lookAt(24,1.1,3);},

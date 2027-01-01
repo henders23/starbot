@@ -1,6 +1,7 @@
 // Game loop, camera, combat rules, HUD and menus.
 import * as THREE from '../vendor/three.module.min.js';
 import {clamp,damp,lerp,rnd,pick,smooth,angDiff} from './util.js';
+import {fontsReady} from './fonts.js';
 import {Gfx,U,QUALITY,uber,loadSurfaces} from './gfx.js';
 import {World,sky} from './world.js';
 import {cruiser,arena} from './levels.js';
@@ -17,6 +18,7 @@ import {Hazards} from './hazards.js';
 import {comedy,gagFor} from './comedy.js';
 import {zoneOf,sever,knock} from './combat.js';
 import {Squads} from './squad.js';
+import {Orders} from './orders.js';
 import {capture,survive,range,PERKS} from './missions.js';
 import {Garage} from './garage.js';
 import {Progress,missionXp,fit,power} from './upgrades.js';
@@ -25,7 +27,7 @@ const $=i=>document.getElementById(i),v=new THREE.Vector3(),u=new THREE.Vector3(
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('sb5_'+k))??d;}catch{return d;}},set(k,x){try{localStorage.setItem('sb5_'+k,JSON.stringify(x));}catch{}}};
 const DIFF={easy:{hp:.8,taken:.55,sp:.9,agg:.75,spread:1.35,tokens:4},normal:{hp:1,taken:.85,sp:1,agg:1,spread:1,tokens:6},hard:{hp:1.15,taken:1.35,sp:1.1,agg:1.4,spread:.75,tokens:9}};
 // modes: map, mission, opening line, last line
-const MODES={capture:[cruiser,capture,'Capture the bridge','Ship captured'],survive:[arena,survive,'Hold the arena'],range:[arena,range,'Go wild'],wreck:[wreckMap,wreck,'Break this ship','Ship destroyed']};
+const MODES={capture:[cruiser,capture,'','Ship captured'],survive:[arena,survive,'Hold the arena'],range:[arena,range,'Go wild'],wreck:[wreckMap,wreck,'','Ship destroyed']};
 const touch=matchMedia('(pointer:coarse)').matches;
 
 class Game{
@@ -42,13 +44,13 @@ class Game{
     this.pickGeo();
     this.I={mx:0,mz:0,fire:false,aim:false,nade:false,shock:false};this.keys={};this.time=0;this.ts=1;this.state='menu';this.mode='capture';this.cp=0;this.best=store.get('best',{});
     this.shakeV=0;this.kick=0;this.camD=3.4;this.camP=new THREE.Vector3();this.cin=null;this.hurtA=0;this.slowA=0;this.stats={};this.diff=DIFF[this.opt.diff]||DIFF.normal;
-    this.load('capture');this.garage=new Garage(this);this.title();this.input();this.menus();
+    this.orders=new Orders(this);this.load('capture');this.garage=new Garage(this);this.title();this.input();this.menus();
     addEventListener('resize',()=>{this.g.resize();});
     this.last=performance.now();this.ft=16;this.ftN=0;
     this.g.r.compile(s,this.cam);requestAnimationFrame(t=>this.loop(t));$('boot').remove();
   }
   load(mode,cp=0){
-    this.space?.dispose();this.world?.ship?.dispose();this.world?.dispose();this.mode=mode;this.cin=null;this.slowT=0;this.Enemy=Enemy;this.space=new Space(this);document.body.classList.remove('cin');this.enemies=[];this.shots=[];this.nades=[];this.parts=[];this.pick=[];this.dly=[];this.lift=[];this.boss=null;this.fin=null;this.marks=[];this.alarm=false;this.fx.clear();this.finalT=0;this.combo=0;this.comboT=0;this.hitStop=0;this.slowOn=false;this.goalPos=null;
+    this.space?.dispose();this.world?.ship?.dispose();this.world?.dispose();this.mode=mode;this.cin=null;this.slowT=0;this.Enemy=Enemy;this.space=new Space(this);document.body.classList.remove('cin');this.enemies=[];this.shots=[];this.nades=[];this.parts=[];this.pick=[];this.dly=[];this.lift=[];this.boss=null;this.fin=null;this.marks=[];this.orders.clear();this.alarm=false;this.fx.clear();this.finalT=0;this.combo=0;this.comboT=0;this.hitStop=0;this.slowOn=false;
     const w=this.world=new World(this.g,this.scene,this.fx);w.game=this;w.initDebris(this.g.q.debris);MODES[mode][0](w);w.finish(this.g.q.cones);w.ready?.(this);
     const cg=new THREE.CylinderGeometry(.03,.03,1,5),cm=new THREE.MeshBasicMaterial({color:0x08090a});
     for(const[x,y,z,q]of w.cables||[]){if(!q)continue;const H=w.roomAt(x,z)?.h||10,c=new THREE.Mesh(cg,cm);c.scale.y=H-y;c.position.set(x,(H+y)/2,z);w.scene.add(c);w.anim.push(()=>{c.visible=q.alive&&q.hang;});}
@@ -64,7 +66,7 @@ class Game{
   begin(mode,cp=0){this.snd.start();this.cp=cp;this.diff=DIFF[this.opt.diff]||DIFF.normal;const keep=cp&&this.player?this.player:null,dmg=cp?this.world.damage:0,st=cp?this.stats:null;
     this.load(mode);if(st){this.stats=st;this.world.damage=dmg;}this.state='play';this.mission.start(cp);if(keep)this.player.ammo=keep.ammo.map((a,i)=>({m:GUNS[i].mag,r:Math.max(a.r,GUNS[i].res||0)}));
     for(const i of['menu','over','pause','perks'])$(i).hidden=true;$('hud').hidden=false;document.body.className='play'+(touch?' touch':'');this.lock();this.gunUI();this.camP.set(0,0,0);
-    if(!cp)this.say(MODES[mode][2]);}
+    if(!cp&&MODES[mode][2])this.say(MODES[mode][2]);}
   // the big warship models load when they are first wanted
   async hull(kind,b){const s=b?.querySelector('small'),t=s?.textContent;try{if(s&&!HULL[kind])s.textContent='Loading the ship';await Promise.all([loadHull(kind),loadBreaks(kind)]);if(s)s.textContent=t;return true;}catch(e){console.error(e);if(s)s.textContent='The ship did not load. Press again to retry.';return false;}}
   lock(){if(touch)return;try{const p=$('view').requestPointerLock();p?.catch?.(()=>{});}catch{}}
@@ -135,7 +137,7 @@ class Game{
   // a beat of stillness on a big hit, never often enough to feel like stutter
   freeze(t,hard){const n=performance.now();if(!hard&&n-(this.frT||0)<450)return;this.frT=n;this.hitStop=Math.max(this.hitStop,t);}
   say(t){const e=$('say');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');}
-  goal(t,pos,sub,prog){const k=t+(sub||'');if(pos!==undefined)this.goalPos=pos;if(k!==this.gk){if(t!==this.gt&&this.gt&&this.state==='play'&&/capture|wreck/.test(this.mode))this.sound('goal',null,.6);this.gk=k;this.gt=t;$('goalT').textContent=t;$('goalS').textContent=sub||'';if(pos===undefined)this.goalPos=null;}$('goalB').hidden=prog===undefined;if(prog!==undefined)$('goalB').firstElementChild.style.transform=`scaleX(${clamp(prog,0,1)})`;}
+  goal(t,pos,sub,prog){this.orders.goal(t,pos,sub,prog);}
   spawn(n,x,z,o={}){if(!this.world.free(x,z)&&n!=='wasp')for(let i=0;i<40;i++){const a=rnd(6.28),r=.6+i*.12,X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(this.world.free(X,Z)){x=X;z=Z;break;}}
     const rm=this.world.roomAt(x,z);if(o.drop&&rm)o.drop=Math.min(o.drop,rm.h-1.5);const e=new Enemy(this,n,x,z,o);this.enemies.push(e);if(o.drop){this.fx.blast2?.();this.fx.add(P.GLOW,x,o.drop+.8,z,0,0,0,.3,1.6,.3,4,2,1);this.calm=false;}return e;}
   alertAll(){if(this.calm)this.sound('alarm',null,.5);this.calm=false;for(const e of this.enemies)if(e.alive)e.alert();}
@@ -225,7 +227,7 @@ class Game{
       else if(s.t>.012){this.fx.streak(s.x-s.dx*k*.5,s.y-s.dy*k*.5,s.z-s.dz*k*.5,s.dx*k,s.dy*k,s.dz*k,s.mine?.016:.032,c[0]*b*1.5,c[1]*b*1.3,c[2]*b*1.3);if(!s.mine)this.fx.streak(s.x,s.y,s.z,s.dx*.34,s.dy*.34,s.dz*.34,.07,c[0]*7,c[1]*6,c[2]*5);}
       if(dead)S.splice(i,1);}
     for(let i=this.nades.length-1;i>=0;i--){const n=this.nades[i];n.t-=dt;W.body(n,dt,.14);n.rest=false;let near=false;if(!n.foe)for(const e of this.enemies)if(e.alive&&Math.hypot(e.x-n.x,e.cy-n.y,e.z-n.z)<e.rad+.45)near=true;
-      this.fx.add(P.GLOW,n.x,n.y,n.z,0,0,0,.06,.16+.1*(Math.sin(n.t*40)>0),.1,8,2,.5);if(Math.random()<dt*60)this.fx.add(P.GLOW,n.x,n.y,n.z,0,0,0,.3,.07,.02,4,1.2,.3);if(n.t<=0||near){this.nades.splice(i,1);n.foe?this.explode(n.x,n.y+.1,n.z,3.8,70):this.explode(n.x,n.y+.1,n.z,4.8*Math.sqrt(p.mod.boom),165);}}}
+      this.fx.add(P.GLOW,n.x,n.y,n.z,0,0,0,.06,.16+.1*(Math.sin(n.t*40)>0),.1,8,2,.5);if(Math.random()<dt*60)this.fx.add(P.GLOW,n.x,n.y,n.z,0,0,0,.3,.07,.02,4,1.2,.3);if(n.t<=0||near){this.nades.splice(i,1);n.foe?this.explode(n.x,n.y+.1,n.z,3.8,58):this.explode(n.x,n.y+.1,n.z,4.8*Math.sqrt(p.mod.boom),165);}}}
   // ---- camera ----
   camera(dt,rdt){const p=this.player,c=this.cam,W=this.world,out=this.space.on;this.shakeV=Math.max(0,this.shakeV-rdt*1.9);this.kick=damp(this.kick,0,12,rdt);this.rv+=(-210*this.rp-20*this.rv)*rdt;this.rp=clamp(this.rp+this.rv*rdt,-.03,.06);this.rr=damp(this.rr,0,13,rdt);this.rz=damp(this.rz,0,9,rdt);
     if(this.state==='menu'){const t=this.time*.12,asp=innerWidth/innerHeight;const a=p.yaw+.45+Math.sin(t)*.22,r=asp<1?3.1:3.5;c.position.set(p.x+Math.sin(a)*r,1.35+Math.sin(t*.7)*.12,p.z+Math.cos(a)*r);const side=asp<1?0:1.05;c.fov=asp<1?70:44;c.lookAt(p.x-Math.cos(a)*side,asp<1?1.25:1.2,p.z+Math.sin(a)*side);c.updateProjectionMatrix();return;}
@@ -246,14 +248,11 @@ class Game{
     p.aimPt.set(o.x+fx*T,o.y+fy*T,o.z+fz*T);if(T<1.2&&!on)p.aimPt.set(c.position.x+fx*12,c.position.y+fy*12,c.position.z+fz*12);p.aim.set(p.aimPt.x-p.x,p.aimPt.y-(p.y+lerp(1.45,.5,p.tilt)),p.aimPt.z-p.z).normalize();if(p.aim.x*fx+p.aim.z*fz<.2)p.aim.set(fx,fy,fz);$('cross').classList.toggle('hot',!!on);}
   // ---- HUD ----
   gunUI(){const p=this.player;$('guns').replaceChildren(...GUNS.map((g,i)=>{const e=document.createElement('i');e.textContent=(i+1)%10;e.className=p.own[i]?(i===p.gun?'sel':'own'):'';return e;}));this.gunK=p.gun+p.own.join();}
-  hud(){const p=this.player,g=GUNS[p.gun],a=p.ammo[p.gun],set=(i,t)=>{const e=$(i);if(e.textContent!==t)e.textContent=t;};
+  hud(rdt){this.orders.draw(rdt);const p=this.player,g=GUNS[p.gun],a=p.ammo[p.gun],set=(i,t)=>{const e=$(i);if(e.textContent!==t)e.textContent=t;};
     $('hpB').style.transform=`scaleX(${p.hp/p.max})`;$('hpB').classList.toggle('low',p.hp<36);$('fcB').style.transform=`scaleX(${p.focus})`;set('hpN',String(Math.ceil(p.hp)));
     set('gunN',g.n);set('gunD',g.d);set('mag',p.rel>0?'··':String(a.m));set('res',p.rel>0?'Reloading':p.mod.inf?'∞':String(a.r));$('mag').classList.toggle('low',a.m<g.mag*.2);$('res').classList.toggle('low',a.r<g.mag);set('nad',String(p.nades));if(this.gunK!==p.gun+p.own.join())this.gunUI();
     set('bill',money(this.world.damage));const cb=$('combo');cb.hidden=this.combo<2;if(this.combo>1){set('comboN','×'+this.combo);$('comboT').style.transform=`scaleX(${clamp(this.comboT/3.4,0,1)})`;}
     const B=this.boss;$('bossW').hidden=!B?.alive;if(B){$('bossB').style.transform=`scaleX(${clamp(B.hp/B.max,0,1)})`;const L=Object.values(B.parts).filter(q=>q.max<1e6);if(this.bossU!==B){this.bossU=B;set('bossN',B.t.boss);$('pips').replaceChildren(...L.map(q=>{const e=document.createElement('span');if(q.k!=='leg')e.textContent=q.nm;return e;}));}[...$('pips').children].forEach((e,i)=>{const k=clamp(L[i].hp/L[i].max,0,1)*100|0;if(e.k!==k){e.k=k;e.style.setProperty('--k',k+'%');e.className=k?'':'off';}});}
-    // objective markers
-    const W3=!!this.world.ship,L=this.marks.length?this.marks.map(m=>[m.x,m.y+(m.up??1.7),m.z,m]):this.goalPos&&!this.enemies.some(e=>e.alive&&e.state!=='idle')?[this.goalPos]:[];const box=$('marks');while(box.children.length<L.length)box.append(document.createElement('div'));
-    [...box.children].forEach((e,i)=>{const q=L[i];e.hidden=!q;if(!q)return;v.set(...q).project(this.cam);const back=v.z>1;let x=v.x*(back?-1:1),y=back?-.8:v.y;x=clamp(x,-.9,.9);y=clamp(y,-.75,.8);e.style.transform=`translate(${(x*.5+.5)*innerWidth}px,${(-y*.5+.5)*innerHeight}px)`;const d=(q[3]?.n?q[3].n+(q[3].max?' '+Math.ceil(q[3].hp/q[3].max*100)+'%':'')+', ':'')+Math.round(Math.hypot(q[0]-p.x,W3?q[1]-p.y-1:0,q[2]-p.z))+' m';if(e.textContent!==d)e.textContent=d;});
     if(this.opt.fps){$('fps').hidden=false;set('fps',`${Math.round(1000/this.ft)} fps, ${this.g.W}×${this.g.H}, ${this.g.qn}`);}else $('fps').hidden=true;}
   // ---- frame ----
   loop(t){requestAnimationFrame(x=>this.loop(x));const raw=t-this.last;this.last=t;if(raw<=0)return;this.ft=lerp(this.ft,Math.min(raw,100),.06);this.tune(raw);this.tick(Math.min(raw/1000,.05));this.draw();}
@@ -275,11 +274,11 @@ class Game{
     if(act){if(this.state==='play')this.stats.t+=rdt;Object.assign(I,this.axes());if(this.finalT>0)I.fire&&=touch?false:I.fire;
       for(let i=this.dly.length-1;i>=0;i--)if((this.dly[i].t-=rdt)<=0)this.dly.splice(i,1)[0].f();
       p.update(pdt,rdt,this.finalT>.2||this.cin?{...I,fire:false,aim:false,nade:false,shock:false,mx:0,mz:0}:I);if(this.cin)p.inv=.5;if(this.finalT>0)p.inv=.5;
-      this.navT-=dt;if(this.navT<=0){this.navT=.28;W.flood(p.x,p.z);}
+      this.navT-=dt;if(this.navT<=0){this.navT=.28;W.flood(p.x,p.z);this.orders.route();}
       this.shooters=this.enemies.reduce((n,e)=>n+(e.alive&&(e.shots>0||e.wind>0)?1:0),0);
       this.space.update(dt,rdt);this.hz.update(dt);this.ars.update(dt);this.sq.update(dt);
       for(let i=0;i<this.enemies.length;i++){const e=this.enemies[i];if(!e.gone)e.update(dt);if(e.alive&&e.t.smash&&!e.out){const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz)||1,R=e.rad*.8+.4;if(d<R&&p.y<e.y+e.h*.7){p.x+=dx/d*(R-d);p.z+=dz/d*(R-d);W.push(p,p.rad,1.8);}}}this.enemies=this.enemies.filter(e=>!e.gone);this.bullets(dt);power(this,dt,rdt);
-      if(this.state==='play')this.mission.update(dt);if(this.comboT>0&&(this.comboT-=dt)<=0)this.combo=0;
+      if(this.state==='play'){this.mission.update(dt);this.orders.update(dt);}if(this.comboT>0&&(this.comboT-=dt)<=0)this.combo=0;
       if(this.state!=='play'&&(this.overT-=rdt)<=0)this.over();}
     W.update(dt,this.time);
     // idle sparks from wrecked ceilings, alarm pulse
@@ -299,7 +298,7 @@ class Game{
     this.skyG.position.copy(this.cam.position);this.skyG.rotation.y=Math.sin(performance.now()*.00001)*.1;
     const m=this.g.mOut.uniforms;this.hurtA=damp(this.hurtA,p.alive?(p.hp<30&&!menu?.25:0):.8,3,rdt);m.fade.value=1+this.space.flash*9;m.slow.value=this.slowA;m.hurt.value=this.hurtA;m.kick.value=this.kick;m.time.value=performance.now()*.001;
     const hot=this.enemies.some(e=>e.alive&&e.state!=='idle');this.chaos=Math.max(0,(this.chaos||0)-rdt*.16);this.snd.calm=this.slowA>.5;this.snd.heat=damp(this.snd.heat,menu||this.state==='over'||this.state==='pause'?0:hot?(this.boss?.alive?1:clamp(.35+this.enemies.length*.022+this.chaos,0,1)):.15,1.5,rdt);this.snd.music();
-    if(!menu)this.hud();}
+    if(!menu)this.hud(rdt);}
 }
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`,money=n=>n.toLocaleString('en-US')+' cr';
-try{const o=store.get('opt',{}).quality;await Promise.all([loadSurfaces(img,o==='low'),loadSkins(!touch&&o!=='low',k=>{$('boot').textContent='Loading '+Math.round(k*100)+'%';})]);window.game=new Game();game.zoneT=zoneOf;window.THREE_=THREE;}catch(e){console.error(e);$('boot').textContent='This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try a recent version of Chrome, Edge or Firefox.';}
+try{const o=store.get('opt',{}).quality;await Promise.all([fontsReady,loadSurfaces(img,o==='low'),loadSkins(!touch&&o!=='low',k=>{$('boot').textContent='Loading '+Math.round(k*100)+'%';})]);window.game=new Game();window.THREE_=THREE;}catch(e){console.error(e);$('boot').textContent='This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try a recent version of Chrome, Edge or Firefox.';}

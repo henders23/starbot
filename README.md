@@ -3,9 +3,12 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 
 - js/main.js: loop, camera, bullets, explosions, HUD, menus
 - js/actors.js: player, weapons (GUNS), enemy types (TYPE) and AI
+- js/combat.js: where shots land, limbs coming off, staggering, knockdowns and crawling
+- js/squad.js: enemy squads, cover, flanking, grenades and panic
 - js/arsenal.js: railgun, saw blades, gravity gun, black hole, hacking darts, party bombs
 - js/hazards.js: fire, arcs, cryo, loose missiles, gravity failure. js/comedy.js: silly deaths
 - js/missions.js: capture (three rooms, three bosses), survival and weapons playground scripts, upgrades
+- js/orders.js: mission orders (text, markers, floor arrows, goals and timers); how to use them is at the top of the file. js/greenscreen.js: the green terminal look they are drawn in, after the ASCII/CRT scene in henders23/animation. js/vt323.js: its font (SIL Open Font License, fonts/OFL-VT323.txt)
 - js/levels.js: the two maps. js/world.js: level kit, collision, navigation, destruction
 - js/gfx.js: quality presets, baked light grid, materials, post-processing
 - js/skins.js, models/: the player, eight enemy robots, the Dreadnought and the machine pistols (made in Tripo, cut into rigid parts on the game's joints, with a lighter far version of each)
@@ -14,6 +17,8 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 - js/robots.js: weapons, the wheel enemy, robot parts and animation. js/fx.js: particles. js/audio.js: synthesised sound
 
 `test/bot.mjs` plays a mode automatically. In `test/`, run `npm install`, then `node bot.mjs capture 300 normal`. Needs Chrome.
+
+`test/orders.mjs rules` checks the mission orders, `test/orders.mjs shots medium desk|phone` takes pictures of them.
 
 `test/act.mjs <quality> 'name,name'` takes staged screenshots, `test/real.mjs desk|phone` uses real input.
 
@@ -27,3 +32,16 @@ Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; meta
 - js/yard.js: the repair yard behind it. It borrows the game's robots, particles, sun and sky while it is open.
 - js/gear.js: the parts that upgrades bolt onto the robot, in the yard and in missions.
 - test/upg.mjs checks all of this; test/yard.mjs and test/gear.mjs take pictures. Set `window.STARBOT_PREVIEW` to a number before main.js loads to start with that many points.
+
+Fonts, both SIL Open Font License (texts in fonts/): Tektur for the title, headings, buttons and numbers, and Chakra Petch for small text. js/fonts.js holds them, so they also load in a sandboxed page.
+
+## Ships that break apart
+- `js/breakup.js` cuts a ship hull into pieces once, then moves the pieces on the graphics card in one draw call. Any mission can use it:
+  - `await game.hull('raider')` before `game.begin(...)` loads a ship (`raider`, `escort`, `machine`, `alien`).
+  - In the map function, `w.ready = game => { w.ship = new Ship(w,'raider',{len:620,keep:'aft'}) }`. The bow points along +x.
+  - `ship.snap('guns'|'reactor'|'engine',{keep,thrust})` breaks the ship across. `ship.breakOff(name)` takes one side part: `wingL`, `wingR` on the raider, `podL`, `podR` on the escort; the `SIDE` table lists the rest. `ship.punch(x,y,z,r)` opens a hole. `ship.blow(x,y,z)` destroys everything.
+  - `shatterRoom(w,room,ship.root)` and `ship.addRoom(room,pieces,section)` make a room you can walk in tear open and drift away with its section.
+- `js/space.js` is flight outside the ship and `Target`, a ship part that can be shot. It does nothing in missions without `w.ship`.
+- `js/wreck.js` is the worked example, the "Wreck the warship" mission.
+- `ships/*_break.js` hold the big break-ups, worked out in advance with Physika: `tools/physika/pieces.mjs` writes the pieces, `bake.py` runs the physics. The game only plays them back.
+- Tests: `wbot.mjs [easy|normal|hard] [checkpoint] [seconds]` plays the mission, `wreck.mjs shots medium 1|2|3` takes pictures of each act, `split.mjs <ship> <break>` shows one break-up.
