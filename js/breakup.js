@@ -1,0 +1,210 @@
+// Ships and rooms that come apart.
+// Any mesh is cut into pieces once, when it loads. Every piece then has one row in a small data texture, and the
+// vertex shader moves it, so a ship breaking into hundreds of pieces is still a single draw call.
+//   Shards      the pieces of one mesh
+//   Ship        a whole hull: named sections and parts that snap off, holes, hull collision, insides, the final blast
+import * as THREE from '../vendor/three.module.min.js';
+import {clamp,rnd,pick,seeded} from './util.js';
+import {U,uber} from './gfx.js';
+import {Geo} from './geo.js';
+import {img} from './skins.js';
+import {P} from './fx.js';
+
+const v=new THREE.Vector3(),u=new THREE.Vector3(),q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),I4=new THREE.Quaternion();
+
+// ---------- pieces ----------
+// a body is a rigid group of pieces: one section of a ship, or several still joined together
+export class Body{constructor(c=[0,0,0]){this.c=new THREE.Vector3(...c);this.p=this.c.clone();this.v=new THREE.Vector3();this.w=new THREE.Vector3();this.q=new THREE.Quaternion();this.qi=new THREE.Quaternion();this.moving=false;}
+  step(dt){if(!this.moving)return;this.p.addScaledVector(this.v,dt);turn(this.q,this.w,dt);this.qi.copy(this.q).invert();}
+  out(a){return a.sub(this.c).applyQuaternion(this.q).add(this.p);} // ship space to world
+  in(a){return a.sub(this.p).applyQuaternion(this.qi).add(this.c);}}
+const turn=(q,w,dt)=>{const l=w.length();if(l>1e-4)q.premultiply(q1.setFromAxisAngle(v.copy(w).multiplyScalar(1/l),l*dt)).normalize();};
+
+export class Shards{
+  constructor(piv,body){const n=this.n=piv.length;this.W=Math.min(n,1024);this.H=Math.ceil(n/this.W);this.a=new Float32Array(this.W*this.H*3*4);
+    this.tex=new THREE.DataTexture(this.a,this.W,this.H*3,THREE.RGBAFormat,THREE.FloatType);this.u={value:this.tex};
+    this.b=piv.map((p,i)=>({i,c:new THREE.Vector3(...p),body:typeof body==='function'?body(i):body,free:null,heat:0,sc:1}));this.loose=[];for(const b of this.b)this.write(b);this.tex.needsUpdate=true;}
+  write(b){const A=this.a,i=(b.i%this.W)*4+(b.i/this.W|0)*this.W*12,r=this.W*4,f=b.free;let p,q;if(f){p=f.p;q=f.q;}else if(b.body){p=b.body.out(u.copy(b.c));q=b.body.q;}else{p=b.c;q=I4;}
+    A[i]=p.x;A[i+1]=p.y;A[i+2]=p.z;A[i+3]=b.sc;A[i+r]=q.x;A[i+r+1]=q.y;A[i+r+2]=q.z;A[i+r+3]=q.w;A[i+r*2]=b.c.x;A[i+r*2+1]=b.c.y;A[i+r*2+2]=b.c.z;A[i+r*2+3]=b.heat;this.dirty=true;}
+  at(b,o=new THREE.Vector3()){return b.free?o.copy(b.free.p):b.body?b.body.out(o.copy(b.c)):o.copy(b.c);}
+  // let one piece go. o: {g: gravity, floor, life, heat}
+  free(b,vx,vy,vz,w=1,o={}){if(b.free)return b.free;const f={p:this.at(b),q:b.body?b.body.q.clone():new THREE.Quaternion(),v:new THREE.Vector3(vx,vy,vz),w:new THREE.Vector3(rnd(-w,w),rnd(-w,w),rnd(-w,w)),g:0,l:1e9,...o};b.free=f;b.heat=o.heat??1;this.loose.push(b);return f;}
+  update(dt){const mv=new Set();
+    for(let i=this.loose.length-1;i>=0;i--){const b=this.loose[i],f=b.free;f.l-=dt;if(f.l<=0){b.sc=0;this.write(b);this.loose.splice(i,1);continue;}if(f.rest){if(b.heat>.02){b.heat*=1-dt*.3;this.write(b);}continue;}
+      f.v.y-=f.g*dt;f.p.addScaledVector(f.v,dt);turn(f.q,f.w,dt);b.heat=Math.max(0,b.heat-dt*.04);if(f.l<1.5)b.sc=f.l/1.5;
+      if(f.g&&f.p.y<(f.floor??.3)&&f.v.y<0){f.p.y=f.floor??.3;f.land?.(f,-f.v.y);if(f.v.y<-3){f.v.set(f.v.x*.4,-f.v.y*.16,f.v.z*.4);f.w.multiplyScalar(.3);}else f.rest=true;}
+      this.write(b);}
+    for(const b of this.b){if(b.free)continue;if(b.body?.moving||b.heat>0){b.heat=Math.max(0,b.heat-dt*.02);this.write(b);}}
+    if(this.dirty){this.dirty=false;this.tex.needsUpdate=true;}}
+  dispose(){this.tex.dispose();}
+}
+
+// make a material move its pieces and glow along fresh tears
+export function shardMat(m,S,lit){const old=m.onBeforeCompile,key=m.customProgramCacheKey();m.side=THREE.DoubleSide;
+  m.onBeforeCompile=(s,r)=>{old.call(m,s,r);s.uniforms.uPc=S.u;s.uniforms.uGr=U.uGr;
+    s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
+      attribute float aPc,aEdge;uniform highp sampler2D uPc;varying float vHeat;varying vec3 vOP;vec3 pcq(vec4 q,vec3 a){return a+2.*cross(q.xyz,cross(q.xyz,a)+q.w*a);}`)
+      .replace('#include <beginnormal_vertex>',`ivec2 pcS=textureSize(uPc,0);int pcI=int(aPc+.5),pcX=pcI%pcS.x,pcY=(pcI/pcS.x)*3;vec4 pcP=texelFetch(uPc,ivec2(pcX,pcY),0),pcQ=texelFetch(uPc,ivec2(pcX,pcY+1),0),pcC=texelFetch(uPc,ivec2(pcX,pcY+2),0);
+      #include <beginnormal_vertex>
+      objectNormal=pcq(pcQ,objectNormal);`)
+      .replace('#include <begin_vertex>',`#include <begin_vertex>
+      vOP=position;vHeat=aEdge*pcC.w;transformed=pcq(pcQ,(position-pcC.xyz)*pcP.w)+pcP.xyz;`);
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+      varying float vHeat;varying vec3 vOP;${lit?'':'uniform sampler2D uGr;'}`)
+      .replace('vec2 lp=vWP.xz','vec2 lp=vOP.xz').replace('float sy=vWP.y','float sy=vOP.y').replace('#include <lights_physical_fragment>',`if(!gl_FrontFacing)diffuseColor.rgb*=.35;
+      if(vHeat>.01){float hn=texture2D(uGr,vOP.xz*.11+vOP.y*.07).g,hk=clamp(vHeat*1.5-.35-hn*.35,0.,1.);totalEmissiveRadiance+=mix(vec3(1.2,.09,.01),vec3(7.,2.6,.6),hk*hk)*hk*hk;diffuseColor.rgb*=1.-min(1.,vHeat*1.3)*.8;}
+      #include <lights_physical_fragment>`);};
+  m.customProgramCacheKey=()=>key+'|shard'+(lit?1:0);return m;}
+
+// split triangles that are longer than `max`, so big flat panels can tear
+function tess(g,max){const A=Object.entries(g.attributes),ix=g.index?.array,n=ix?ix.length:g.attributes.position.count,pos=g.attributes.position.array,out=A.map(()=>[]),ti=[],mx=max*max;let cnt=g.attributes.position.count;const extra=A.map(()=>[]);
+  const get=(k,i)=>{const[,a]=A[k],s=a.itemSize;if(i<a.count)return[a.array,i*s,s];return[extra[k],(i-a.count)*s,s];};
+  const P=i=>{const[a,o]=get(0,i);return[a[o],a[o+1],a[o+2]];},mid=new Map(),m=(i,j)=>{const k=i<j?i+'_'+j:j+'_'+i;let r=mid.get(k);if(r!==undefined)return r;A.forEach((_,t)=>{const[a,o,s]=get(t,i),[b,q]=get(t,j);for(let c=0;c<s;c++)extra[t].push((a[o+c]+b[q+c])/2);});mid.set(k,r=cnt++);return r;};
+  const d=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+  const go=(a,b,c,k)=>{const x=P(a),y=P(b),z=P(c),e=d(x,y),f=d(y,z),h=d(z,x),M=Math.max(e,f,h);if(M<mx||k>9){ti.push(a,b,c);return;}if(M===e){const q=m(a,b);go(a,q,c,k+1);go(q,b,c,k+1);}else if(M===f){const q=m(b,c);go(a,b,q,k+1);go(a,q,c,k+1);}else{const q=m(c,a);go(a,b,q,k+1);go(q,b,c,k+1);}};
+  if(A[0][0]!=='position')throw Error('position first');for(let i=0;i<n;i+=3)ix?go(ix[i],ix[i+1],ix[i+2],0):go(i,i+1,i+2,0);
+  const at={};A.forEach(([k,a],t)=>{const r=new Float32Array(cnt*a.itemSize);for(let i=0;i<a.array.length;i++)r[i]=a.normalized?a.array[i]/65535:a.array[i];r.set(extra[t],a.array.length);at[k]=[r,a.itemSize];});return{at,ti,cnt};}
+
+// cut a mesh. pieceOf(x,y,z,tri) names the piece a triangle belongs to (any key, or null to drop it)
+export function shatterGeo(g,max,pieceOf){const{at,ti}=tess(g,max),p=at.position[0],ids=new Map(),piv=[],keys=[],tp=[],keep=[];
+  for(let i=0;i<ti.length;i+=3){const a=ti[i]*3,b=ti[i+1]*3,c=ti[i+2]*3,x=(p[a]+p[b]+p[c])/3,y=(p[a+1]+p[b+1]+p[c+1])/3,z=(p[a+2]+p[b+2]+p[c+2])/3,k=pieceOf(x,y,z,i/3);if(k===null)continue;let d=ids.get(k);if(d===undefined){ids.set(k,d=piv.length);piv.push([0,0,0,0]);keys.push(k);}const q=piv[d];q[0]+=x;q[1]+=y;q[2]+=z;q[3]++;tp.push(d);keep.push(ti[i],ti[i+1],ti[i+2]);}
+  for(const q of piv){const n=q.pop();q[0]/=n;q[1]/=n;q[2]/=n;}
+  // one copy of a vertex for each piece that uses it; vertices shared between pieces are the torn edges
+  const vm=new Map(),src=[],vp=[],ix=[],first=new Map(),edge=new Set(),pk=i=>Math.round(p[i*3]*50)+','+Math.round(p[i*3+1]*50)+','+Math.round(p[i*3+2]*50);
+  for(let i=0;i<keep.length;i++){const s=keep[i],d=tp[i/3|0],k=s*4096+d;let n=vm.get(k);if(n===undefined){vm.set(k,n=src.length);src.push(s);vp.push(d);const e=pk(s),f=first.get(e);if(f===undefined)first.set(e,d);else if(f!==d)edge.add(e);}ix.push(n);}
+  const o=new THREE.BufferGeometry();for(const k in at){const[a,s]=at[k],r=new Float32Array(src.length*s);for(let i=0;i<src.length;i++)for(let c=0;c<s;c++)r[i*s+c]=a[src[i]*s+c];o.setAttribute(k,new THREE.BufferAttribute(r,s));}
+  o.setAttribute('aPc',new THREE.BufferAttribute(Float32Array.from(vp),1));o.setAttribute('aEdge',new THREE.BufferAttribute(Float32Array.from(src,s=>edge.has(pk(s))?1:0),1));
+  o.setIndex(new THREE.BufferAttribute(src.length>65535?Uint32Array.from(ix):Uint16Array.from(ix),1));return{g:o,piv,keys,tp,ix};}
+
+// turn a finished room into pieces. Returns its Shards; the room looks the same until something is freed
+export function shatterRoom(w,r,body,size=5){const j=(a,b)=>a+1.1*Math.sin(b*1.9)+.5*Math.sin(b*4.7),{g,piv}=shatterGeo(r.mesh.geometry,3.2,(x,y,z)=>Math.floor(j(x,z+y)/size)+','+Math.floor(j(y,x+z)/size)+','+Math.floor(j(z,x-y)/size));
+  const S=new Shards(piv,body);r.mesh.geometry.dispose();r.mesh.geometry=g;r.mesh.material=shardMat(uber(w.gfx.hull,{detail:w.gfx.q.detail}),S,1);r.mesh.frustumCulled=false;r.sh=S;return S;}
+
+// ---------- hull models ----------
+export const HULL={};
+const raw=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer;};
+export async function loadHull(k){if(HULL[k])return HULL[k];const base=new URL('../ships/',import.meta.url).href;
+  const[d,...M]=await Promise.all([import('../ships/'+k+'.js').then(x=>x.default),...['c','m','n'].map(s=>img(base+k+'_'+s+'.jpg',1024))]);
+  const f=(s,Y,g)=>{const a=new Y(raw(s)),o=new Float32Array(a.length);for(let i=0;i<a.length;i++)o[i]=g(a[i]);return o;},[lo,hi]=d.uv,uv=f(d.u,Uint16Array,x=>lo+x/65535*(hi-lo));
+  for(let i=0;i<uv.length;i+=2){uv[i]=d.off[0]+uv[i]*d.rep[0];uv[i+1]=d.off[1]+uv[i+1]*d.rep[1];}
+  const tx=(i,s)=>{const t=new THREE.Texture(i);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(s)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t;};
+  return HULL[k]={p:f(d.p,Int16Array,x=>x/40000),n:f(d.q,Int8Array,x=>x/127),uv,ix:new(d.big?Uint32Array:Uint16Array)(raw(d.i)),map:tx(M[0],1),m:tx(M[1]),nm:tx(M[2])};}
+
+// the hull up close: the ship's own paint, with scanned metal layered on so it holds up when you are flying past it
+function hullMat(H,gfx){const m=new THREE.MeshStandardMaterial({map:H.map,normalMap:H.nm,roughnessMap:H.m,metalnessMap:H.m,roughness:1,metalness:1,envMapIntensity:.16});
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uDt:{value:gfx.hull.map},uDn:{value:gfx.hull.normal}});
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+      uniform sampler2D uDt,uDn;uniform vec3 uSunD,uSunC;`)
+      .replace('#include <color_fragment>',`#include <color_fragment>
+      vec3 dw=abs(normalize(cross(dFdx(vOP),dFdy(vOP))));dw=step(dw.yzx,dw)*step(dw.zxy,dw);vec2 duv=dw.x>.5?vOP.zy:dw.y>.5?vOP.xz:vOP.xy;float dd=1.-smoothstep(60.,260.,length(vViewPosition));
+      vec3 dt=texture2D(uDt,duv*.11).rgb*texture2D(uDt,duv*.023).rgb;diffuseColor.rgb*=mix(vec3(1.),dt*3.2,.75*dd+.15);
+      // lit portholes in rows along the decks
+      vec2 wc=vec2(dw.x>.5?vOP.z:vOP.x,vOP.y)*vec2(.42,.3),wi=floor(wc),wf=fract(wc);float wr=fract(sin(dot(wi,vec2(12.99,78.23)))*43758.5),wg=fract(sin(dot(floor(wi/vec2(9.,1.)),vec2(39.3,11.1)))*24634.6);
+      float win=dw.y<.5&&wg>.72&&wr>.35?smoothstep(.2,.28,wf.x)*smoothstep(.8,.72,wf.x)*smoothstep(.34,.4,wf.y)*smoothstep(.66,.6,wf.y):0.;`)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      {vec3 dn=texture2D(uDn,duv*.11).xyz*2.-1.;normal=normalize(normal+(dw.x>.5?vec3(0.,dn.y,dn.x):dn)*.5*dd);}`)
+      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vec3(1.5,1.,.55)*win*(.5+wr);')
+      .replace('#include <lights_fragment_maps>',`{vec3 wN=inverseTransformDirection(normal,viewMatrix),wV=inverseTransformDirection(geometryViewDir,viewMatrix);float nl=max(dot(wN,uSunD),0.);
+        reflectedLight.indirectDiffuse+=diffuseColor.rgb*(uSunC*nl+vec3(.05,.055,.07)+vec3(.2,.1,.05)*max(dot(wN,vec3(.9,-.05,.42)),0.))*(1.-metalnessFactor*.55);
+        float al=max(material.roughness*material.roughness,.06);reflectedLight.indirectSpecular+=uSunC*material.specularColor*min(D_GGX(al,max(dot(wN,normalize(uSunD+wV)),0.)),6.)*nl*.3;}
+        #include <lights_fragment_maps>`);};
+  m.customProgramCacheKey=()=>'hull';return m;}
+
+// ---------- ships ----------
+// Break points agreed with the campaign map, for a ship one unit long with its bow at +0.5.
+export const CUTS={guns:.2,reactor:-.04,engine:-.29};
+// side parts that can come off on their own: [name, x from, x to, side, how far out]
+const SIDE={raider:[['wingL',-.22,.01,-1,.15],['wingR',-.22,.01,1,.15]],escort:[['podL',-.4,.2,-1,.14],['podR',-.4,.2,1,.14]],machine:[['armL',-.2,.1,-1,.14],['armR',-.2,.1,1,.14]],alien:[['finL',-.4,.1,-1,.15],['finR',-.4,.1,1,.15]]};
+const CELL=10;
+export class Ship{
+  // o: {len, at:[x,y,z], carve:[[x0,y0,z0,x1,y1,z1]] space to leave empty, keep: section that stays still, dense: cuts whose insides get full detail}
+  constructor(w,kind,o){const H=HULL[kind],L=this.len=o.len;this.w=w;this.kind=kind;this.o=o;this.at=new THREE.Vector3(...(o.at||[0,0,0]));this.cb=[];this.fires=[];this.R=seeded(77);this.q=[];this.parts={};
+    const names=['bow','fore','aft','tail'],cx=Object.values(CUTS).map(c=>c*L);this.cx=cx;const side=SIDE[kind]||[],R=this.R;
+    this.secOf=(x,y,z)=>{for(const[n,a,b,s,d]of side)if(x>a*L&&x<b*L&&z*s>d*L+2.5*Math.sin(x*.23)+2*Math.sin(y*.31))return n;const j=x+3.5*Math.sin(y*.17+z*.09)+3*Math.sin(z*.23+1)+1.6*Math.sin(y*.61+z*.47);return names[cx.findIndex(c=>j>c)>=0?cx.findIndex(c=>j>c):3];};
+    const g=new THREE.BufferGeometry(),p=H.p.map((a,i)=>a*L);g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(H.n,3));g.setAttribute('uv',new THREE.BufferAttribute(H.uv,2));g.setIndex(new THREE.BufferAttribute(H.ix,1));
+    // choose piece centres on the surface, spread over each section
+    const T=H.ix.length/3,cen=i=>{const a=H.ix[i*3]*3,b=H.ix[i*3+1]*3,c=H.ix[i*3+2]*3;return[(p[a]+p[b]+p[c])/3,(p[a+1]+p[b+1]+p[c+1])/3,(p[a+2]+p[b+2]+p[c+2])/3];},sites={};
+    for(let i=0;i<(o.pieces||620);i++){const c=cen(R()*T|0),s=this.secOf(...c);(sites[s]||=[]).push(c);}
+    const carve=o.carve||[],cut=(x,y,z)=>carve.some(c=>x>c[0]&&x<c[3]&&y>c[1]&&y<c[4]&&z>c[2]&&z<c[5]),at=this.at;
+    this.siteOf=(x,y,z)=>{const s=this.secOf(x,y,z),S=sites[s]||[];let b=0,bd=1e9;for(let i=0;i<S.length;i++){const q=S[i],d=(q[0]-x)**2+(q[1]-y)**2*1.3+(q[2]-z)**2;if(d<bd){bd=d;b=i;}}return s+'#'+b;};
+    const sh=shatterGeo(g,24,(x,y,z)=>cut(x+at.x,y+at.y,z+at.z)?null:this.siteOf(x,y,z));this.cut=cut;
+    for(const a of[sh.g.attributes.position.array]){for(let i=0;i<a.length;i+=3){a[i]+=at.x;a[i+1]+=at.y;a[i+2]+=at.z;}}for(const q of sh.piv){q[0]+=at.x;q[1]+=at.y;q[2]+=at.z;}
+    this.secs=[...new Set(sh.keys.map(k=>k.split('#')[0]))];this.root=new Body([at.x,at.y,at.z]);this.body={};for(const s of this.secs)this.body[s]=this.root;this.bodies=[this.root];
+    this.sec=sh.keys.map(k=>k.split('#')[0]);this.S=new Shards(sh.piv,i=>this.root);this.mesh=new THREE.Mesh(sh.g,shardMat(hullMat(H,w.gfx),this.S));this.mesh.frustumCulled=false;w.scene.add(this.mesh);this.sets=[{S:this.S,sec:this.sec}];
+    this.rooms=[];this.grid(sh);this.guts(o.dense||['guns','reactor']);}
+  on(f){this.cb.push(f);return this;}emit(k,d){for(const f of this.cb)f(k,d);}
+  // rooms travel with the section they are in
+  addRoom(r,S,sec){this.rooms.push({r,S,sec});this.sets.push({S,sec:null,all:sec});}
+
+  // ---- collision against the real triangles, through a coarse grid ----
+  grid(sh){const p=sh.g.attributes.position.array,ix=sh.ix,n=ix.length/3,lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=0;i<p.length;i++){const k=i%3;lo[k]=Math.min(lo[k],p[i]);hi[k]=Math.max(hi[k],p[i]);}this.lo=lo;this.hi=hi;const N=this.N=lo.map((a,k)=>Math.floor((hi[k]-a)/CELL)+1),cnt=new Uint32Array(N[0]*N[1]*N[2]+1);
+    const each=(f)=>{for(let t=0;t<n;t++){const a=ix[t*3]*3,b=ix[t*3+1]*3,c=ix[t*3+2]*3,r=[];for(let k=0;k<3;k++){r.push(Math.floor((Math.min(p[a+k],p[b+k],p[c+k])-lo[k])/CELL),Math.floor((Math.max(p[a+k],p[b+k],p[c+k])-lo[k])/CELL));}for(let z=r[4];z<=r[5];z++)for(let y=r[2];y<=r[3];y++)for(let x=r[0];x<=r[1];x++)f((z*N[1]+y)*N[0]+x,t);}};
+    each(c=>cnt[c+1]++);for(let i=1;i<cnt.length;i++)cnt[i]+=cnt[i-1];const li=new Uint32Array(cnt.at(-1)),w=cnt.slice();each((c,t)=>{li[w[c]++]=t;});Object.assign(this,{cs:cnt,cl:li,tp:sh.tp,tv:p,ti:ix,mark:new Uint32Array(n),mk:0});}
+  solidTri(t,B){const b=this.S.b[this.tp[t]];return!b.free&&b.body===B;}
+  // shortest hit along a ray, written into H the way World.ray does
+  ray(x,y,z,dx,dy,dz,H){for(const B of this.bodies){v.set(x,y,z);u.set(dx,dy,dz);if(B.moving){B.in(v);u.applyQuaternion(B.qi);}this.ray1(v.x,v.y,v.z,u.x,u.y,u.z,H,B);}}
+  ray1(x,y,z,dx,dy,dz,H,B){const{lo,hi,N,cs,cl,tv,ti}=this,o=[x,y,z],d=[dx,dy,dz];let t0=0,t1=H.t;for(let k=0;k<3;k++){if(Math.abs(d[k])<1e-7){if(o[k]<lo[k]||o[k]>hi[k])return;continue;}let a=(lo[k]-o[k])/d[k],b=(hi[k]-o[k])/d[k];if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);}if(t0>t1)return;
+    const c=[],st=[],tn=[],td=[];for(let k=0;k<3;k++){c[k]=clamp(Math.floor((o[k]+d[k]*t0-lo[k])/CELL),0,N[k]-1);st[k]=d[k]>0?1:-1;td[k]=Math.abs(CELL/(d[k]||1e-9));tn[k]=(lo[k]+(c[k]+(d[k]>0?1:0))*CELL-o[k])/(d[k]||1e-9);}const mk=++this.mk;
+    for(let n=0;n<220;n++){const ci=(c[2]*N[1]+c[1])*N[0]+c[0];for(let i=cs[ci];i<cs[ci+1];i++){const t=cl[i];if(this.mark[t]===mk)continue;this.mark[t]=mk;const A=ti[t*3]*3,Q=ti[t*3+1]*3,C=ti[t*3+2]*3,ax=tv[A],ay=tv[A+1],az=tv[A+2],e1x=tv[Q]-ax,e1y=tv[Q+1]-ay,e1z=tv[Q+2]-az,e2x=tv[C]-ax,e2y=tv[C+1]-ay,e2z=tv[C+2]-az;
+        const px=dy*e2z-dz*e2y,py=dz*e2x-dx*e2z,pz=dx*e2y-dy*e2x,det=e1x*px+e1y*py+e1z*pz;if(Math.abs(det)<1e-9)continue;const iv=1/det,sx=x-ax,sy=y-ay,sz=z-az,a=(sx*px+sy*py+sz*pz)*iv;if(a<0||a>1)continue;const qx=sy*e1z-sz*e1y,qy=sz*e1x-sx*e1z,qz=sx*e1y-sy*e1x,b=(dx*qx+dy*qy+dz*qz)*iv;if(b<0||a+b>1)continue;const T=(e2x*qx+e2y*qy+e2z*qz)*iv;if(T<1e-3||T>=H.t||!this.solidTri(t,B))continue;
+        let nx=e1y*e2z-e1z*e2y,ny=e1z*e2x-e1x*e2z,nz=e1x*e2y-e1y*e2x;const l=Math.hypot(nx,ny,nz)||1,s=nx*dx+ny*dy+nz*dz>0?-1:1;q0.copy(B.q);H.t=T;H.c=this.hit||(this.hit={door:{},hull:this});H.tri=t;v.set(nx*s/l,ny*s/l,nz*s/l);if(B.moving)v.applyQuaternion(B.q);H.nx=v.x;H.ny=v.y;H.nz=v.z;}
+      const k=tn[0]<tn[1]?(tn[0]<tn[2]?0:2):(tn[1]<tn[2]?1:2);if(tn[k]>H.t||tn[k]>t1+CELL)return;c[k]+=st[k];if(c[k]<0||c[k]>=N[k])return;tn[k]+=td[k];}}
+  // push a ball out of the hull; returns the last contact normal, or null
+  push(o,r){let hit=null;for(const B of this.bodies){const p=this.pv||(this.pv=new THREE.Vector3());p.set(o.x,o.y,o.z);if(B.moving)B.in(p);const{lo,N,cs,cl,tv,ti}=this,a=[p.x,p.y,p.z],c0=[],c1=[];let out=false;for(let k=0;k<3;k++){c0[k]=Math.max(0,Math.floor((a[k]-r-lo[k])/CELL));c1[k]=Math.min(N[k]-1,Math.floor((a[k]+r-lo[k])/CELL));if(c0[k]>c1[k])out=true;}if(out)continue;const mk=++this.mk;let mv=false;
+      for(let z=c0[2];z<=c1[2];z++)for(let y=c0[1];y<=c1[1];y++)for(let x=c0[0];x<=c1[0];x++){const ci=(z*N[1]+y)*N[0]+x;for(let i=cs[ci];i<cs[ci+1];i++){const t=cl[i];if(this.mark[t]===mk)continue;this.mark[t]=mk;if(!this.solidTri(t,B))continue;TRI.a.fromArray(tv,ti[t*3]*3);TRI.b.fromArray(tv,ti[t*3+1]*3);TRI.c.fromArray(tv,ti[t*3+2]*3);TRI.closestPointToPoint(p,CP);const d=CP.distanceTo(p);if(d<r&&d>1e-4){NV.copy(p).sub(CP).multiplyScalar(1/d);p.addScaledVector(NV,r-d);mv=true;}}}
+      if(mv){if(B.moving)B.out(p);hit=hit||new THREE.Vector3();hit.set(p.x-o.x,p.y-o.y,p.z-o.z);o.x=p.x;o.y=p.y;o.z=p.z;}}
+    return hit&&hit.lengthSq()>1e-9?hit.normalize():null;}
+
+  // ---- insides: decks, bulkheads, pipes and lit cabins behind the skin, seen only where the ship has opened ----
+  guts(dense){const p=this.mesh.geometry.attributes.position.array,at=this.at,L=this.len,X=12,Y=8,Z=12,R=this.R,ext=new Map(),K=(i,j)=>i*1000+j,low=this.w.gfx.qn==='low';
+    for(let i=0;i<p.length;i+=3){const a=Math.round((p[i]-at.x)/X),b=Math.round((p[i+1]-at.y)/Y);for(let da=-1;da<=1;da++)for(let db=-1;db<=1;db++){const k=K(a+da,b+db+500);let e=ext.get(k);if(!e)ext.set(k,e=[1e9,-1e9,1e9,-1e9]);const z=p[i+2]-at.z;if(!da&&!db){e[0]=Math.min(e[0],z);e[1]=Math.max(e[1],z);}e[2]=Math.min(e[2],z);e[3]=Math.max(e[3],z);}}
+    const yr=new Map();for(let i=0;i<p.length;i+=3){const a=Math.round((p[i]-at.x)/X),y=p[i+1]-at.y,z=Math.round((p[i+2]-at.z)/24),k=a*100+z;let e=yr.get(k);if(!e)yr.set(k,e=[1e9,-1e9]);e[0]=Math.min(e[0],y);e[1]=Math.max(e[1],y);}
+    const MT=[.5,.55,0],DK=[.7,.5,0],GL=g=>[0,.5,g],lod=Geo.lod,cols=[0x565b5e,0x4a4540,0x3c4144,0x5c5348],glow=[0xffc890,0xbfdcf0,0xff8a50];Geo.lod=1;
+    const fill=(x0,x1,step,cutX)=>{const G=new Geo(.5),eg=[];for(let x=x0;x<=x1;x+=step)for(let j=-14;j<=14;j++){const y=j*Y,e=ext.get(K(Math.round(x/X),j+500));if(!e||e[2]>e[3])continue;const a=Math.max(e[2],-L*.34),b=Math.min(e[3],L*.34);if(b-a<14)continue;
+          for(let z=Math.ceil((a+4)/Z)*Z;z<b-4;z+=Z){const r=yr.get(Math.round(x/X)*100+Math.round(z/24));if(!r||y<r[0]+5||y>r[1]-7)continue;const wx=x+at.x,wy=y+at.y,wz=z+at.z,bad=(dx,dy,dz,w,h,d)=>{for(const c of this.o.carve||[])if(wx+dx+w/2>c[0]&&wx+dx-w/2<c[3]&&wy+dy+h/2>c[1]&&wy+dy-h/2<c[4]&&wz+dz+d/2>c[2]&&wz+dz-d/2<c[5])return true;return false;};
+            const B=(dx,dy,dz,w,h,d,c,m,o)=>{if(!bad(dx,dy,dz,w,h,d)){const n0=G.p.length/3;G.box(wx+dx,wy+dy,wz+dz,w,h,d,c,m,o);for(let i=n0;i<G.p.length/3;i++)eg.push(cutX===undefined?.35:clamp(1.15-Math.abs(G.p[i*3]-cutX-at.x)/9,0,1));}};
+            const t=R(),S=step;B((R()-.5)*3,0,0,S*(.75+R()*.4),.5,Z*.98,cols[0],MT);if(t<.6)B(0,Y/2,-Z/2+.2,S*(.6+R()*.5),Y*.94,.3,cols[R()*4|0],MT);
+            if(R()<.55)B((R()-.5)*S*.5,Y/2,(R()-.5)*3,.3,Y*.9,Z*(.4+R()*.5),cols[R()*4|0],MT);B((R()-.5)*S*.4,Y/2,Z*.48,.7,Y,.7,cols[2],DK);
+            if(R()<.5)B(0,Y-.9,(R()-.5)*8,S*1.1,.5,.5,0x7a5a30,MT);if(R()<.35)B((R()-.5)*3,1.5,(R()-.5)*6,2.5+R()*3,2.4,2+R()*2.5,cols[3],DK);
+            const c=glow[R()*3|0];if(R()<.4)B((R()-.5)*4,Y-.35,(R()-.5)*6,2.6,.12,.3,c,GL(5));if(R()<.25)B((R()-.5)*S*.3,Y*.5,-Z/2+.42,3,1.4,.06,c,GL(1.6));}}
+      if(!G.p.length)return;const gg=G.build();gg.setAttribute('aEdge',new THREE.BufferAttribute(Float32Array.from(eg),1));
+      // pieces: whole boxes stay whole, so assign by the first vertex of each box
+      const ids=new Map(),piv=[],sec=[],pc=new Float32Array(G.p.length/3);for(let i=0;i<pc.length;i+=24){let x=0,y=0,z=0;for(let k=0;k<24;k++){x+=G.p[(i+k)*3];y+=G.p[(i+k)*3+1];z+=G.p[(i+k)*3+2];}x=x/24-at.x;y=y/24-at.y;z=z/24-at.z;const s=this.secOf(x,y,z),k=s+(Math.round(x/17)*1e4+Math.round(y/15)*100+Math.round(z/17));let d=ids.get(k);if(d===undefined){ids.set(k,d=piv.length);piv.push([x+at.x,y+at.y,z+at.z]);sec.push(s);}pc.fill(d,i,i+24);}
+      gg.setAttribute('aPc',new THREE.BufferAttribute(pc,1));const S=new Shards(piv,i=>this.root),m=new THREE.Mesh(gg,shardMat(uber(this.w.gfx.hull,{detail:false}),S,1));m.frustumCulled=false;m.visible=false;this.w.scene.add(m);const s={S,sec,mesh:m,cutX};this.sets.push(s);return s;};
+    this.gut={};for(const k in CUTS){const c=CUTS[k]*L,f=dense.includes(k)&&!low;this.gut[k]=fill(c-(f?30:18),c+(f?30:18),12,c);}
+    this.gut.rest=fill(-L*.42,L*.42,low?36:24);Geo.lod=lod;}
+
+  // ---- breaking ----
+  get joined(){return new Set(Object.values(this.body)).size===1;}
+  // split the ship at a named point ('guns', 'reactor', 'engine'). The side holding o.keep stays where it is
+  snap(name,o={}){const i=Object.keys(CUTS).indexOf(name),S=['bow','fore','aft','tail'],front=S.slice(0,i+1),back=S.slice(i+1),sides=this.secs.filter(s=>!S.includes(s)),host=s=>{const d=(SIDE[this.kind]||[]).find(q=>q[0]===s);return(d[1]+d[2])/2>CUTS[name]?'f':'b';};
+    if(this.body[front.at(-1)]!==this.body[back[0]])return null;const B=this.body[back[0]],F=[...front,...sides.filter(s=>host(s)==='f')].filter(s=>this.body[s]===B),K=[...back,...sides.filter(s=>host(s)==='b')].filter(s=>this.body[s]===B),keep=o.keep||'aft',go=F.includes(keep)?K:F;
+    if(this.gut[name])this.gut[name].mesh.visible=true;this.opened=true;return this.part(go,{dir:go===F?1:-1,at:CUTS[name]*this.len+this.at.x,name,...o});}
+  // break named sections or side parts ('wingL', 'podR', 'bow') away from whatever they are joined to
+  breakOff(name,o={}){const d=(SIDE[this.kind]||[]).find(q=>q[0]===name),old=this.body[name];if(!old||this.secs.every(s=>s===name||this.body[s]!==old))return null;if(this.gut.rest)this.gut.rest.mesh.visible=true;return this.part([name],{side:d?d[3]:0,name,...o});}
+  part(list,o){const old=this.body[list[0]],c=new THREE.Vector3();let n=0;this.S.b.forEach((b,i)=>{if(list.includes(this.sec[i])){c.add(b.c);n++;}});c.multiplyScalar(1/Math.max(1,n));
+    const B=new Body([c.x,c.y,c.z]);old.out(B.p);B.q.copy(old.q);B.qi.copy(old.qi);B.v.copy(old.v);B.w.copy(old.w);const k=o.speed??6;if(o.side){B.v.add(new THREE.Vector3(rnd(-.15,.15)*k,rnd(.05,.3)*k,o.side*k));B.w.set(o.side*.05,rnd(-.03,.03),rnd(-.04,.04));}else if(o.dir){B.v.add(new THREE.Vector3(o.dir*k,(o.lift??-.12)*k,(o.slide??.1)*k));B.w.set(rnd(.012,.03)*pick([-1,1]),.014*o.dir,o.dir*-.022);}
+    B.moving=true;this.bodies.push(B);for(const s of list)this.body[s]=B;
+    for(const q of this.sets)q.S.b.forEach((b,i)=>{if(list.includes(q.all||q.sec[i])&&b.body===old)b.body=B;});
+    // torn edges glow on both sides, and some plates never stay with either half
+    this.S.b.forEach((b,i)=>{const d=o.at!==undefined?Math.abs(b.c.x-o.at):Math.abs(Math.abs(b.c.z-this.at.z)-this.len*.15);if(d<(o.at!==undefined?26:16)){b.heat=1.15;this.S.write(b);if(!b.free&&!o.quiet&&this.R()<.3)this.fling(b,o.at!==undefined?[o.at,this.at.y-20,this.at.z]:[c.x,c.y,c.z*.5],rnd(6,26));}});
+    for(const q of this.sets)if(q.mesh?.visible)for(const b of q.S.b)if(o.at===undefined||Math.abs(b.c.x-o.at)<24){b.heat=1.1;q.S.write(b);if(!o.quiet&&this.R()<.12)q.S.free(b,rnd(-9,9)+(o.dir||0)*6,rnd(-9,9),rnd(-9,9),.8);}
+    if(!o.quiet)this.burnFace(o,c);this.emit('separate',{sections:list,body:B,name:o.name});return B;}
+  fling(b,from,sp){u.copy(this.S.at(b));const dx=u.x-from[0],dy=u.y-from[1],dz=u.z-from[2],l=Math.hypot(dx,dy,dz)||1;this.S.free(b,dx/l*sp+rnd(-3,3),dy/l*sp+rnd(-3,3),dz/l*sp+rnd(-3,3),.5);}
+  // tear a hole: every plate within r of a point leaves
+  punch(x,y,z,r,sp=16,o){let n=0;const c=new THREE.Vector3();for(const b of this.S.b)if(!b.free&&this.S.at(b,c).distanceTo(v.set(x,y,z))<r){this.fling(b,[x-(o?.dir?.[0]||0)*r,y-(o?.dir?.[1]||0)*r,z-(o?.dir?.[2]||0)*r],rnd(.5,1.3)*sp);n++;}
+    if(n&&this.gut.rest){this.gut.rest.mesh.visible=true;for(const b of this.gut.rest.S.b)if(!b.free&&this.gut.rest.S.at(b,c).distanceTo(v.set(x,y,z))<r*.7)this.gut.rest.S.free(b,rnd(-1,1)*sp*.6,rnd(-1,1)*sp*.6,rnd(-1,1)*sp*.6,1);}
+    if(n)this.fire(x,y,z,r*.25);return n;}
+  // long-lived fires that stay with the section they were lit on
+  fire(x,y,z,s,life=60){let b=null,bd=1e9;const p=new THREE.Vector3(x,y,z);this.S.b.forEach((q,i)=>{const d=this.S.at(q,u).distanceToSquared(p);if(!q.free&&d<bd){bd=d;b=q;}});const B=b?.body||this.root;if(B.moving)B.in(p);this.fires.push({p,B,s,l:life,n:0});if(this.fires.length>26)this.fires.shift();}
+  burnFace(o,c){const s=this.gut[o.name]||this.gut.rest;if(!s)return;const L=s.S.b.filter(b=>!b.free&&(o.at===undefined?b.c.distanceTo(c)<70:Math.abs(b.c.x-o.at)<14));for(let i=0;i<9&&L.length;i++){const b=L.splice(Math.random()*L.length|0,1)[0];this.fires.push({p:b.c.clone(),B:b.body,s:rnd(3,7),l:rnd(40,90),n:0});}}
+  // the end: a chain of explosions, then everything lets go
+  blow(x,y,z){this.end={t:0,n:0,x,y,z};}
+  update(dt,fx,G){for(const B of this.bodies)B.step(dt);for(const q of this.sets)if(q.mesh?.visible!==false)q.S.update(dt);
+    for(const{r,sec}of this.rooms){const B=this.body[sec];if(B.moving){r.fm.visible=false;r.gone=true;}}
+    const cam=G.cam.position;for(let i=this.fires.length-1;i>=0;i--){const f=this.fires[i];f.l-=dt;if(f.l<=0){this.fires.splice(i,1);continue;}u.copy(f.p);if(f.B.moving)f.B.out(u);const d=u.distanceTo(cam);f.n+=dt*(d>220?2.5:6)*Math.min(1,f.l*.1);while(f.n>1){f.n--;const s=f.s;fx.add(P.FIRE,u.x+rnd(-s,s)*.5,u.y+rnd(-s,s)*.4,u.z+rnd(-s,s)*.5,rnd(-1,1)*s*.5,rnd(-1,1)*s*.5,rnd(-1,1)*s*.5,rnd(.7,1.3),s*.5,s*1.1,2.6,2.6,2.6,1,0,.6);if(Math.random()<.3)fx.add(P.SMOKE,u.x,u.y,u.z,rnd(-2,2),rnd(-2,2),rnd(-2,2),rnd(2,4),s*.6,s*2,.06,.055,.05,.5);if(Math.random()<.25)for(let k=0;k<3;k++)fx.add(P.SPARK,u.x,u.y,u.z,rnd(-14,14),rnd(-14,14),rnd(-14,14),rnd(.6,1.6),.07,.02,12,7,2.5,1,0,0);}}
+    const e=this.end;if(e&&!e.done){e.t+=dt;e.n-=dt;if(e.t<4.4){if(e.n<0){e.n=Math.max(.07,.42-e.t*.08);const L=this.S.b.filter(b=>!b.free);if(L.length){const b=pick(L);this.S.at(b,u);const X=u.x,Y=u.y,Z=u.z;G.space.blast(X,Y,Z,rnd(14,34));this.punch(X,Y,Z,rnd(16,30),rnd(16,34));}}}
+      else{e.done=true;this.emit('blown');for(const q of this.sets){if(q.mesh)q.mesh.visible=true;if(q.all){continue;}for(const b of q.S.b){if(b.free){b.free.v.multiplyScalar(1.5);continue;}q.S.at(b,u);const dx=u.x-e.x,dy=u.y-e.y,dz=u.z-e.z,l=Math.hypot(dx,dy,dz)||1,s=rnd(.5,1.25)*(26+2600/(l+40));q.S.free(b,dx/l*s+rnd(-5,5),dy/l*s+rnd(-5,5),dz/l*s+rnd(-5,5),1.1,{heat:1.6});}}for(const{r}of this.rooms)r.mesh.visible=r.fm.visible=false,r.gone=true;this.fires.length=0;}}}
+  dispose(){for(const q of this.sets){q.S.dispose();}}
+}
+const TRI=new THREE.Triangle(),CP=new THREE.Vector3(),NV=new THREE.Vector3();
