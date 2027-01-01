@@ -4,7 +4,9 @@ import * as THREE from '../vendor/three.module.min.js';
 import {uber} from './gfx.js';
 export const SKIN={};
 const b64=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer;};
-const img=(src,max)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{if(i.width<=max)return ok(i);const c=document.createElement('canvas');c.width=c.height=max;c.getContext('2d').drawImage(i,0,0,max,max);ok(c);};i.onerror=no;i.src=src;});
+// fetched as a blob so the picture counts as the page's own, even inside a sandboxed frame
+const img=async(src,max)=>{const q=await fetch(src);if(!q.ok)throw new Error(src+' '+q.status);const url=URL.createObjectURL(await q.blob()),i=new Image();i.src=url;await i.decode();
+  const c=document.createElement('canvas');c.width=c.height=Math.min(i.width,max);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(url);return c;};
 async function load(n,max,glow){
   const base=new URL('../models/',import.meta.url).href;
   const[g,c,m,nr]=await Promise.all([import('../models/'+n+'.js'),img(base+n+'_c.webp',max),img(base+n+'_m.webp',1024),img(base+n+'_n.webp',max)]);
