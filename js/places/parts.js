@@ -5,6 +5,7 @@ import {Geo} from '../geo.js';
 import {DEF} from '../kit.js';
 import {World} from '../world.js';
 import {uber} from '../gfx.js';
+import {img} from '../skins.js';
 import {seeded} from '../util.js';
 const HP=Math.PI/2,W=0xffffff,BK=0x24272a,GR=0x6a7074;
 const MT=[.4,.5,0],DK=[.7,.5,0],CH=[.95,.25,0],PL=[.05,.55,0],RB=[.05,.85,0],WET=[.1,.05,0],GL=g=>[0,.5,g];
@@ -143,23 +144,32 @@ class Lean extends Geo{box(x,y,z,w,h,d,c,m,o={}){if(!o.t&&(o.b!==undefined?o.b:M
 World.G??={};
 for(const k in BUILD)Object.defineProperty(World.G,k,{configurable:true,enumerable:true,get(){const g=new Lean(['rock','boulder'].includes(k)?.34:['icerock','spire','icicle'].includes(k)?.5:k==='sand'?1.4:.9);BUILD[k](g);const v=g.build();Object.defineProperty(World.G,k,{value:v,writable:true,enumerable:true,configurable:true});return v;}});
 
-// ---------- surfaces made here: sand, snow, rock and ice ----------
+// ---------- surfaces: scanned sand, snow, rock and ice (tex/, sources in the README), and a woven sand made here for cloth ----------
+export const coming=[];const scans={},flat=(r,g,b)=>{const c=document.createElement('canvas');c.width=c.height=4;const x=c.getContext('2d');x.fillStyle=`rgb(${r},${g},${b})`;x.fillRect(0,0,4,4);return c;};
+// gives plain textures at once and swaps the pictures in when they arrive
+export function scan(k,small){if(scans[k])return scans[k];const t=(n,f,srgb)=>{const q=new THREE.Texture(f);q.wrapS=q.wrapT=THREE.RepeatWrapping;q.anisotropy=8;if(srgb)q.colorSpace=THREE.SRGBColorSpace;q.needsUpdate=true;
+    coming.push(img(new URL(`../../tex/${k}_${n}.webp`,import.meta.url).href,small?512:1024).then(i=>{q.dispose();q.image=i;q.needsUpdate=true;}).catch(e=>console.warn('No scan for',k,n)));return q;};
+  return scans[k]={map:t('c',flat(170,170,170),true),rough:t('m',flat(0,210,0)),normal:t('n',flat(128,128,255))};}
 const SZ=512,cache={};
 export function surface(k){if(cache[k])return cache[k];const R=seeded(k.length*77+k.charCodeAt(0)),L=[];
   const noise=(f)=>{const n=new Float32Array(f*f);for(let i=0;i<n.length;i++)n[i]=R();return(u,v)=>{let x=u*f,y=v*f,i=Math.floor(x),j=Math.floor(y);x-=i;y-=j;x=x*x*(3-2*x);y=y*y*(3-2*y);const a=((i%f)+f)%f,b=((j%f)+f)%f,c=(a+1)%f,d=(b+1)%f;return(n[b*f+a]*(1-x)+n[b*f+c]*x)*(1-y)+(n[d*f+a]*(1-x)+n[d*f+c]*x)*y;};};
   const O=[4,8,16,32,64,128,256].map(noise),fb=(u,v,a,b)=>{let s=0,w=.5,t=0;for(let i=a;i<b;i++){s+=O[i](u,v)*w;t+=w;w*=.55;}return s/t;};
   const H=new Float32Array(SZ*SZ),C=new Float32Array(SZ*SZ),Q=new Float32Array(SZ*SZ);
   for(let y=0;y<SZ;y++)for(let x=0;x<SZ;x++){const u=x/SZ,v=y/SZ,i=y*SZ+x,a=fb(u,v,0,5),f=fb(u,v,3,7),g=O[6](u,v);let h,c,q;
-    if(k==='sand'){const w=Math.sin((v*26+(a-.5)*5+u*3.0000)*6.2832)*.5+.5,m=Math.min(1,Math.max(0,(O[1](u,v)-.3)*3)),st=Math.max(0,O[4](u,v)-.82)*5;h=a*.5+Math.pow(w,1.6)*.17*m+f*.16+st*.35;c=.66+(a-.5)*.3+(w-.5)*.1*m+(g-.5)*.14-st*.22;q=.92;}
-    else if(k==='snow'){const r=Math.sin((v*9+(a-.5)*7+u*2)*6.2832)*.5+.5,ic=Math.min(1,Math.max(0,(O[0](u,v)*.6+O[2](u,v)*.4-.6)*7));h=(a*.7+r*.13+f*.1)*(1-ic*.75);c=(.9+(a-.5)*.14+(g-.5)*.06)*(1-ic*.42);q=.85-ic*.62;}
-    else if(k==='rock'){const e=1-Math.abs(a*2-1),l=Math.abs(Math.sin((v*7+(O[1](u,v)-.5)*1.6)*6.2832)),cr=Math.pow(1-Math.abs(fb(u,v,1,5)*2-1),14);h=e*.6+l*.3+f*.35-cr*.6;c=.52+(f-.5)*.6+(l-.5)*.14-cr*.4+(a-.5)*.3;q=.9;}
-    else{const cr=Math.pow(1-Math.abs(fb(u,v,0,4)*2-1),22),d=Math.pow(1-Math.abs(fb(u,v,1,5)*2-1),16);h=a*.25-cr*.3+f*.04;c=.74+cr*.5+d*.22+(a-.5)*.4;q=.16+f*.16+cr*.5;}
+    {const w=Math.sin((v*26+(a-.5)*5+u*3.0000)*6.2832)*.5+.5,m=Math.min(1,Math.max(0,(O[1](u,v)-.3)*3)),st=Math.max(0,O[4](u,v)-.82)*5;h=a*.5+Math.pow(w,1.6)*.17*m+f*.16+st*.35;c=.66+(a-.5)*.3+(w-.5)*.1*m+(g-.5)*.14-st*.22;q=.92;}
     H[i]=h;C[i]=c;Q[i]=q;}
   const tex=(f,s)=>{const c=document.createElement('canvas');c.width=c.height=SZ;const x=c.getContext('2d'),d=x.createImageData(SZ,SZ);f(d.data);x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(s)t.colorSpace=THREE.SRGBColorSpace;return t;};
-  const nk={sand:30,snow:20,rock:26,ice:14}[k],P=(x,y)=>H[((y+SZ)%SZ)*SZ+(x+SZ)%SZ];
+  const nk=30,P=(x,y)=>H[((y+SZ)%SZ)*SZ+(x+SZ)%SZ];
   const o={map:tex(d=>{for(let i=0;i<C.length;i++){const c=Math.max(0,Math.min(1,C[i]))*235;d[i*4]=d[i*4+1]=d[i*4+2]=c;d[i*4+3]=255;}},true),rough:tex(d=>{for(let i=0;i<Q.length;i++){d[i*4]=0;d[i*4+1]=Q[i]*255;d[i*4+2]=0;d[i*4+3]=255;}}),
     normal:tex(d=>{for(let y=0;y<SZ;y++)for(let x=0;x<SZ;x++){let a=(P(x-1,y)-P(x+1,y))*nk*.5,b=(P(x,y+1)-P(x,y-1))*nk*.5;const l=Math.hypot(a,b,1),i=(y*SZ+x)*4;d[i]=(a/l*.5+.5)*255;d[i+1]=(b/l*.5+.5)*255;d[i+2]=(1/l*.5+.5)*255;d[i+3]=255;}})};
   return cache[k]=o;}
 const mcache={};
-export function mats(w){const a=w.gfx.armor,lo=!w.gfx.q.detail,S=(k,o,chip,ns=1)=>{const t=surface(k);return uber(t,{detail:false,chip,ns,mat:{normalMap:lo&&k!=='ice'?null:t.normal,...o}});},G=(k,f)=>({get(){return mcache[k+lo]??=f();},enumerable:true});
-  w.mats=Object.defineProperties({},{leaf:G('leaf',()=>uber(a,{detail:false,chip:'.01',mat:{side:THREE.DoubleSide}})),cloth:G('cloth',()=>S('sand',{},'.012',.3)),rock:G('rock',()=>S('rock',{},'.013')),ice:G('ice',()=>S('ice',{emissive:0x0c3446,emissiveIntensity:.55},'.014')),sand:G('sand',()=>S('sand',{},'.015',.42)),snow:G('snow',()=>S('snow',{},'.016',.6))});}
+// open ground: a second, much larger reading of the scan hides the repeat, and steep slopes show bare rock
+function ground(m){const was=m.onBeforeCompile,rk=scan('rock',!m.normalMap).map;
+  m.onBeforeCompile=(s,r)=>{was.call(m,s,r);s.uniforms.uRk={value:rk};s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uRk;').replace('#include <map_fragment>',`#include <map_fragment>
+    {vec3 q=texture2D(map,vMapUv.yx*.137+.31).rgb;sampledDiffuseColor.rgb*=mix(1.,clamp(q.g/max(.05,texture2D(map,vMapUv,9.).g),.6,1.5),.8);
+    vec3 n=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));float k=smoothstep(.9,.74,n.y+(sampledDiffuseColor.g-.4)*.25);
+    if(k>.001){vec2 u=n.x>n.z?vWP.zy:vWP.xy;vec3 a=texture2D(uRk,u*.11).rgb*.6+texture2D(uRk,u*.027).rgb*.6;sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,a*1.35,k);}}`);};
+  const key=m.customProgramCacheKey;m.customProgramCacheKey=()=>'ground'+key();return m;}
+export function mats(w){const a=w.gfx.armor,lo=!w.gfx.q.detail,S=(k,o,chip,ns=1)=>{const t=k==='cloth'?surface('sand'):scan(k,lo);return uber(t,{detail:false,chip,ns,mat:{normalMap:lo&&k!=='ice'?null:t.normal,...o}});},G=(k,f)=>({get(){return mcache[k+lo]??=f();},enumerable:true});
+  w.mats=Object.defineProperties({},{leaf:G('leaf',()=>uber(a,{detail:false,chip:'.01',mat:{side:THREE.DoubleSide}})),cloth:G('cloth',()=>S('cloth',{},'.012',.3)),rock:G('rock',()=>S('rock',{},'.013')),ice:G('ice',()=>S('ice',{emissive:0x0c3446,emissiveIntensity:.55},'.014')),sand:G('sand',()=>ground(S('sand',{},'.015',.9),w)),snow:G('snow',()=>ground(S('snow',{},'.016',.9),w))});}
