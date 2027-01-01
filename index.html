@@ -6,26 +6,26 @@
 <style>
 :root{--bone:#efe9dc;--red:#ff5226;--ice:#6fe3ff;--ink:#101315;--dim:#b3b1a8}
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
-html,body{height:100%;overflow:hidden;background:#07090a;color:var(--bone);font:500 16px/1.45 "Chakra Petch",system-ui,sans-serif;color-scheme:dark;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{height:100%;overflow:hidden;background:#07090a;color:var(--bone);font:500 14px/1.45 "IBM Plex Mono",monospace;color-scheme:dark;user-select:none;-webkit-user-select:none;touch-action:none}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block}
-h1,h2,.num,button{font-family:Tektur,"Arial Black",sans-serif}
+h1,h2,.num,button{font-family:Rajdhani,"Arial Black",sans-serif}
 #boot{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#07090a;z-index:9}
-button{font-size:20px;font-weight:700;color:var(--ink);background:var(--bone);border:0;padding:12px 22px;min-height:48px;cursor:pointer;text-align:left;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+button{font-size:23px;letter-spacing:.02em;line-height:1.1;font-weight:700;color:var(--ink);background:var(--bone);border:0;padding:12px 22px;min-height:48px;cursor:pointer;text-align:left;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
 button:hover{background:#fff}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
 button.hot{background:var(--red);color:#160500}button.hot:hover{background:#ff6c45}
 button.thin{background:#22282bdd;color:var(--bone)}button.thin:hover{background:#343c40}
 .pane{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:4vh max(5vw,20px);overflow:auto;z-index:3}
 #menu{background:linear-gradient(90deg,#07090ae0 0,#07090a80 36%,#0000 62%);justify-content:space-between;gap:20px}
-h1{font-size:clamp(44px,7vw,92px);font-weight:900;line-height:.84;letter-spacing:-.01em}
-#menu p{max-width:36ch;margin-top:16px;font-size:18px}
-nav{display:grid;gap:10px;width:min(340px,100%)}nav small{display:block;font:500 15px/1.3 "Chakra Petch",sans-serif}
-.keys{display:flex;flex-wrap:wrap;gap:6px 20px;max-width:760px;font-size:15px}
-kbd{font:700 14px Tektur,"Arial Black",sans-serif;background:#2c3336;padding:2px 7px;border-radius:3px;margin-right:5px}
+h1{font-size:clamp(54px,9vw,120px);font-weight:700;line-height:.76;letter-spacing:.01em;-webkit-text-stroke:.018em}
+#menu p{max-width:40ch;margin-top:18px;font-size:15px}
+nav{display:grid;gap:10px;width:min(340px,100%)}nav small{display:block;font:500 13px/1.3 "IBM Plex Mono",monospace}
+.keys{display:flex;flex-wrap:wrap;gap:6px 20px;max-width:860px;font-size:13px}
+kbd{font:700 17px Rajdhani,"Arial Black",sans-serif;background:#2c3336;padding:2px 7px;border-radius:3px;margin-right:5px}
 #pause,#over,#perks,#opts{background:#07090ac9;align-items:center;gap:18px;z-index:5}#opts{z-index:6;background:#07090af2}
-#pause nav,#over nav{width:min(320px,100%)}h2{font-size:clamp(34px,6vw,60px);line-height:1;font-weight:900;text-align:center}
-#tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 34px;max-width:680px}dt{color:var(--dim);font-size:15px}dd{font:700 clamp(20px,3.5vw,28px)/1.1 Tektur,"Arial Black",sans-serif}
-#cards{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}#cards button{width:220px;display:flex;flex-direction:column;gap:6px;padding:18px}#cards b{font-size:22px;line-height:1.1}#cards span{font:500 16px/1.35 "Chakra Petch",sans-serif;flex:1}#cards kbd{align-self:flex-start;color:var(--bone)}
-#opts form{display:grid;grid-template-columns:auto minmax(0,220px);gap:14px 24px;align-items:center}select,input[type=range]{width:100%;min-height:40px;font:500 16px "Chakra Petch",sans-serif;accent-color:var(--red)}select{background:#22282b;color:var(--bone);border:1px solid #4a5458;padding:0 10px}input[type=checkbox]{width:24px;height:24px;accent-color:var(--red)}
+#pause nav,#over nav{width:min(320px,100%)}h2{font-size:clamp(42px,7vw,74px);line-height:.9;font-weight:700;text-align:center}
+#tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 34px;max-width:680px}dt{color:var(--dim);font-size:13px}dd{font:700 clamp(24px,4.2vw,34px)/0.99 Rajdhani,"Arial Black",sans-serif}
+#cards{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}#cards button{width:220px;display:flex;flex-direction:column;gap:6px;padding:18px}#cards b{font-size:26px;line-height:1.1}#cards span{font:500 14px/1.35 "IBM Plex Mono",monospace;flex:1}#cards kbd{align-self:flex-start;color:var(--bone)}
+#opts form{display:grid;grid-template-columns:auto minmax(0,220px);gap:14px 24px;align-items:center}select,input[type=range]{width:100%;min-height:40px;font:500 14px "IBM Plex Mono",monospace;accent-color:var(--red)}select{background:#22282b;color:var(--bone);border:1px solid #4a5458;padding:0 10px}input[type=checkbox]{width:24px;height:24px;accent-color:var(--red)}
 /* in-game display */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:2;text-shadow:0 1px 3px #000c}
 body.play #view{cursor:none}
@@ -34,10 +34,10 @@ body.play #view{cursor:none}
 #goal{position:absolute;left:18px;top:18px;transform:perspective(900px) rotateY(6deg);transform-origin:left;line-height:0}#goal canvas{display:block;border-radius:8px;opacity:.93;box-shadow:0 0 20px #0a5a2650}#goal.new canvas{animation:crtOn .28s,ping 1.1s .28s 2}#goal.hot{--ping:#ff4a30}
 @keyframes crtOn{0%{transform:scale(.02,.02);filter:brightness(4)}45%{transform:scale(1,.03);filter:brightness(4)}100%{transform:none}}@keyframes ping{0%{box-shadow:0 0 0 2px var(--ping,#3dff7c),0 0 26px var(--ping,#3dff7c)}100%{box-shadow:0 0 0 2px #0000,0 0 20px #0a5a2650}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#say{position:absolute;left:0;right:0;top:19%;text-align:center;font:900 clamp(24px,4vw,44px)/1.05 Tektur,"Arial Black",sans-serif;opacity:0;padding:0 max(16px,17vw)}#say.on{animation:s 2.4s}@keyframes s{0%{opacity:0;transform:translateY(8px)}8%,75%{opacity:1;transform:none}100%{opacity:0}}
+#say{position:absolute;left:0;right:0;top:19%;text-align:center;font:700 clamp(29px,4.8vw,53px)/0.95 Rajdhani,"Arial Black",sans-serif;opacity:0;padding:0 max(16px,17vw)}#say.on{animation:s 2.4s}@keyframes s{0%{opacity:0;transform:translateY(8px)}8%,75%{opacity:1;transform:none}100%{opacity:0}}
 #marks div{position:absolute;left:0;top:0;white-space:pre;font:20px/18px VT323,monospace;color:#96ffae;text-shadow:0 0 3px #000,0 0 4px #000,0 0 10px #22cc55}#marks b{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px;--k:#3dff7c;background:linear-gradient(var(--k),var(--k)) 0 0/10px 2px,linear-gradient(var(--k),var(--k)) 0 0/2px 10px,linear-gradient(var(--k),var(--k)) 100% 0/10px 2px,linear-gradient(var(--k),var(--k)) 100% 0/2px 10px,linear-gradient(var(--k),var(--k)) 0 100%/10px 2px,linear-gradient(var(--k),var(--k)) 0 100%/2px 10px,linear-gradient(var(--k),var(--k)) 100% 100%/10px 2px,linear-gradient(var(--k),var(--k)) 100% 100%/2px 10px;background-repeat:no-repeat;filter:drop-shadow(0 0 2px #000);animation:mk 1.1s steps(3) infinite}#marks span{position:absolute;top:21px;transform:translateX(-50%);text-align:center;background:#010803b0;padding:0 6px 1px;border-radius:4px}
 #marks .far b{background:#3dff7c;clip-path:polygon(50% 0,100% 100%,50% 72%,0 100%);width:24px;height:26px;margin:-13px -12px;animation:none;transform:rotate(var(--a))}#marks .far span{top:18px}#marks .hot b{--k:#ff5a40}#marks .hot.far b{background:#ff5a40}#marks .hot span{color:#ffb3a5}@keyframes mk{50%{scale:1.28}}
-#fps{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:14px}
+#fps{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:12px}
 #pad{display:none}.touch #pad{display:block}
 #pad button{position:fixed;pointer-events:auto;clip-path:none;border-radius:50%;width:64px;height:64px;padding:0;text-align:center;font-size:16px;background:#1a1f22b0;color:var(--bone);border:2px solid #fff5}#pad #tFire{width:94px;height:94px;right:24px;bottom:74px;background:#ff5226b0;font-size:22px}#tDive{right:130px;bottom:48px}#tSlow{right:128px;bottom:126px}#tNade{right:52px;bottom:182px}#tShock{right:128px;bottom:204px}#tGun{right:200px;bottom:30px}#pad #tPause{right:14px;top:14px;width:48px;height:48px}
 #stick{position:fixed;left:30px;bottom:50px;width:120px;height:120px;border:2px solid #fff6;border-radius:50%;opacity:.35}#stick i{position:absolute;left:34px;top:34px;width:48px;height:48px;border-radius:50%;background:#fff9}

@@ -1,0 +1,10 @@
+// Every new place: loads it, photographs it, sets off each hazard and runs a fight. node places.mjs [quality] [id,id]
+import {open} from './h.mjs';const q=process.argv[2]||'medium',hud=process.argv[4],only=process.argv[3]?.split(',');const p=await open({q});
+await p.evaluate(h=>{window.HUD=h;},hud);const ids=await p.evaluate(async()=>{const m=await import('./js/places/index.js');window.PL=m;game.pause=()=>{};window.T=n=>{for(let i=0;i<n;i++)game.tick(1/60);};return m.PLACES.map(q=>q.id);});
+const shot=async n=>{await p.evaluate(()=>{document.getElementById('say').className='';if(!window.HUD)document.getElementById('hud').hidden=true;game.draw();});await p.screenshot({path:`/tmp/p_${n}.png`});};
+const VIEW={ward:[[-18,-2,1.45],[14,12,-2.3]],server:[[-15,-1,1.3],[10,10,-2.4]],garden:[[-17,1,1.35],[12,2,-2.2]],turbine:[[-20,-3,1.25],[18,3,-1.9]],cargo:[[-20,1,1.2],[19,-1,-1.1]],cantina:[[-12,6.4,2],[12,11,-2.5]],pit:[[-20,-3,1.3],[6,11,-2.5]],desert:[[-3,24,2.95],[-27,-20,.8]],ice:[[-56,2,1.5],[10,-6,1.35]]};
+for(const id of only||ids){const n=p.errs.length;const t0=Date.now();await p.evaluate(i=>{PL.visit(game,i);T(4);},ids.indexOf(id));const ms=Date.now()-t0;let i=0;for(const[x,z,y]of VIEW[id]){await p.evaluate(([x,z,y])=>{Object.assign(game.player,{x,z,yaw:y,pitch:-.02,vx:0,vz:0});game.camP.set(0,0,0);T(5);},[x,z,y]);await shot(id+(i++?'2':''));}
+  const st=await p.evaluate(()=>JSON.stringify({...game.g.stats,props:game.world.props.length}));
+  const r=await p.evaluate(()=>{const W=game.world,C=W.chaos,out=[],seen=new Set();game.mission.wave();T(40);for(const q of[...W.props]){if(seen.has(q.t)||!q.alive)continue;seen.add(q.t);try{W.hurt(q,9999,3,1,2);T(6);}catch(e){out.push(q.t+': '+e.stack.split('\n').slice(0,3).join(' '));}}T(30);return{kinds:seen.size,out,now:[C.tops.length,C.rolls.length,C.jets.length,C.arms.length,C.pud.length]};});
+  await shot(id+'_x');await p.evaluate(()=>{game.mission.wave();T(400);});console.log(id,ms+'ms',st,JSON.stringify(r),p.errs.slice(n).filter(e=>!/ReadPixels|ERR_FAILED/.test(e)).slice(0,3).join('\n'));}
+await p.done();

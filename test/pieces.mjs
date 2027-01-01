@@ -1,0 +1,15 @@
+// The set pieces, caught in the act. node pieces.mjs [name,name]; pictures go to /tmp/w_*.png
+import {open} from './h.mjs';const only=process.argv[2]?.split(',');const p=await open({q:'medium'});
+await p.evaluate(async()=>{window.PL=await import('./js/places/index.js');game.pause=()=>{};window.T=n=>{for(let i=0;i<n;i++)game.tick(1/60);};window.go=(id,x,z,y)=>{PL.visit(game,PL.PLACES.findIndex(q=>q.id===id));T(3);Object.assign(game.player,{x,z,yaw:y,pitch:0});game.camP.set(0,0,0);T(3);};window.hit=(t,f=()=>true)=>{const q=game.world.props.filter(q=>q.t===t&&f(q))[0];if(q)game.world.hurt(q,9999,2,0,.2);return q;};
+ window.cam=(a,b,f=60)=>{game.draw=()=>{const c=game.cam;c.fov=f;c.position.set(...a);c.up.set(0,1,0);c.lookAt(...b);c.updateProjectionMatrix();game.world.cull(a[0],a[2]);const s=game.sun;game.g.render(game.scene,game.world.floors?.filter(f=>f.visible));};};});
+const S={domino:"go('server',-18,0,1.57);for(let i=0;i<5;i++)game.spawn('trooper',-12+i*1.3,9.4,{});const q=hit('server',q=>q.x<-15&&q.z>5&&q.z<6);T(52);cam([-17,4,-1],[-9,1,8]);",
+ turbine:"go('turbine',-20,0,1.57);for(let i=0;i<5;i++)game.spawn('trooper',-8+i*2,-1+i%2,{});hit('turbine');T(40);const R=game.world.chaos.rolls[0]?.p||{x:0,z:0};cam([R.x>0?R.x-7:R.x+7,3,0],[R.x,1.5,R.z]);",
+ flood:"go('garden',-14,2,1.57);for(let i=0;i<4;i++)game.spawn('trooper',-6+i*1.5,-4,{});hit('tankw',q=>q.x>-6&&q.z<-5);T(70);game.world.chaos.shockWater(-4.6,-7);T(25);cam([-10,4,-12],[-4,0,-5]);",
+ arm:"go('ward',-14,0,1.57);for(let i=0;i<4;i++)game.spawn('trooper',-7+i*1.5,1,{});hit('arm',q=>q.x<-10&&q.z>0);T(90);cam([-17,3,0],[-10,1,5]);",
+ stacks:"go('cargo',-20,1,1.57);hit('stack',q=>q.x<-15);T(62);cam([-22,4,-2],[-13,2,-8]);",belt:"go('cargo',-4,8,1.57);T(900);cam([3,4,6],[11,2,12]);",
+ bar:"go('cantina',0,2,3.14);T(5);hit('keg');hit('keg');hit('bottles');hit('vend');T(35);cam([2,2.4,0],[6,1.5,-10]);",
+ pit:"go('pit',-16,0,1.57);for(let i=0;i<5;i++)game.spawn('trooper',-9+i,-5,{});game.stats.kills=3;T(230);cam([-16,3.4,2],[-8,2,-9]);",pitwide:"go('pit',-16,0,1.57);T(200);cam([-21,8,10],[6,0,-5],65);",
+ mast:"go('desert',0,14,3.14);hit('mast');T(95);cam([-9,3,15],[2,4,0]);",desertwide:"go('desert',0,20,3.14);cam([-30,11,36],[6,0,-4],60);",wreckship:"go('desert',0,20,3.14);cam([10,3,20],[74,10,-104],50);",
+ gun:"go('ice',10,8,1.57);T(5);game.world.gun.t=.02;T(5);cam([6,4,20],[30,18,0],70);",gundown:"go('ice',-5,14,1.57);for(let i=0;i<3;i++)hit('trafo');T(330);cam([6,6,24],[28,6,0],70);",icewide:"go('ice',-58,0,1.57);cam([-60,9,18],[10,4,-2],60);",trench:"go('ice',-31,6,0);T(3);",geyser:"go('ice',-28,-2,1.57);for(const v of game.world.chaos.vents)v.t=.3;for(let i=0;i<4;i++)game.spawn('trooper',-20.5+i*.4,-8.4,{});T(50);cam([-30,3,-2],[-20,4,-8]);"};
+for(const k in S){if(only&&!only.includes(k))continue;await p.evaluate(c=>{delete game.draw;game.cam.up.set(0,1,0);(0,eval)('{'+c+'}');document.getElementById('hud').hidden=true;game.draw();},S[k]);await p.screenshot({path:`/tmp/w_${k}.png`});}
+console.log(p.errs.filter(e=>!/ReadPixels|ERR_FAILED/.test(e)).slice(0,4).join('\n')||'no errors');await p.done();

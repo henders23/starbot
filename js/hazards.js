@@ -3,7 +3,7 @@ import {rnd,pick} from './util.js';
 import {P} from './fx.js';
 export class Hazards{
   constructor(G){this.G=G;this.a=[];G.world.zones=[];}
-  add(k,p){const G=this.G,fx=G.fx,W=G.world,at={x:p.x,y:p.y,z:p.z};
+  add(k,p){if(this.G.world.chaos?.hazard(k,p))return;const G=this.G,fx=G.fx,W=G.world,at={x:p.x,y:p.y,z:p.z};
     if(k==='fire')this.a.push({k,x:p.x,z:p.z,r:p.def.big?3:2,t:rnd(7,10),n:0});
     if(k==='jet'){const a=Math.abs(p.z-(W.roomAt(p.x,p.z)?.z??0))<3?0:W.roomAt(p.x,p.z)&&Math.abs(p.z-(W.roomAt(p.x,p.z).z+W.roomAt(p.x,p.z).d))<3?Math.PI:p.x-(W.roomAt(p.x,p.z)?.x??0)<3?Math.PI/2:-Math.PI/2;this.a.push({k,x:p.x,y:1,z:p.z,a,t:6,n:0});G.sound('vent',at);}
     if(k==='ammo'){for(let i=0;i<3;i++)G.drop(p.x+rnd(-.9,.9),p.z+rnd(-.9,.9),'ammo',.4,true);G.sound('pick',at);}
