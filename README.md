@@ -8,6 +8,7 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 - js/arsenal.js: railgun, saw blades, gravity gun, black hole, hacking darts, party bombs
 - js/hazards.js: fire, arcs, cryo, loose missiles, gravity failure. js/comedy.js: silly deaths
 - js/missions.js: capture (three rooms, three bosses), survival and weapons playground scripts, upgrades
+- js/orders.js: mission orders (text, markers, floor arrows, goals and timers); how to use them is at the top of the file. js/greenscreen.js: the green terminal look they are drawn in, after the ASCII/CRT scene in henders23/animation. js/vt323.js: its font (SIL Open Font License, fonts/OFL-VT323.txt)
 - js/levels.js: the two maps. js/world.js: level kit, collision, navigation, destruction
 - js/gfx.js: quality presets, baked light grid, materials, post-processing
 - js/skins.js, models/: the player, eight enemy robots, the Dreadnought and the machine pistols (made in Tripo, cut into rigid parts on the game's joints, with a lighter far version of each)
@@ -16,6 +17,8 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 - js/robots.js: weapons, the wheel enemy, robot parts and animation. js/fx.js: particles. js/audio.js: synthesised sound
 
 `test/bot.mjs` plays a mode automatically. In `test/`, run `npm install`, then `node bot.mjs capture 300 normal`. Needs Chrome.
+
+`test/orders.mjs rules` checks the mission orders, `test/orders.mjs shots medium desk|phone` takes pictures of them.
 
 `test/act.mjs <quality> 'name,name'` takes staged screenshots, `test/real.mjs desk|phone` uses real input.
 
