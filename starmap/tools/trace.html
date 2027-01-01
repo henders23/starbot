@@ -1,0 +1,5 @@
+<script type=module>
+import * as T from '../../vendor/three.module.min.js';import{KINDS,loadHulls,SRC,mats}from'../hulls.js';
+await loadHulls();const r=new T.WebGLRenderer({preserveDrawingBuffer:true});r.setSize(640,640);window.out={};window.tri=1;
+for(const k in KINDS){const s=new T.Scene();for(const p of KINDS[k]){const m=new T.Mesh(SRC[p[0]].g,new T.MeshBasicMaterial({side:2}));m.applyMatrix4(mats(p));s.add(m);}const c=new T.OrthographicCamera(-.8,.8,.8,-.8,-5,5);c.up.set(0,0,-1);c.position.y=1;c.lookAt(0,0,0);r.render(s,c);out[k]=r.domElement.toDataURL();}window.ok=1;
+</script>
