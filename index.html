@@ -31,9 +31,8 @@ kbd{font:700 15px "Saira Condensed",sans-serif;background:#2c3336;padding:2px 7p
 #hud{position:fixed;inset:0;pointer-events:none;z-index:2;text-shadow:0 1px 3px #000c}
 body.play #view{cursor:none}
 .bar{height:9px;background:#0009;overflow:hidden}.bar i{display:block;height:100%;background:var(--bone);transform-origin:left}
-#goal{position:absolute;left:22px;top:18px;transform:perspective(900px) rotateY(7deg);transform-origin:left;line-height:0}#goal canvas,#order canvas{display:block;border-radius:9px;opacity:.93;box-shadow:0 0 26px #0a5a2655}
-#order{position:absolute;left:50%;top:20px;transform:translateX(-50%);line-height:0}#order.boss{top:118px}#order canvas{border-radius:16px}#order.on canvas{animation:crtOn .26s}#order.off canvas{animation:crtOff .2s forwards}.ord #say{top:41%}
-@keyframes crtOn{0%{transform:scale(.02,.02);filter:brightness(4)}45%{transform:scale(1,.03);filter:brightness(4)}100%{transform:none}}@keyframes crtOff{0%{transform:none}55%{transform:scale(1,.03);filter:brightness(4)}100%{transform:scale(0,.02);filter:brightness(4)}}
+#goal{position:absolute;left:18px;top:18px;transform:perspective(900px) rotateY(6deg);transform-origin:left;line-height:0}#goal canvas{display:block;border-radius:8px;opacity:.93;box-shadow:0 0 20px #0a5a2650}#goal.new canvas{animation:crtOn .28s,ping 1.1s .28s 2}#goal.hot{--ping:#ff4a30}
+@keyframes crtOn{0%{transform:scale(.02,.02);filter:brightness(4)}45%{transform:scale(1,.03);filter:brightness(4)}100%{transform:none}}@keyframes ping{0%{box-shadow:0 0 0 2px var(--ping,#3dff7c),0 0 26px var(--ping,#3dff7c)}100%{box-shadow:0 0 0 2px #0000,0 0 20px #0a5a2650}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #dmg{position:absolute;right:26px;top:22px;text-align:right;font-size:15px}#bill{font:700 28px/1 "Saira Condensed",sans-serif}
 #combo{position:absolute;right:26px;top:96px;text-align:right;width:120px}#comboN{font:800 60px/1 "Saira Condensed",sans-serif;color:var(--red)}#comboT{background:var(--red)!important;transform-origin:right!important}
@@ -57,7 +56,7 @@ body.play #view{cursor:none}
 h1 small{display:block;font-size:.42em;letter-spacing:0;line-height:1;color:#e0492c}
 @media(max-height:680px){#menu p{display:none}h1{font-size:clamp(40px,6.5vw,72px)}nav small{display:none}}
 @media(max-height:520px){#menu p{display:none}h1{font-size:44px}button{min-height:44px;padding:8px 18px;font-size:19px}nav small{display:none}}
-@media(prefers-reduced-motion:reduce){#say.on{animation-timing-function:steps(1)}#marks b,#order canvas{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#say.on{animation-timing-function:steps(1)}#marks b,#goal canvas{animation:none!important}}
 </style></head><body class="menu">
 <canvas id="view"></canvas>
 <div id="boot">Loading the ship</div>
@@ -68,7 +67,7 @@ h1 small{display:block;font-size:.42em;letter-spacing:0;line-height:1;color:#e04
 </section>
 <section id="hud" hidden>
   <div id="marks"></div><div id="cross"></div><div id="hit"></div><div id="dir"></div>
-  <div id="goal" aria-hidden="true"><canvas></canvas></div><div id="order" aria-hidden="true" hidden><canvas></canvas></div><div id="orderT" class="sr" role="status"></div>
+  <div id="goal" aria-hidden="true"><canvas></canvas></div><div id="orderT" class="sr" role="status"></div>
   <div id="bossW" hidden><span id="bossN"></span><div class="bar"><i id="bossB"></i></div><div id="pips"></div></div>
   <div id="dmg">Damage bill<div id="bill">0 cr</div></div>
   <div id="combo" hidden><div id="comboN"></div><div class="bar"><i id="comboT"></i></div></div>
