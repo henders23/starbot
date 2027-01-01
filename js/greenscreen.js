@@ -30,15 +30,5 @@ export class GreenScreen{
     c.globalCompositeOperation='source-over';c.fillStyle=this.vig;c.fillRect(0,0,W,H);}
 }
 
-// Animated pictures made of characters, 7 wide and 3 high, one per kind of order
-export const ICONS={
-  go:['\\      \n >     \n/      ','\\ \\    \n > >   \n/ /    ','\\ \\ \\  \n > > > \n/ / /  ','  \\ \\  \n   > > \n  / /  ','    \\  \n     > \n    /  '],
-  kill:['   |   \n --+-- \n   |   ','+-   -+\n   +   \n+-   -+',' + | + \n --+-- \n + | + ','+-   -+\n   +   \n+-   -+'],
-  hold:['/=====\\\n|     |\n \\___/ ','/=====\\\n|#####|\n \\___/ '],
-  defend:['/=====\\\n|  !  |\n \\___/ ','/=====\\\n|     |\n \\___/ '],
-  break:['+-----+\n|#####|\n+-----+','+--/--+\n|##\\##|\n+--/--+','+-  --+\n|#  ##|\n+--  -+','+-   -+\n #   # \n+-   -+'],
-  grab:['   |   \n   V   \n[_____]','       \n   |   \n[__V__]'],
-  escape:['[  |   \n[  >   \n[  |   ','[   |  \n[  ->  \n[   |  ','[    | \n[  --> \n[    | ','[     |\n[  --->\n[     |'],
-  time:[' .---. \n(  |  )\n \'---\' ',' .---. \n(  /  )\n \'---\' ',' .---. \n(  -  )\n \'---\' ',' .---. \n(  \\  )\n \'---\' '],
-  warn:['   ^   \n  /!\\  \n /___\\ ','   ^   \n  / \\  \n /___\\ '],
-  done:['     / \n\\   /  \n \\_/   ']};
+// A small animated sign beside the heading, one per kind of order
+export const SIGNS={go:['>   ','>>  ','>>> ',' >> '],kill:['[ + ]','[+]','[ + ]','[   ]'],hold:['[===]','[###]'],defend:['[ ! ]','[   ]'],break:['[###]','[#/#]','[/ /]','[   ]'],grab:['\\ /','>o<'],escape:['|->  ','| -> ','|  ->'],time:['|','/','-','\\'],warn:['/!\\','   '],done:['[OK]']};

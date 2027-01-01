@@ -1,4 +1,4 @@
-// Mission orders: what to do next, typed onto a green screen, with markers and a trail of arrows to the place.
+// Mission orders: what to do next, typed onto a small green screen in the top left, with markers and a trail of arrows to the place.
 //
 //   G.orders.give({icon:'go',text:'Get to the reactor',sub:'Take the lift shaft',at:[88,1,4],label:'Reactor',reach:3,onDone(){...}})
 //   G.orders.give({icon:'break',text:'Destroy the engines',kill:[engineA,engineB,engineC],onDone(){...}})
@@ -6,7 +6,7 @@
 //   G.orders.run([{...},{...},{...}],()=>G.win())        one order after another
 //
 // What it says   text (required), head (small line above), sub (small line below), count ('3 left'), progress (0 to 1)
-//                icon: go kill hold defend break grab escape time warn done. urgent:true turns it red. big:false skips the large announcement
+//                icon: go kill hold defend break grab escape time warn done. urgent:true turns it red. quiet:true changes the text without typing, sound or flash
 // Where          at: [x,y,z], anything with x y z (enemy, prop, ship part), a three.js object, a function returning one of those, or a list of them.
 //                label: name on the marker. trail: true always shows floor arrows, false never; left out, they show when no enemy is alert
 // When it ends   reach: metres from `at`. kill: targets, done when all are destroyed (fills in `at` and `count`). until: function returning true.
@@ -18,7 +18,7 @@
 // The older G.goal(title,position,detail,progress) still works and gives a quiet order.
 import * as THREE from '../vendor/three.module.min.js';
 import {clamp} from './util.js';
-import {GreenScreen,ICONS,wrap} from './greenscreen.js';
+import {GreenScreen,SIGNS,wrap} from './greenscreen.js';
 const $=i=>document.getElementById(i),v=new THREE.Vector3(),o3=new THREE.Object3D(),MAX=26,MARKS=6;
 const dead=t=>t.alive===false||t.gone===true||t.dead===true;
 // a list of targets, or just one [x,y,z]
@@ -45,26 +45,19 @@ const RING=`void main(){vec2 c=q*2.-1.;float r=length(c),a=atan(c.y,c.x);float s
 const BEAM=`void main(){float l=smoothstep(.55,.25,abs(fract(q.y*26.-t*2.)-.5));gl_FragColor=vec4(vec3(.1,1.,.34)*.8,pow(1.-q.y,2.5)*l*k*.3);}`;
 
 export class Orders{
-  constructor(G){this.G=G;this.big=new GreenScreen($('order').firstChild);this.small=new GreenScreen($('goal').firstChild);this.T=0;
+  constructor(G){this.G=G;this.screen=new GreenScreen($('goal').firstChild);this.T=0;
     const one=(geo,f,n)=>{geo.setAttribute('aI',new THREE.InstancedBufferAttribute(Float32Array.from({length:n},(_,i)=>i),1));const m=new THREE.InstancedMesh(geo,mat(f),n);m.frustumCulled=false;m.count=0;m.renderOrder=4;G.scene.add(m);return m;};
     this.trail=one(new THREE.PlaneGeometry(1.25,1.25).rotateX(-Math.PI/2).rotateY(Math.PI),ARROW,MAX);this.ring=one(new THREE.PlaneGeometry(3.4,3.4).rotateX(-Math.PI/2),RING,1);this.beam=one(new THREE.CylinderGeometry(.55,.55,5,16,1,true).translate(0,2.5,0),BEAM,1);
     this.clear();}
-  clear(){this.cur=this.side=this.meter=null;this.sideT=0;this.queue=null;this.bigT=0;this.doneT=0;this.key='';this.dirty=true;this.path=0;this.trail.count=this.ring.count=this.beam.count=0;$('order').hidden=true;document.body.classList.remove('ord');$('marks').replaceChildren();$('orderT').textContent='';}
-  give(o){const q=this.cur=new Order(this,o);if(!o.step)this.queue=null;this.doneT=0;this.dirty=true;this.path=0;if(q.big!==false)this.announce(q);else this.endBig();this.fresh=true;return q;}
+  clear(){this.cur=this.side=this.meter=null;this.sideT=0;this.queue=null;this.newT=0;this.doneT=0;this.key='';this.dirty=true;this.path=0;this.trail.count=this.ring.count=this.beam.count=0;$('goal').hidden=true;$('goal').className='';$('marks').replaceChildren();$('orderT').textContent='';}
+  give(o){const q=this.cur=new Order(this,o);if(!o.step)this.queue=null;this.doneT=0;this.dirty=true;this.path=0;this.newT=0;if(!q.quiet)this.announce(q);return q;}
   // one after another; `done` runs when the last is finished. An order that fails stops the run.
   run(steps,done){const Q=this.queue={};let i=0;const next=()=>{if(i>=steps.length){this.queue=null;done?.();return;}const s=steps[i++];this.give({...s,step:true,onDone:o=>{s.onDone?.(o);if(this.queue===Q)next();}});};next();}
   bonus(o){this.dirty=true;return this.side=new Order(this,o);}
   gauge(text,value){this.meter=text?{text,value,n:-1}:null;this.dirty=true;}
-  goal(t,pos,sub,prog){let c=this.cur;if(!c?.on||c.text!==t){c=this.give({text:t,big:false});c.quiet=true;}if(pos!==undefined&&(c.quiet||pos))c.at=pos;if(c.count!==sub||c.progress!==prog){c.count=sub;c.progress=prog;this.dirty=true;}}
-  // ---- the large announcement ----
-  announce(q){const e=$('order');this.bigO=q;this.bigU=clamp(Math.floor(innerWidth/108),6,9);const n=Math.min(26,Math.floor((innerWidth*.94/this.bigU-13)/2)),L=wrap(q.text.toUpperCase(),n),m=n*2,H=q.head?wrap(q.head.toUpperCase(),m):[],B=q.sub?wrap(q.sub,m):[];
-    const w=Math.max(18,...L.map(s=>s.length*2+2),...H.map(s=>s.length+1),...B.map(s=>s.length+1)),cols=w+13,body=H.length+L.length*2+B.length,rows=Math.max(3,body)+2,lv=q.urgent?4:3,I=[];let at=.3,y=1+Math.max(0,3-body)/2;
-    const put=(s,z,l,cps,last)=>{I.push({x:11,y,text:s,s:z,lv:l,at,cps,cur:last?2:1});at+=s.length*cps+.06;y+=z;};
-    for(const s of H)put(s,1,2,.012);L.forEach((s,i)=>put(s,2,lv,.03,i===L.length-1&&!B.length));B.forEach((s,i)=>put(s,1,2,.016,i===B.length-1));
-    const T=q.urgent?'URGENT':'ORDERS',f=q.urgent?4:1;I.unshift({x:0,y:0,text:'+- '+' '.repeat(T.length)+' '+'-'.repeat(cols-T.length-5)+'+',lv:f},{x:3,y:0,text:T,lv:q.urgent?4:2},{x:0,y:rows-1,text:'+'+'-'.repeat(cols-2)+'+',lv:f});for(let r=1;r<rows-1;r++)I.push({x:0,y:r,text:'|',lv:f},{x:cols-1,y:r,text:'|',lv:f});
-    this.pic=[0,1,2].map(r=>{const c={x:2,y:1+(rows-5)/2+r,text:'',lv:q.urgent?4:3};I.push(c);return c;});this.big.live=true;this.big.size(cols,rows,this.bigU);this.big.show(I,true);this.typed=at;this.bigT=at+clamp(1.2+I.reduce((a,i)=>a+(i.cps?i.text.length:0),0)*.032,1.9,3.6);
-    e.hidden=false;e.className='';void e.offsetWidth;e.className='on';document.body.classList.add('ord');$('orderT').textContent=[q.head,q.text,q.sub].filter(Boolean).join('. ');this.G.sound(q.urgent?'alarm':'order',null,q.urgent?.5:1);}
-  endBig(){if(this.bigT>0){this.bigT=0;$('order').hidden=true;document.body.classList.remove('ord');}}
+  goal(t,pos,sub,prog){let c=this.cur;if(!c?.on||c.text!==t){c=this.give({text:t,quiet:true});c.old=true;}if(pos!==undefined&&(c.old||pos))c.at=pos;if(c.count!==sub||c.progress!==prog){c.count=sub;c.progress=prog;this.dirty=true;}}
+  // ---- a new order: a click, a flash, and the text types itself out ----
+  announce(q){const e=$('goal');this.newT=6;this.typing=true;e.hidden=false;e.className='';void e.offsetWidth;e.className=q.urgent?'new hot':'new';$('orderT').textContent=[q.head,q.text,q.sub].filter(Boolean).join('. ');this.G.sound(q.urgent?'alarm':'order',null,q.urgent?.5:1);}
   // ---- rules ----
   update(dt){const s=this.side,m=this.meter;this.rule(this.cur,dt);if(s===this.side)this.rule(s,dt);if(m){const n=Math.round(clamp(m.value()||0,0,1)*100);if(n!==m.n){m.n=n;this.dirty=true;}}}
   rule(q,dt){const p=this.G.player;if(!q?.on)return;
@@ -86,24 +79,28 @@ export class Orders{
     this.path=n;T.instanceMatrix.needsUpdate=true;}
   // ---- drawn every frame, in real time ----
   draw(dt){this.T+=dt;const q=this.cur,G=this.G,on=q?.on&&G.state!=='over';
-    if(this.bigT>0){const B=this.big,o=this.bigO,F=ICONS[o.icon]||ICONS[o.at?'go':'warn'],f=F[Math.floor(this.T*5)%F.length].split('\n');this.pic.forEach((c,i)=>c.text=f[i]);$('order').classList.toggle('boss',!$('bossW').hidden);if(B.t<this.typed&&B.t>.3)G.sound('key');B.tick(dt);this.bigT-=dt;
-      if(this.bigT<=.2)$('order').className=$('order').className.replace('on','off');if(this.bigT<=0){this.bigT=.001;this.endBig();this.fresh=this.dirty=true;}}
+    if(this.newT>0){const f=Math.floor(this.T*6);if(f!==this.fr){this.fr=f;this.dirty=true;}if((this.newT-=dt)<=0)this.dirty=true;if(this.screen.t<this.screen.end)G.sound('key');}
     if(this.doneT>0&&(this.doneT-=dt)<=0)this.dirty=true;
     if(this.sideT>0&&(this.sideT-=dt)<=0){this.dirty=true;if(!this.side?.on)this.side=null;}
     const blink=Math.floor(this.T*2)%2;if(q?.left<10&&on&&blink!==this.bl)this.dirty=true;this.bl=blink;
-    const show=q&&!(this.bigT>0)&&(on||this.doneT>0||G.state!=='over'&&(this.side||this.meter)),e=$('goal');if(e.hidden===!!show)e.hidden=!show;if(show){if(this.dirty)this.panel(q);this.small.tick(dt);}
+    const show=q&&(on||this.doneT>0||G.state!=='over'&&(this.side||this.meter)),e=$('goal');if(e.hidden===!!show)e.hidden=!show;if(show){if(this.dirty)this.panel(q);this.screen.tick(dt);}
     this.markers(on?q:null);this.floor(on?q:null,dt);}
-  panel(q){this.dirty=false;const touch=document.body.classList.contains('touch'),u=touch||innerWidth<700?6:8,z=1.5,max=Math.floor(Math.min(330,innerWidth*(innerWidth<innerHeight?.54:.29))/u),L=wrap(q.text.toUpperCase(),Math.floor((max-2)/z)),late=q.on&&q.left<10&&!q.survive,lv=q.urgent||late?4:2;
-    const tag=q.state==='done'?' DONE ':q.state==='failed'?' FAILED ':' ORDERS ',I=[{x:1,y:.3,text:tag,inv:true,lv:q.state==='failed'?4:lv}];let y=1.6;const quick=this.fresh;
-    L.forEach((s,i)=>{I.push({x:1,y,text:s,s:z,lv:q.urgent?4:3,cps:quick?.012:0,at:i*.12});y+=z;});
-    // phones have room for two lines of text only, so the count moves up beside the heading
-    const t=[touch&&q.count,q.time&&q.on&&clock(Math.max(0,q.left))].filter(Boolean).join('  ');if(t)I.push({x:Math.max(tag.length+3,max-t.length-1),y:.3,text:t,lv:late?(this.bl?4:3):3});
-    const C=touch?[]:q.count?wrap(q.count,max-2):q.sub?wrap(q.sub,max-2):[];for(const s of C){I.push({x:1,y:y+.1,text:s,lv:2});y+=1;}
+  panel(q){this.dirty=false;const touch=document.body.classList.contains('touch'),u=touch?6:6.5,z=1.5,max=Math.floor((touch?Math.min(240,innerWidth*.5):268)/u),now=this.newT>0,type=this.typing,late=q.on&&q.left<10&&!q.survive,lv=q.urgent||late?4:2;this.typing=false;
+    const tag=q.state==='done'?' DONE ':q.state==='failed'?' FAILED ':q.urgent?' URGENT ':' ORDERS ',I=[{x:1,y:.3,text:tag,inv:true,lv:q.state==='failed'?4:lv}];let y=1.6,at=.2;
+    // text that types itself keeps its timing when the panel is redrawn
+    const put=(t,z,lv,cps)=>{const i={x:1,y,text:t,s:z,lv};if(now){i.at=at;i.cps=cps;i.cur=1;at+=cps*t.length+.05;}I.push(i);y+=z;};
+    if(now&&q.head)for(const t of wrap(q.head,max-2))put(t,1,2,.012);
+    for(const t of wrap(q.text.toUpperCase(),Math.floor((max-2)/z)))put(t,z,q.urgent?4:3,.028);
+    if(q.sub&&(now||!q.count&&!touch))for(const t of wrap(q.sub,max-2))put(t,1,2,.014);
+    // phones have room for little more than the text, so the count moves up beside the heading
+    const t=[touch&&q.count,q.time&&q.on&&clock(Math.max(0,q.left))].filter(Boolean).join('  '),S=SIGNS[q.icon||(q.at?'go':'warn')]||SIGNS.warn;
+    if(t)I.push({x:Math.max(tag.length+2,max-t.length-1),y:.3,text:t,lv:late?(this.bl?4:3):3});else if(now)I.push({x:tag.length+2,y:.3,text:S[this.fr%S.length],lv:lv===4?4:3});
+    if(q.count&&!touch){I.push({x:1,y:y+.1,text:q.count,lv:2});y+=1;}
     if(!touch&&q.progress!==undefined&&q.progress!==null){const n=max-4,f=Math.round(clamp(q.progress,0,1)*n);I.push({x:1,y:y+.1,text:'['+' '.repeat(n)+']',lv:1},{x:2,y:y+.1,text:'#'.repeat(f),lv},{x:2+f,y:y+.1,text:'.'.repeat(n-f),lv:1});y+=1;}
     const M=this.meter,B=this.side;if(M&&M.n>=0){const v=M.n+'%',n=Math.max(4,max-M.text.length-v.length-6),f=Math.round(M.n/100*n),l=M.n<30?4:3;y+=.25;I.push({x:1,y,text:M.text,lv:2},{x:M.text.length+2,y,text:'#'.repeat(f),lv:l},{x:M.text.length+2+f,y,text:'.'.repeat(n-f),lv:1},{x:max-1-v.length,y,text:v,lv:l});y+=1;}
     if(B){const st=B.state,l=st==='failed'?4:st==='done'?3:2,x=st==='failed'?'lost':st==='done'?'done':[B.count,B.time&&clock(Math.max(0,B.left))].filter(Boolean).join(' ');y+=.25;wrap('Bonus: '+B.text+(x?' ('+x+')':''),max-2).forEach(s=>{I.push({x:1,y,text:s,lv:l});y+=1;});}
     $('hud').style.setProperty('--oh',Math.round(18+(y+.4)*u*2+8)+'px');
-    this.small.size(max,y+.4,u);this.small.show(I,quick);this.fresh=false;if(quick&&q.big===false)$('orderT').textContent=q.text;}
+    this.screen.size(max,y+.4,u);this.screen.show(I,type);}
   markers(q){const box=$('marks'),G=this.G,p=G.player,L=q?list(q.at).map(spot).filter(Boolean):[];if(L.length>1){L.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z));L.length=Math.min(L.length,MARKS);}
     while(box.children.length<L.length){const e=document.createElement('div');e.append(document.createElement('b'),document.createElement('span'));box.append(e);}
     for(let i=0;i<box.children.length;i++){const e=box.children[i],s=L[i];if(e.hidden!==!s)e.hidden=!s;if(!s)continue;v.set(s.x,s.y+s.up,s.z).project(G.cam);const back=v.z>1;let x=back?-v.x:v.x,y=back?-v.y:v.y;const far=back||Math.abs(x)>.9||Math.abs(y)>.8;
