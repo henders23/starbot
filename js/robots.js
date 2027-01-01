@@ -120,6 +120,8 @@ export function pose(r,st,dt){
   const ty=clamp(yw,-1.1,1.1)*.55,tp=clamp(-pit*.5,-.7,.7),br=Math.sin((r.br=(r.br||0)+dt*2.1))*.012;
   o.torso.rotation.set(tp+br+Math.sin(r.ph*2+.6)*.02*mv-(st.recoil||0)*.08+(reap?.12:0),ty+Math.sin(r.ph)*.09*mv+(st.twist||0),0);o.torso.position.y=r.k.J.torso[2]+br*.4;
   if(o.head)o.head.rotation.set(clamp(-pit*.5,-.8,.8)-(reap?.25:0),clamp(yw-ty,-.9,.9)*.8+(st.flail?Math.sin(r.ph*9)*.5:0),st.flail?Math.sin(r.ph*13)*.4:0);
+  const kn=st.kn;if(kn&&!st.flail){o.torso.rotation.x+=kn.p;o.torso.rotation.y+=kn.y;o.torso.rotation.z+=kn.r;o.pelvis.rotation.x+=kn.p*.35;o.pelvis.rotation.z+=kn.r*.4;o.pelvis.position.y-=Math.abs(kn.p)*.1;if(o.head){o.head.rotation.x-=kn.pv*.03;o.head.rotation.z-=kn.rv*.03;}}
+  if(st.crawl&&o.head)o.head.rotation.x-=.8;
   const inv=1/Math.max(sp,.01),dx=ls*inv,dz=lf*inv;
   for(let i=0;i<2;i++){const sd=i?-1:1,n=i?'R':'L',ph=r.ph+i*Math.PI,w=R.w,f=w+(R.st||0),jt=r.k.J['th'+n];
     s1.set(sd*w,jt[2],0);
@@ -136,15 +138,19 @@ export function pose(r,st,dt){
     const J=r.k.J['ua'+n];s1.set(J[1],J[2],J[3]);
     const single=!hero&&!big&&!reap;let free=false;
     if(st.flail){t1.copy(s1).add(p1.set(sd*.34+.16*Math.sin(r.ph*12+i*2),.3+.25*Math.sin(r.ph*15+i*3),.1+.3*Math.cos(r.ph*10+i)));free=true;}
+    else if(st.lift){t1.copy(s1).add(p1.set(sd*.12,.62,.16));free=true;}
+    else if(st.crawl&&(!i||st.club||reap||d.fists)){t1.copy(s1).add(p1.set(sd*.14,.34+.2*Math.sin(r.ph*2+i*3.1),.3));free=true;}
+    else if(st.club){const k=st.swing||0;t1.copy(s1).add(p1.set(sd*(.12-.1*k),-.15+.75*Math.sin(k*3.1),.3+.2*Math.sin(k*3.1)));free=true;}
     else if(reap){const sw=st.swing||0,k=i?sw:sw>.5?sw-.3:0;t1.copy(s1).add(p1.set(sd*(.3-k*.75),-.12+.55*Math.sin(k*3.1),.2+.38*Math.sin(k*3.1)));free=true;}
     else if(d.fists){const k=st.swing||0,s=Math.sin(k*3.1);t1.copy(s1).add(p1.set(sd*(.08-.14*s),st.air?.45:-.5+.9*s*(k<.5?1.2:1),.26+.3*s));free=true;}
     else if(d.saw&&!i){const k=st.swing||0;t1.copy(s1).add(p1.set(.12-k*.35,-.15+.5*Math.sin(k*3.1),.34+.2*k));free=k>0;}
     else if(single&&!i)t1.copy(s1).addScaledVector(aimL,.42*AL).add(p1.set(-.3,-.1,0));
-    else t1.copy(s1).addScaledVector(aimL,((big?.5:.57)-rc*.13)*AL).add(p1.set(-sd*(hero?.02:big?0:.16),-.06+rc*.05,0));
+    else t1.copy(s1).addScaledVector(aimL,((big?.5:.57)-rc*(hero?.2:.13))*AL).add(p1.set(-sd*(hero?.02:big?0:.16),-.06+rc*.05,0));
+    if(kn&&!st.flail){const q=Math.min(1,Math.abs(kn.p)+Math.abs(kn.y)*.6);t1.add(p1.set(sd*.3*q,.16*q,-.12*q));}
     if(st.relaxed){t1.copy(s1).add(p1.set(sd*.06,-.52,.22));free=true;}
     p1.set(sd*(d.fists?.25:.7),d.fists?-.3:-1,d.fists?-1:-.2);z1.set(0,1,.01).addScaledVector(aimL,-aimL.y);if(z1.lengthSq()<.02)z1.set(0,0,-1);
     ik(o['ua'+n],o['fa'+n],s1,t1,R.ua,Math.min(R.fa,.45),p1,z1);
-    if(!free&&!(single&&!i)){limb(o['fa'+n],aimL,z1,o['ua'+n].quaternion);if(rc)o['fa'+n].rotateX(-rc*.3);}
+    if(!free&&!(single&&!i)){limb(o['fa'+n],aimL,z1,o['ua'+n].quaternion);if(rc)o['fa'+n].rotateX(-rc*(hero?.38:.3));}
     if(reap&&!st.flail){z1.set(0,.3,1);D1.set(sd*-.1,-.25-.3*(st.swing||0),1).normalize();limb(o['fa'+n],D1,z1,o['ua'+n].quaternion);}}
 }
 const wv=new THREE.Vector3();

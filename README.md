@@ -1,4 +1,4 @@
-# Starbot 5
+# Warbot: Hullbreaker
 Browser third-person shooter, three.js 0.180 (vendored). No build step: serve this folder over HTTP and open index.html.
 
 - js/main.js: loop, camera, bullets, explosions, HUD, menus

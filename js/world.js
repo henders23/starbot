@@ -101,6 +101,13 @@ export class World{
       if(c>=0&&(Math.abs(w)>1||Math.abs(y)>1)){if(nav[(j+Math.sign(y))*nx+i+Math.sign(w)]||nav[(j+Math.sign(y))*nx+i]||nav[j*nx+i+Math.sign(w)])continue;}
       const s=flow[k]+Math.hypot(w,y)*.3;if(s<best){best=s;bx=w;bz=y;}}
     const l=Math.hypot(bx,bz)||1;o.x=bx/l;o.z=bz/l;o.d=c<0?best:c;return o;}
+  // short route between two points, kept at least r from `av`; returns corner points or null
+  path(x0,z0,x1,z1,av,r=0){const{nx,nz,nav}=this,I=x=>Math.floor((x-this.x0)*2),J=z=>Math.floor((z-this.z0)*2),X=k=>this.x0+k%nx/2+.25,Z=k=>this.z0+(k/nx|0)/2+.25;const s=J(z0)*nx+I(x0),g=J(z1)*nx+I(x1);if(nav[g]||s===g)return null;
+    const from=this.pf||(this.pf=new Int32Array(nx*nz)),mk=this.pm||(this.pm=new Uint32Array(nx*nz)),q=this.pq||(this.pq=new Int32Array(nx*nz)),id=this.pid=(this.pid||0)+1;let a=0,b=0;q[b++]=s;mk[s]=id;const esc=nav[s];
+    while(a<b&&a<7000){const k=q[a++];if(k===g)break;const x=k%nx;for(let i=0;i<4;i++){if(i===0&&x===0||i===1&&x===nx-1)continue;const n=k+(i===0?-1:i===1?1:i===2?-nx:nx);if(n<0||n>=nav.length||mk[n]===id)continue;if(nav[n]&&!(esc&&b<30&&nav[n]<90))continue;if(av&&n!==g){const u=X(n)-av.x,w=Z(n)-av.z;if(u*u+w*w<r*r)continue;}mk[n]=id;from[n]=k;q[b++]=n;}}
+    if(mk[g]!==id)return null;const P=[];for(let k=g;k!==s;k=from[k])P.push([X(k),Z(k)]);P.reverse();
+    const clear=(p,c)=>{const l=Math.hypot(c[0]-p[0],c[1]-p[1]),n=Math.ceil(l*4);for(let i=1;i<n;i++)if(!this.free(p[0]+(c[0]-p[0])*i/n,p[1]+(c[1]-p[1])*i/n))return false;return true;};
+    const R=[];let c=[x0,z0],i=0;while(i<P.length){let j=Math.min(P.length-1,i+14);while(j>i&&!clear(c,P[j]))j--;R.push(c=P[j]);i=j+1;}return R;}
   free(x,z){const i=Math.floor((x-this.x0)*2),j=Math.floor((z-this.z0)*2);return i>=0&&j>=0&&i<this.nx&&j<this.nz&&!this.nav[j*this.nx+i];}
   // ---- props ----
   set(t,rid){const key=t+'@'+rid;if(this.sets[key])return this.sets[key];const d=DEF[t];World.G??={};let g=World.G[t],m=this.mProp;if(d.glass)m=this.mGlass;if(!g)g=World.G[t]=d.glass?bevelBox(d.h[0]*2,d.h[1]*2,d.h[2]*2,.01):propGeo(t);
