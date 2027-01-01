@@ -1,6 +1,7 @@
 // Game loop, camera, combat rules, HUD and menus.
 import * as THREE from '../vendor/three.module.min.js';
 import {clamp,damp,lerp,rnd,pick,smooth,angDiff} from './util.js';
+import {fontsReady} from './fonts.js';
 import {Gfx,U,QUALITY,uber,loadSurfaces} from './gfx.js';
 import {World,sky} from './world.js';
 import {cruiser,arena} from './levels.js';
@@ -288,4 +289,4 @@ class Game{
     if(!menu)this.hud(rdt);}
 }
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`,money=n=>n.toLocaleString('en-US')+' cr';
-try{const o=store.get('opt',{}).quality;await Promise.all([loadSurfaces(img,o==='low'),loadSkins(!touch&&o!=='low',k=>{$('boot').textContent='Loading '+Math.round(k*100)+'%';})]);window.game=new Game();window.THREE_=THREE;}catch(e){console.error(e);$('boot').textContent='This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try a recent version of Chrome, Edge or Firefox.';}
+try{const o=store.get('opt',{}).quality;await Promise.all([fontsReady,loadSurfaces(img,o==='low'),loadSkins(!touch&&o!=='low',k=>{$('boot').textContent='Loading '+Math.round(k*100)+'%';})]);window.game=new Game();window.THREE_=THREE;}catch(e){console.error(e);$('boot').textContent='This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try a recent version of Chrome, Edge or Firefox.';}

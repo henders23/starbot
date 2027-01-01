@@ -32,3 +32,5 @@ Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; meta
 - js/yard.js: the repair yard behind it. It borrows the game's robots, particles, sun and sky while it is open.
 - js/gear.js: the parts that upgrades bolt onto the robot, in the yard and in missions.
 - test/upg.mjs checks all of this; test/yard.mjs and test/gear.mjs take pictures. Set `window.STARBOT_PREVIEW` to a number before main.js loads to start with that many points.
+
+Fonts, both SIL Open Font License (texts in fonts/): Tektur for the title, headings, buttons and numbers, and Chakra Petch for small text. js/fonts.js holds them, so they also load in a sandboxed page.
