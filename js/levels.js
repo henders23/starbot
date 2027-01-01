@@ -7,7 +7,7 @@ const TINT=[0x74402c,0x43585c,0x7e6a3c,0x545c46,0x686c6e,0x5a5d60],HP=Math.PI/2;
 const MT=[.4,.5,0],DK=[.7,.5,0],CH=[.95,.25,0],GL=g=>[0,.5,g];
 const row=(f,a,b)=>{for(let i=a;i<b;i+=2)f(i+1);};
 // placement helpers shared by both maps
-function kit(w){const P=(t,x,y,z,o)=>w.prop(t,x,y,z,o);
+export function kit(w){const P=(t,x,y,z,o)=>w.prop(t,x,y,z,o);
   return{c:(x,z,n=1,t='crate')=>{const q=t==='crate'?.6:.36;for(let i=0;i<n;i++)P(t,x,q+i*q*2,z,{jy:rnd(-.08,.08),tint:pick(TINT)});},b:(x,z)=>P('barrel',x,.55,z),K:(x,z,y=1.1,ry=0,o={})=>P('container',x,y,z,{ry,tint:pick(TINT),...o}),
     col:(x,z,n,tint=0x85837c)=>{for(let i=0;i<n;i++)P('drum',x,.6+i*1.2,z,{tint,jy:i*.3});w.grid.fill(x-.5,z-.5,x+.5,z+.5,1);},one:(t,x,z,ry=0,o={})=>P(t,x,w.defH(t),z,{ry,...o}),
     hang:(t,x,y,z,ry=0,o={})=>{const p=P(t,x,y,z,{hang:true,ry,tint:t==='container'?pick(TINT):0xffffff,...o});w.cables.push([x,y+(p?p.def.h[1]:1),z,p]);}};}

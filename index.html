@@ -29,6 +29,7 @@ kbd{font:700 14px Tektur,"Arial Black",sans-serif;background:#2c3336;padding:2px
 /* in-game display */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:2;text-shadow:0 1px 3px #000c}
 body.play #view{cursor:none}
+#hud{transition:opacity .3s}.cin #hud{opacity:0}body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;background:#000;z-index:1;pointer-events:none;transition:height .45s}body::before{top:0}body::after{bottom:0}body.cin::before,body.cin::after{height:10vh}
 .bar{height:9px;background:#0009;overflow:hidden}.bar i{display:block;height:100%;background:var(--bone);transform-origin:left}
 #goal{position:absolute;left:18px;top:18px;transform:perspective(900px) rotateY(6deg);transform-origin:left;line-height:0}#goal canvas{display:block;border-radius:8px;opacity:.93;box-shadow:0 0 20px #0a5a2650}#goal.new canvas{animation:crtOn .28s,ping 1.1s .28s 2}#goal.hot{--ping:#ff4a30}
 @keyframes crtOn{0%{transform:scale(.02,.02);filter:brightness(4)}45%{transform:scale(1,.03);filter:brightness(4)}100%{transform:none}}@keyframes ping{0%{box-shadow:0 0 0 2px var(--ping,#3dff7c),0 0 26px var(--ping,#3dff7c)}100%{box-shadow:0 0 0 2px #0000,0 0 20px #0a5a2650}}
@@ -53,7 +54,7 @@ h1 small{display:block;font-size:.42em;letter-spacing:0;line-height:1;color:#e04
 <div id="boot">Loading the ship</div>
 <section id="menu" class="pane">
   <div><h1><small>Warbot:</small> Hullbreaker</h1><p>You are a war robot. Board the cruiser, dive through the gunfire in slow motion, and wreck whatever is in the way. Ammo is limited, so grab what they drop.</p></div>
-  <nav><button id="bCap" class="hot">Capture the bridge<small>Three rooms, two sub-bosses, one Dreadnought</small></button><button id="bSur">Survive the waves<small>Hold the arena and pick upgrades</small></button><button id="bRng">Weapons playground<small>All ten guns, endless ammo, no dying</small></button><button id="bOpt" class="thin">Settings</button><span id="best"></span></nav>
+  <nav><button id="bCap" class="hot">Capture the bridge<small>Three rooms, two sub-bosses, one Dreadnought</small></button><button id="bWrk">Wreck the warship<small>Tear it apart, piece by piece, then get out</small></button><button id="bSur">Survive the waves<small>Hold the arena and pick upgrades</small></button><button id="bRng">Weapons playground<small>All ten guns, endless ammo, no dying</small></button><button id="bOpt" class="thin">Settings</button><span id="best"></span></nav>
   <div class="keys"><span><kbd>W A S D</kbd>Move</span><span><kbd>Mouse</kbd>Aim and fire</span><span><kbd>Space</kbd>Slow-motion dive</span><span><kbd>Shift</kbd>Slow time</span><span><kbd>Right click</kbd>Zoom</span><span><kbd>G</kbd>Grenade</span><span><kbd>Q</kbd>Shockwave</span><span><kbd>1 to 0</kbd>Weapons</span><span><kbd>R</kbd>Reload</span><span><kbd>Esc</kbd>Pause</span></div>
 </section>
 <section id="hud" hidden>
