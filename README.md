@@ -36,3 +36,5 @@ Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; meta
 Fonts, both SIL Open Font License (texts in fonts/): Tektur for the title, headings, buttons and numbers, and Chakra Petch for small text. js/fonts.js holds them, so they also load in a sandboxed page.
 
 js/hud.js is the in-game display (it builds its own elements inside #hud) and js/holo.js scans the real models into line art for it. A boss gets its scanner from its model and its parts list, so nothing extra is needed for a new one.
+
+Robot dinosaurs: js/dinos.js holds the Tyrant, the Ram and the raptors (how to spawn them, how much room they need and how the player beats them is at the top of the file), js/dinopose.js moves them, js/dinopit.js is the Dinosaur pit mode. Nothing loads until `loadDinos(game)` is called. The models were made in code by `tools/dino` (`node tyrant.mjs` rewrites models/tyrant.js; js/dinomodel.js unpacks it), with no outside assets. `test/dino.mjs <quality> 'name,name'` takes pictures of every move, and `test/bot.mjs dinos 120 normal 2` plays from round 3.

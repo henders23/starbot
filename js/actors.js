@@ -43,7 +43,7 @@ export class Player{
         const v2=Math.hypot(this.vx,this.vz);this.step+=v2*dt;if(this.step>1.75){this.step=0;G.sound('step');}}
     }else{this.vx*=Math.exp(-3*dt);this.vz*=Math.exp(-3*dt);this.tilt=damp(this.tilt,1,6,dt);}
     for(const q of W.vents){const dx=q.x-this.x,dz=q.z-this.z,d=Math.hypot(dx,dz);if(d<14&&d>1.2){const f=dt*34/(1+d*.35);this.vx+=dx/d*f;this.vz+=dz/d*f;}}
-    this.move(dt);
+    if(!this.held)this.move(dt);
     // weapons
     this.cd-=dt;this.ndcd-=dt;this.recL=damp(this.recL,0,14,dt);this.recR=damp(this.recR,0,14,dt);this.bloom=damp(this.bloom,0,7,dt);
     if(this.rel>0){this.rel-=dt;if(this.rel<=0){const g=GUNS[this.gun],a=this.ammo[this.gun],n=this.magOf(this.gun)-a.m;if(g.inf)a.m+=n;else{const q=Math.min(n,a.r);a.m+=q;a.r-=q;}}}
@@ -88,7 +88,7 @@ export const TYPE={
   dread:{hp:4600,sp:1.7,rad:2,h:6,far:18,near:7,burst:44,gap:.055,dmg:6,cool:[.8,1.4],wind:.9,spread:.07,v:28,pts:20000,col:[1,.15,.25],smash:1,slam:26,boss:'Dreadnought'}};
 // hit spheres: [joint,x,y,z,radius,part,damage multiplier]
 const SH=[['shL',0,-.25,0,.22,0,.6],['shR',0,-.25,0,.22,0,.6]];
-const HS={
+export const HS={
   heavy:[['torso',0,.2,-.05,.46,0,1],['pelvis',0,-.15,0,.4,0,1],['head',0,.05,-.05,.19,0,2,1],['faR',0,-.5,0,.25,'gun',.4],['faL',0,-.5,0,.26,0,.5],...SH],
   crusher:[['torso',0,.3,-.02,.48,0,.9],['pelvis',0,-.15,0,.36,0,1],['head',0,.05,.1,.19,0,2.2,1],['faL',0,-.5,0,.3,0,.5],['faR',0,-.5,0,.3,0,.5],...SH],
   grinder:[['body',0,0,0,1.1,0,.8],['body',0,1.3,0,.44,0,1.9,1]],
@@ -96,7 +96,7 @@ const HS={
   foreman:[['torso',0,.2,.05,.42,0,.55],['pelvis',0,-.15,0,.36,0,.55],['head',0,.06,0,.2,0,1.3,1],['tank',-.12,.45,-.28,.3,'tank',.3],['tank',.2,.45,-.28,.3,'tank',.3],['faL',0,-.35,0,.28,'saw',.3],['saw',0,0,0,.3,'saw',.3],['faR',0,-.25,0,.24,'cannon',.3],['faR',0,-.65,0,.24,'cannon',.3],...SH],
   marauder:[['torso',0,.22,.35,.36,0,.7],['torso',0,.25,-.1,.42,0,.7],['torso',0,.25,-.5,.3,0,.9],['torso',.6,.28,-.1,.26,0,.5],['torso',-.6,.28,-.1,.26,0,.5],['pelvis',0,0,0,.28,0,.9],['pack',-.14,.1,0,.2,'pack',.3],['pack',.14,.1,0,.2,'pack',.3],['gunL',0,0,.3,.17,'gunL',.3],['gunL',0,0,.75,.15,'gunL',.3],['gunR',0,0,.3,.17,'gunR',.3],['gunR',0,0,.75,.15,'gunR',.3],['thL',.05,-.25,.15,.26,0,.5],['thR',-.05,-.25,.15,.26,0,.5],...SH],
   dread:[['plL',0,-.05,0,.5,'plateL',.04],['plR',0,-.05,0,.5,'plateR',.04],['core',0,0,.06,.34,'core',1],['turret',0,.8,-.3,.85,0,.1],['body',0,0,0,.85,0,.1],['head',0,0,0,.36,'head',.15],['gunR',0,-.1,.1,.5,'gatling',.1],['gunR',0,-.3,1.5,.36,'gatling',.1],['gunL',0,-.1,0,.5,'rockets',.1],['gunL',.15,-.4,1.4,.6,'rockets',.1]]};
-const PART={
+export const PART={
   heavy:{gun:{hp:120,j:['faR'],nm:'gun'}},wasp:{rotL:{hp:70,j:['wL','rL']},rotR:{hp:70,j:['wR','rR']}},
   foreman:{tank:{hp:380,j:['tank'],nm:'Fuel tank',boom:1},saw:{hp:480,j:['faL','saw'],nm:'Saw arm'},cannon:{hp:480,j:['faR'],nm:'Cannon arm'}},
   marauder:{gunL:{hp:420,j:['gunL'],nm:'Left cannon'},gunR:{hp:420,j:['gunR'],nm:'Right cannon'},pack:{hp:420,j:['pack'],nm:'Missile pack'}},
@@ -147,7 +147,7 @@ export class Enemy{
     if(this.crawl)sp=Math.min(1.7,sp*.36);
     this.strT-=dt;if(this.strT<0){this.strT=rnd(.8,2.4);this.str=pick([-1,1,1,-1,0]);}
     const hunt=t.charge||t.melee&&(!t.rocket||!this.has('cannon')||d<9&&this.has('saw'))||this.disarmed;
-    const od=(this.ord||this.panic>0)&&!(this.stun>0)?G.sq.steer(this,dt,d,B):null;if(!this.ord){this.crT=0;if(!(this.panic>0))this.hold=false;}const lift=t.slam&&!this.boss&&this.lug(dt,d,dx,dz);
+    const od=this.pack?this.pack(dt,d,dx,dz):(this.ord||this.panic>0)&&!(this.stun>0)?G.sq.steer(this,dt,d,B):null;if(!this.ord){this.crT=0;if(!(this.panic>0))this.hold=false;}const lift=t.slam&&!this.boss&&this.lug(dt,d,dx,dz);
     if(lift){mx=B.x;mz=B.z;}else if(od){mx=od.x;mz=od.z;if(this.panic>0)sp*=1.35;else if(this.ord?.k==='flank')sp*=1.25;}else if(t.charge&&this.dash>0){this.dash-=dt;mx=this.dx;mz=this.dz;sp=14;}
     else if(t.charge&&this.rev>0){this.rev-=dt;this.dx=dx/d;this.dz=dz/d;if(Math.random()<dt*50)G.fx.sparks(this.x-dx/d*.9,.1,this.z-dz/d*.9,-dx/d,.5,-dz/d,3,undefined,8);if(this.rev<=0){this.dash=1.5;this.hitP=false;G.sound('dive');}}
     else if(hunt){if(d<5&&this.los){mx=dx/d;mz=dz/d;}else{W.toward(this.x,this.z,A);mx=A.x;mz=A.z;}if(this.swing>0&&d<2){mx=mz=0;}if(!t.charge){const w=Math.sin(G.time*4+this.fa)*.4;mx+=-mz*w;mz+=mx*w;}}
@@ -227,7 +227,7 @@ export class Enemy{
     if(this.boss&&!this.half&&this.hp<this.max*.5){this.half=true;G.bossHalf(this);}
     if(this.hp<=0)G.kill(this,ix,iy,iz,head?'head':'gun');this.zone=null;}
   blastHurt(d,x,y,z,ix,iy,iz){ // explosions also tear at the nearest part
-    let b=null,bd=1e9;if(this.hs&&this.hsOk)for(const h of this.hs){if(!h.part||h.part==='core'||h.part.hp<=0)continue;const q=Math.hypot(h.p.x-x,h.p.y-y,h.p.z-z)-h.r;if(q<bd){bd=q;b=h.part;}}
+    let b=null,bd=1e9;if(this.hs&&this.hsOk)for(const h of this.hs){if(!h.part?.j||h.part.hp<=0)continue;const q=Math.hypot(h.p.x-x,h.p.y-y,h.p.z-z)-h.r;if(q<bd){bd=q;b=h.part;}}
     if(b&&bd<3&&(this.boss||Math.random()<.7)){b.hp-=d*.9;if(b.hp<=0)this.lose(b,ix,iy,iz);}this.hurt(d*(this.n==='dread'?.28:this.boss?.55:1),ix,iy,iz);}
   lose(pt,ix,iy,iz){const G=this.G,r=this.r;pt.hp=0;const q=pt.j.find(j=>!r.hide[j])||'body';const o=r.o[pt.j[0]]||r.o.torso||r.o.body;v.setFromMatrixPosition(o.matrixWorld);const x=v.x,y=v.y,z=v.z;
     G.pieces(this,pt.j,ix*.12+rnd(-3,3),rnd(4,7),iz*.12+rnd(-3,3));for(const j of pt.j)r.hide[j]=true;if(pt.k==='leg')r.lost=(r.lost||0)+1;
