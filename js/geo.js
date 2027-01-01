@@ -44,10 +44,12 @@ export class Geo{
     if(g.index)for(let i=0;i<g.index.count;i++)this.i.push(o+g.index.getX(i));
     else for(let i=0;i<gp.count;i++)this.i.push(o+i);
     return this;}
-  box(x,y,z,w,h,d,col,m,o={}){return this.add(bevelBox(w,h,d,o.b??Math.min(.04,Math.min(w,h,d)*.25),o.t),x,y,z,col,m,o.rx||0,o.ry||0,o.rz||0);}
-  cyl(x,y,z,r0,r1,h,col,m,o={}){return this.add(new THREE.CylinderGeometry(r0,r1,h,o.s||10,1,!!o.open),x,y,z,col,m,o.rx||0,o.ry||0,o.rz||0);}
-  ball(x,y,z,r,col,m,o={}){const g=new THREE.SphereGeometry(r,o.s||12,o.t||8);if(o.sc)g.scale(...o.sc);return this.add(g,x,y,z,col,m,o.rx||0,o.ry||0,o.rz||0);}
-  ring(x,y,z,r,t,col,m,o={}){return this.add(new THREE.TorusGeometry(r,t,6,o.s||20),x,y,z,col,m,o.rx||0,o.ry||0,o.rz||0);}
+  // Geo.lod=1 builds the far version: tiny parts are skipped and edges are square
+  static lod=0;
+  box(x,y,z,w,h,d,col,m,o={}){if(Geo.lod){const k=[w,h,d].sort((a,b)=>b-a);if(k[0]<.1&&!(m&&m[2]>5)||k[0]*k[1]<.005&&!(m&&m[2]>2))return this;const g=new THREE.BoxGeometry(w,h,d);if(o.t){const q=g.attributes.position;for(let i=0;i<q.count;i++)if(q.getY(i)>0)q.setXYZ(i,q.getX(i)*o.t[0]+(o.t[2]||0),q.getY(i),q.getZ(i)*o.t[1]+(o.t[3]||0));}return this.add(g,x,y,z,col,m,o.rx||0,o.ry||0,o.rz||0);}return this.add(bevelBox(w,h,d,o.b??Math.min(.04,Math.min(w,h,d)*.25),o.t),x,y,z,col,m,o.rx||0,o.ry||0,o.rz||0);}
+  cyl(x,y,z,r0,r1,h,col,m,o={}){if(Geo.lod){if(Math.max(r0,r1)*h<.0035&&!(m&&m[2]>5))return this;o={...o,s:Math.min(6,o.s||6)};}return this.add(new THREE.CylinderGeometry(r0,r1,h,o.s||10,1,!!o.open),x,y,z,col,m,o.rx||0,o.ry||0,o.rz||0);}
+  ball(x,y,z,r,col,m,o={}){if(Geo.lod)o={...o,s:8,t:5};const g=new THREE.SphereGeometry(r,o.s||12,o.t||8);if(o.sc)g.scale(...o.sc);return this.add(g,x,y,z,col,m,o.rx||0,o.ry||0,o.rz||0);}
+  ring(x,y,z,r,t,col,m,o={}){if(Geo.lod&&t<.03)return this;return this.add(new THREE.TorusGeometry(r,t,Geo.lod?4:6,Geo.lod?10:o.s||20),x,y,z,col,m,o.rx||0,o.ry||0,o.rz||0);}
   build(){const g=new THREE.BufferGeometry(),f=(a,n)=>new THREE.Float32BufferAttribute(a,n);
     g.setAttribute('position',f(this.p,3));g.setAttribute('normal',f(this.n,3));g.setAttribute('uv',f(this.u,2));
     g.setAttribute('color',f(this.c,3));g.setAttribute('aMat',f(this.m,3));g.setIndex(this.i);g.computeBoundingSphere();return g;}

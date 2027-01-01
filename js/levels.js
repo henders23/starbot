@@ -1,77 +1,98 @@
-// The two maps: the cruiser assault and the arena.
-import {World} from './world.js';
+// The maps: a three-room cruiser assault, and the survival arena.
+import * as THREE from '../vendor/three.module.min.js';
+import {Geo} from './geo.js';
 import {rnd,pick} from './util.js';
-const TINT=[0xb8512a,0x3d7a86,0xc79a35,0x6f7a52,0x8a8f94];
-const row=(w,f,a,b)=>{for(let i=a;i<b;i+=2)f(i+1);};
+import {P} from './fx.js';
+const TINT=[0xb8512a,0x3d7a86,0xc79a35,0x6f7a52,0x8a8f94],HP=Math.PI/2;
+const MT=[.4,.5,0],DK=[.7,.5,0],CH=[.95,.25,0],GL=g=>[0,.5,g];
+const row=(f,a,b)=>{for(let i=a;i<b;i+=2)f(i+1);};
+// placement helpers shared by both maps
+function kit(w){const P=(t,x,y,z,o)=>w.prop(t,x,y,z,o);
+  return{c:(x,z,n=1,t='crate')=>{const q=t==='crate'?.6:.36;for(let i=0;i<n;i++)P(t,x,q+i*q*2,z,{jy:rnd(-.08,.08),tint:pick(TINT)});},b:(x,z)=>P('barrel',x,.55,z),K:(x,z,y=1.1,ry=0,o={})=>P('container',x,y,z,{ry,tint:pick(TINT),...o}),
+    col:(x,z,n,tint=0xc4c0b6)=>{for(let i=0;i<n;i++)P('drum',x,.6+i*1.2,z,{tint,jy:i*.3});w.grid.fill(x-.5,z-.5,x+.5,z+.5,1);},one:(t,x,z,ry=0,o={})=>P(t,x,w.defH(t),z,{ry,...o}),
+    hang:(t,x,y,z,ry=0,o={})=>{const p=P(t,x,y,z,{hang:true,ry,tint:t==='container'?pick(TINT):0xffffff,...o});w.cables.push([x,y+(p?p.def.h[1]:1),z,p]);}};}
 
 export function cruiser(w){
-  w.size(-4,-20,152,40);
-  const H=w.room('Hangar',2,-10,24,20,7,'hangar'),A=w.room('Spine corridor',26,-2,14,4,3.3,'hall'),C=w.room('Cargo bay',40,-12,26,24,7,'cargo'),
-    B=w.room('Armory',66,-2,12,8,3.5,'hall'),R=w.room('Reactor',78,-12,26,24,8.6,'reactor'),G=w.room('Gallery',104,-4,14,8,3.6,'hall'),D=w.room('Bridge',118,-12,26,24,6.4,'bridge');
-  const open=(x,z0,z1)=>row(w,z=>w.edge(x,z,'open'),z0,z1);
-  open(26,-2,2);open(40,-2,2);open(66,-2,2);open(78,2,6);open(104,-2,2);open(118,-2,2);
-  row(w,x=>w.edge(x,-10,'big'),8,20);row(w,x=>w.edge(x,-2,'window'),30,36);row(w,x=>w.edge(x,2,'window'),30,36);
-  row(w,x=>w.edge(x,-4,'window'),106,116);row(w,x=>w.edge(x,4,'window'),106,116);
-  row(w,z=>w.edge(144,z,'big'),-10,10);
-  w.begin();
-  const S=w.static.bind(w);
-  // hangar: drop-ship, fuel, cover
-  S(H,8,0,6.5,7,.5,3,0x3a4045,undefined,{b:.15});H.g.box(8,1.5,6.5,6.4,1.7,2.6,0xcfc9bb,[.4,.5,0],{b:.4,t:[.8,.7]}).box(11.6,1.15,6.5,1.6,.9,1.8,0x14181c,[.3,.15,0],{b:.25}).box(8,2.3,6.5,3.6,.3,1.2,0xd8401c,[.4,.5,0],{b:.1}).box(6,1.1,4.6,2.6,.5,1.5,0x8c9296,[.4,.5,0],{b:.15}).box(6,1.1,8.4,2.6,.5,1.5,0x8c9296,[.4,.5,0],{b:.15}).cyl(4.9,1.4,5.7,.4,.5,.7,0x2a2d30,[.7,.4,0],{rz:1.57}).cyl(4.9,1.4,7.3,.4,.5,.7,0x2a2d30,[.7,.4,0],{rz:1.57}).cyl(4.53,1.4,5.7,.3,.3,.05,0xff8a30,[0,.5,4],{rz:1.57}).cyl(4.53,1.4,7.3,.3,.3,.05,0xff8a30,[0,.5,4],{rz:1.57});
-  w.solid(4.6,.5,4,12.2,2.5,8.9,{});w.grid.fill(5,5,12,8,1);
-  H.f.box(14,.005,-4,10,.02,.16,0xffb020,[0,.5,1.1],{b:.001}).box(14,.005,-8.6,10,.02,.16,0xffb020,[0,.5,1.1],{b:.001});
-  // cargo platform
-  S(C,60,0,-8.9,8,.6,6,0x5b564b);C.g.box(60,.62,-5.95,8,.05,.1,0xffb347,[0,.5,2],{b:.01});
-  // reactor core
-  const cx=91,cz=0;S(R,cx,0,cz,6.4,.5,6.4,0x343b40,undefined,{b:.1});w.solid(cx-1.5,.5,cz-1.5,cx+1.5,8.6,cz+1.5,{});w.grid.fill(cx-1.2,cz-1.2,cx+1.2,cz+1.2,1);
-  R.g.cyl(cx,4.5,cz,1.1,1.1,7.4,0x30f0d8,[0,.4,2.6],{s:20}).cyl(cx,.9,cz,1.7,2.1,.9,0x2a3034,[.7,.45,0],{s:20}).cyl(cx,7.9,cz,2.3,1.6,1.4,0x2a3034,[.7,.45,0],{s:20});for(let i=0;i<6;i++){const a=i*1.047;R.g.box(cx+Math.cos(a)*1.45,4.4,cz+Math.sin(a)*1.45,.3,7.4,.24,0x8a9094,[.45,.45,0],{ry:-a});}for(const y of[2.4,4.4,6.4])R.g.ring(cx,y,cz,1.5,.14,0xe08a20,[.4,.5,0],{rx:1.5708,s:24});
-  // bridge dais
-  S(D,134,0,0,10,.3,12,0x454b57);S(D,135.5,.3,0,6,.3,8,0x50576a);D.g.box(130.02,.62-.3,0,.05,.04,8,0x6fa8ff,[0,.5,3],{b:.005}).box(132.48,.62,0,.05,.04,8,0x6fa8ff,[0,.5,3],{b:.005});
-  S(D,136,.6,0,1.3,1.1,2.4,0x2b303b,undefined,{b:.15});D.g.box(135.9,1.72,0,1,.05,2.1,0x50c8ff,[0,.5,2.4]);
-  for(const z of[-9,9]){S(D,124,0,z,1.2,6.4,1.2,0x404754,undefined,{b:.2});D.g.box(123.37,2.4,z,.05,2.6,.14,0x6fa8ff,[0,.5,3]);}
-  // lamps
-  for(const x of[8,18])for(const z of[-6,2])w.lampAt(x,z,5.4,0xffe2c2,2.2,11);w.light(14,-10.2,13,0x7fa8ff,2.6);w.light(3,7,7,0xff7a30,1.4);w.light(10.8,-4.6,6,0xffe2c0,1.5);
-  for(const x of[29,33,37])w.lampAt(x,0,3.1,0xe8f4ff,1.5,7);
-  for(const[x,z]of[[46,-7],[46,6],[54,0],[60,8],[61,-8]])w.lampAt(x,z,5.2,x===54?0xff9a4a:0xffe9d0,2.5,11);w.light(41,-11,7,0xff5a20,1.5);w.light(65,11,7,0x3a90ff,1.6);
-  for(const x of[69,75])w.lampAt(x,2,3.3,0xe8f4ff,1.6,8);w.light(72,-1.6,4,0xff5030,1.2);
-  w.light(cx,cz-2.4,13,0x30f0d8,3);w.light(cx,cz+2.4,13,0x30f0d8,3);w.light(cx-2.4,cz,12,0x30f0d8,2.4);w.light(cx+2.4,cz,12,0x30f0d8,2.4);for(const[x,z]of[[81,-9],[81,9],[101,-9],[101,9]])w.lampAt(x,z,5.6,0xffa050,2.1,9);
-  for(const x of[107,111,115])w.lampAt(x,0,3.4,0xfff0e0,1.25,7);
-  for(const[x,z]of[[122,-6],[122,6],[130,-9],[130,9]])w.lampAt(x,z,5.2,0xcfe0ff,1.9,10);w.light(143,0,16,0xff9a5a,3.2);w.light(135,0,8,0x50a8ff,1.8);
-  // doors
-  w.dA=w.door(26,0,1,4,true,'hangar');w.dB=w.door(40,0,1,4,false,'hall');w.dC=w.door(66,0,1,4,true,'cargo');w.dD=w.door(78,4,1,4,false,'hall');w.dE=w.door(104,0,1,4,true,'reactor');w.dF=w.door(118,0,1,4,true,'hall');
-  const c=(x,z,n=1,t='crate')=>{const q=t==='crate'?.6:.36;for(let i=0;i<n;i++)w.prop(t,x,q+i*q*2,z,{jy:rnd(-.08,.08),tint:pick(TINT)});},b=(x,z)=>w.prop('barrel',x,.55,z),K=(x,z,y=1.1,ry=0,o={})=>w.prop('container',x,y,z,{ry,tint:pick(TINT),...o});
-  c(13,-3,2);c(14.3,-3);c(14,1.4);c(18.5,-7,2);c(19.8,-6.4,1);c(20.5,4,2);c(21.8,4.4);c(22,-2.4,1);c(13,1,2,'small');c(19,0,1,'small');c(23.5,7.8,2,'small');b(15.5,-3.2);b(20.3,-7.8);b(21.9,5.7);b(17,7.5);b(17.8,8);K(23,-7.6,1.1,Math.PI/2);w.blocks(17,2.6,3,4,0);
-  c(38.5,-1.3,1,'small');b(31,1.3);
-  K(45,-4);K(45,-4,3.3);K(44.5,7.5);K(51,9.5);K(51,9.5,3.3);K(55,-8.5,1.1,Math.PI/2);K(49.5,-9.5);K(63,3.5,1.1,Math.PI/2);K(54,3.5,5.1,0,{hang:true});K(48,1.5,5.3,0,{hang:true});
-  w.cables=[[54,3.5],[48,1.5]];w.blocks(50,-4.5,4,5,1);w.blocks(57,2,5,5,1);
-  for(const[x,z,n]of[[47.6,-3.6,2],[52,5.6,2],[53.3,5.4,1],[59,-4.6,1],[62.5,-7.4,1],[58,9,3],[59.3,9.6,1],[43,3.6,2],[54.6,-3,1]])c(x,z,n);for(const[x,z]of[[46.8,-6],[53.2,6.9],[60.4,8.8],[56.6,-6.2],[48.4,8.6],[61.5,-1.5],[55.6,7.5]])b(x,z);for(const[x,z,n]of[[50,-7,2],[61.3,5,2],[44,-8,3]])c(x,z,n,'small');
-  w.prop('cell',64.6,.75,-10.8);c(69,-.9);c(70.3,5,2);c(74,5,1);c(75.2,5.1,2,'small');
-  w.regs=[[83,-7.5],[99,-7.5],[99,7.5]].map(([x,z])=>w.prop('regulator',x,1.25,z,{armor:true,tag:'reg',fixed:true}));
-  w.blocks(84,-3.5,5,5,0);w.blocks(95,3.6,5,5,0);w.blocks(95.5,-8.5,4,5,1);w.blocks(86.5,5,4,5,1);
-  for(const[x,z]of[[86,-10.6],[96,10.6],[102,-2.8],[80,-1.4]])w.prop('cell',x,.75,z);for(const[x,z,n]of[[81,-4.2,1],[88,9,2],[93,-7,1],[101.5,4.6,2],[85,10,1]])c(x,z,n);for(const[x,z]of[[92,8],[82.5,1],[97.6,-3]])b(x,z);
-  for(const[x,z,r]of[[90,-11.2,0],[92,-11.2,0],[90,11.2,Math.PI],[103.2,8,-Math.PI/2],[103.2,-9,-Math.PI/2]])w.prop('console',x,.58,z,{ry:r});
-  w.blocks(109,-3.2,2,3,1);w.blocks(113,1,2,3,1);c(107.5,2.9,1,'small');c(115.5,-2.8,2,'small');
-  for(const x of[126,129])for(const z of[-7.8,-5.6,5.6,7.8])w.prop('console',x,.58,z,{ry:-Math.PI/2});for(const z of[-3.2,3.2])w.prop('console',138,1.18,z,{ry:-Math.PI/2,fixed:true});for(const x of[133,136,139])for(const s of[-1,1])w.prop('console',x,.58,s*11.2,{ry:s>0?Math.PI:0});
-  w.blocks(122.5,-5,3,3,1);w.blocks(122.5,2,3,3,1);for(const z of[-3.9,3.9])w.prop('glass',128.6,1.2,z,{ry:Math.PI/2,fixed:true});w.prop('cell',141.6,.75,-9.8);w.prop('cell',141.6,.75,9.8);c(141,7.5,1);c(140.5,-7.4,1);b(132,9.4);b(132,-9.4);
-  w.start={x:5,z:-1,yaw:Math.PI/2};
+  w.size(-4,-24,168,48);w.cables=[];
+  const A=w.room('Launch bay',0,-18,44,36,13,'hangar'),c1=w.room('Spine',44,-4,10,8,4,'hall'),B=w.room('Foundry',54,-20,46,40,15,'foundry'),c2=w.room('Gallery',100,-4,10,8,4,'hall'),C=w.room('Command deck',110,-20,48,40,14,'bridge');
+  w.areas=[A,c1,B,c2,C];
+  for(const x of[44,54,100,110])row(z=>w.edge(x,z,'open'),-2,2);
+  row(x=>w.edge(x,-18,'big'),8,36);row(x=>{w.edge(x,-4,'window');w.edge(x,4,'window');},46,52);row(x=>{w.edge(x,-4,'window');w.edge(x,4,'window');},102,108);
+  row(z=>w.edge(158,z,'big'),-18,18);row(x=>w.edge(x,-20,'big'),138,154);
+  w.begin();const S=w.static.bind(w),{c,b,K,col,one,hang}=kit(w);
+  // ---- room 1: launch bay ----
+  for(const x of[14,30]){for(const s of[-1,1])A.f.box(x+s*3.4,.005,-7,.18,.02,20,0xff9a30,GL(1.5),{b:.001});for(let i=0;i<5;i++)for(const s of[-1,1])A.f.box(x+s*.7,.005,-1.5-i*3.2,1.9,.02,.26,0xffc060,GL(1.1),{b:.001,ry:s*.6});}
+  w.signs.push(['BAY',22,.02,8,15,1.9,'floor'],['HAZ',14,.02,-16.4,8,1,'floor'],['HAZ',30,.02,-16.4,8,1,'floor'],['BAY',22,6.2,17.55,13,1.7,Math.PI],['STEP',36.5,.02,11,5,.8,'floor',HP],['DNG',5,.02,11,4,.7,'floor',HP],['HAZ',43.4,.02,0,6,.9,'floor',HP]);
+  // control booth on a low deck
+  S(A,7,0,13,9,.6,6.5,0x4a5054);A.g.box(7,.62,9.8,9,.05,.1,0xffb347,GL(2),{b:.01});for(const x of[4,6,8,10])w.prop('glass',x,1.8,10.1,{fixed:true});for(const x of[4.2,6,7.8,9.6])w.prop('console',x,1.18,11.4,{ry:0});S(A,7,0,16.3,8,4.6,1.2,0x59636a,undefined,{b:.15});A.g.box(7,2.9,15.66,6.4,1.5,.05,0xff8a30,GL(.5)).box(5.4,2.9,15.6,.9,.9,.05,0xffd090,GL(2)).box(7.3,2.8,15.6,1.8,.3,.05,0xffd090,GL(2)).box(8.9,3.1,15.6,.6,.6,.05,0xff4020,GL(2.6));
+  // gantry crane across the bay
+  for(const s of[-1,1])A.g.box(22+s*14,9.6,0,.7,.6,35,0x3a4045,MT,{b:.1}).box(22+s*14,9.95,0,.3,.14,35,0xd8a21a,MT);A.g.box(22,9.9,4,29,.9,1.2,0xd8a21a,MT,{b:.15}).box(22,9.35,4,28,.2,.5,0x2a2e32,DK).box(25,9.2,4,2.6,1,2,0x3a4045,DK,{b:.15});for(let i=0;i<14;i++)A.g.box(9+i*2,9.9,4.62,.5,.9,.03,0x1a1c1e,DK,{rz:.5});
+  one('fighter',14,-7,HP);one('fighter',30,-6,-HP);
+  one('tank',23,-11);one('tank',39,8,HP);one('rack',19,-2);one('rack',26.5,-14.5);one('coil',38,-12);one('coil',5,-9);one('pipe',20.5,16.9);one('pipe',33,16.9);one('pipe',42.9,9);one('pipe',1.2,2);one('cryo',35,13.5);one('cryo',11,2.5);one('grav',23,1.5);
+  hang('container',17,6.2,4);hang('container',29,6.4,4,0);hang('container',34.5,5.6,-9);hang('walk',22,6.8,-13);hang('walk',8,6,4.5,HP);
+  K(40,-15);K(40,-15,3.3);K(37.2,-15);K(41,14.5,1.1,HP);K(41,14.5,3.3,HP);K(17,12);K(19.6,12);K(18.2,12,3.3);K(27.5,13.6,1.1,HP);K(4,-15);
+  w.blocks(25.5,6.5,5,5,0);w.blocks(12.5,5.5,4,4,1);w.blocks(34,-1,5,5,1);w.blocks(20,-5.5,3,3,0);
+  for(const[x,z,n]of[[9,-2,1],[10.3,-2.4,2],[24,9.5,2],[25.3,9.9,1],[32,3.4,3],[33.3,3.8,1],[36,2,2],[18,-10,2],[28,-10.4,1],[31,10,2],[7,-13,2],[8.3,-13.3,1]])c(x,z,n);for(const[x,z]of[[20,7.6],[20.8,8.2],[35,-4],[35.7,-4.6],[11.5,-12],[26,-3],[37,11],[24,14],[9,7],[41.5,-8],[41.2,-7.2]])b(x,z);c(28,2,2,'small');c(15,9,3,'small');
+  one('ammobox',13,-1);one('ammobox',31,13);one('ammobox',37,-7,HP);one('ammobox',24.5,-7.5);
+  // ---- corridor 1 ----
+  one('ammobox',50,-3.2);one('pipe',53.3,3.2);w.blocks(49,1,2.5,3,1);
+  // ---- room 2: foundry ----
+  w.pool(B,64,-14,88,-10.5);w.pool(B,64,10.5,88,14);
+  for(const s of[-1,1])for(const x of[76]){B.g.box(x,.34,s*12.25,3,.12,4.6,0x4a4642,DK,{b:.03});for(let i=0;i<7;i++)B.g.box(x-1.2+i*.4,.42,s*12.25,.08,.04,4.4,0x8a8378,CH,{b:.008});w.navOpen(x-1.2,s*12.25-2.9,x+1.2,s*12.25+2.9);}
+  w.bridges=[[74.5,77.5]];
+  // plasma core with turning rings
+  const cx=77,cz=0;S(B,cx,0,cz,8,.55,8,0x35302c,undefined,{b:.12});w.solid(cx-2,.5,cz-2,cx+2,15,cz+2,{});w.grid.fill(cx-1.6,cz-1.6,cx+1.6,cz+1.6,1);
+  B.g.cyl(cx,7.5,cz,1.35,1.35,13.5,0xff7a24,GL(2.6),{s:28}).cyl(cx,1.2,cz,2.1,2.9,1.5,0x2a2623,DK,{s:28}).cyl(cx,13.2,cz,3.6,2.1,2.4,0x2a2623,DK,{s:28}).cyl(cx,2.1,cz,1.9,2.1,.4,0xc8871c,MT,{s:28});for(let i=0;i<8;i++){const a=i*.785;B.g.box(cx+Math.cos(a)*1.85,7.4,cz+Math.sin(a)*1.85,.34,11.5,.3,0x7a7268,MT,{ry:-a,b:.06}).box(cx+Math.cos(a)*3.1,.75,cz+Math.sin(a)*3.1,1.2,.5,.3,0xc8871c,MT,{ry:-a});}
+  for(const[y,R,sp,tl]of[[4.2,2.9,.5,.12],[7.4,3.4,-.35,-.16],[10.4,2.9,.6,.1]]){const g=new Geo(.9).ring(0,0,0,R,.2,0x8a8378,MT,{rx:HP,s:44}).ring(0,.16,0,R,.06,0xffa040,GL(4),{rx:HP,s:44});for(let i=0;i<6;i++){const a=i*1.047;g.box(Math.cos(a)*R,0,Math.sin(a)*R,.7,.6,.9,0xc8871c,MT,{ry:-a,b:.08}).box(Math.cos(a)*(R+.3),0,Math.sin(a)*(R+.3),.1,.3,.5,0xff8a30,GL(3),{ry:-a});}const m=new THREE.Mesh(g.build(),w.mHull);m.position.set(cx,y,cz);m.rotation.z=tl;m.castShadow=true;w.scene.add(m);w.anim.push((dt,t)=>{m.rotation.y+=sp*dt;m.position.y=y+Math.sin(t*.8+y)*.2;m.visible=w.rooms[2].fm.visible;});}
+  w.signs.push(['FND',77,.02,-7.2,13,1.7,'floor'],['HOT',60.5,.02,-12,6,.8,'floor',HP],['HOT',91.5,.02,12,6,.8,'floor',-HP],['HAZ',69,.02,-9.6,9,.9,'floor'],['HAZ',84,.02,-9.6,9,.9,'floor'],['HAZ',69,.02,9.6,9,.9,'floor'],['HAZ',84,.02,9.6,9,.9,'floor'],['FND',77,6.6,19.55,13,1.7,Math.PI],['DNG',77,6.6,-19.55,8,1.4,0]);
+  hang('ladle',69,7.2,-5);hang('ladle',85,7.2,5);hang('ladle',93,7,-12);hang('walk',62,6.5,0,HP);hang('walk',92,6.5,3,HP);hang('walk',77,6.8,8.2);hang('container',60,6.6,-15);
+  for(const[x,z]of[[62,-6],[62,6],[92,-6],[92,7]])col(x,z,6,0xb8a890);
+  one('tank',58,16.5);one('tank',96,-16.5);one('tank',84,-17.5);one('rack',96.5,13,-HP);one('rack',56.5,-11,HP);one('coil',70,17);one('coil',88,-2.5);one('coil',66.5,1.5);one('cryo',81,17);one('cryo',58,-3);one('cryo',95.5,-3);one('grav',70,6.8);one('grav',86,-7.5);for(const[x,z]of[[65,-18.9],[73,-18.9],[91,-18.9],[65,18.9],[89,18.9],[98.9,7]])one('pipe',x,z);one('cell',98,-9);one('cell',56,9);one('cell',76,17.5);
+  w.blocks(59.5,8,5,5,0);w.blocks(89,-9,5,5,1);w.blocks(71,-3,4,4,1);w.blocks(83,-8.6,4,4,0);w.blocks(66,4,3,3,0);
+  for(const[x,z,n]of[[57,4.5,2],[58.3,4.8,1],[68,-16.5,2],[80,-16.2,2],[94,1.5,2],[95.2,1,1],[72,16,2],[93.5,16.5,3],[60,12,2],[83,2.6,1],[90.5,3.6,2]])c(x,z,n);K(57,-17.5);K(57,-17.5,3.3);K(95.5,17.8);K(61.5,17.6);for(const[x,z]of[[64,8],[64.7,8.6],[79,-8],[90,9],[90.7,9.3],[72,8.6],[60,-9],[97,4],[68,7.5],[81,7.6]])b(x,z);
+  one('ammobox',59.5,-7);one('ammobox',74,-17.5);one('ammobox',80,9);one('ammobox',95,-7,HP);one('ammobox',66,16.5);
+  // ---- corridor 2 ----
+  one('ammobox',105,3.2);one('pipe',101,-3.2);w.blocks(106,-3.5,2.5,3,1);
+  // ---- room 3: command deck ----
+  S(C,148,0,0,16,.3,26,0x454d5a);S(C,150,.3,0,12,.3,20,0x525b6a);for(const[x,d,y]of[[139.98,26,.18],[143.98,20,.48]])C.g.box(x,y,0,.05,.05,d,0x6fc8ff,GL(3),{b:.005});
+  S(C,153,.6,0,2,1.2,4,0x2b303b,undefined,{b:.2});C.g.box(152.6,1.84,0,1.3,.05,3.4,0x50c8ff,GL(2.4)).box(153.6,2.3,0,.2,1.1,3.6,0x2b303b,MT,{b:.05});for(const s of[-1,1])S(C,151,.6,s*6.5,1.6,.5,1.6,0x2b303b,undefined,{b:.15});
+  w.helm=[151.4,0];
+  // hologram of the planet over the plotting table
+  S(C,128,0,0,5.4,.5,5.4,0x343b46,undefined,{b:.15});w.solid(127,0,-1,129,1.3,1,{});C.g.cyl(128,.8,0,1.5,1.9,.7,0x262b34,DK,{s:28}).ring(128,1.16,0,1.5,.07,0x6fc8ff,GL(4),{rx:HP,s:40}).cyl(128,1.12,0,1.3,1.3,.06,0x2a6a9a,GL(1.6),{s:28});
+  const hm=c=>new THREE.MeshBasicMaterial({color:new THREE.Color(c),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,wireframe:true});const gl=new THREE.Group(),g1=new THREE.Mesh(new THREE.SphereGeometry(1.5,22,14),hm(0x1a5a80)),g2=new THREE.Mesh(new THREE.TorusGeometry(2.3,.02,4,60),new THREE.MeshBasicMaterial({color:0x6fc8ff})),g3=new THREE.Mesh(new THREE.TorusGeometry(2.7,.015,4,60),new THREE.MeshBasicMaterial({color:0xff6a3c}));g2.rotation.x=1.3;g3.rotation.set(1.9,.4,0);gl.add(g1,g2,g3);gl.position.set(128,3.4,0);w.scene.add(gl);w.anim.push((dt,t)=>{g1.rotation.y+=dt*.3;g2.rotation.z+=dt*.5;g3.rotation.z-=dt*.4;gl.visible=w.rooms[4].fm.visible;if(gl.visible&&Math.random()<dt*8)w.fx.add(P.GLOW,128+rnd(-1,1),1.3,rnd(-1,1),0,1.2,0,1.4,.03,.01,1,3,5);});
+  for(const s of[-1,1]){for(const x of[119,133]){col(x,s*9,7,0xaab4c4);}for(const z of[13.5,16]){for(const x of[122,126,130,134])one('console',x,s*z,s>0?0:Math.PI);}for(const x of[116,119])one('console',x,s*6,-HP);for(const z of[3.6,9.5])one('console',142,s*z,-HP,{fixed:true});w.prop('glass',124,1.2,s*11,{fixed:true});w.prop('glass',128,1.2,s*11,{fixed:true});w.prop('glass',132,1.2,s*11,{fixed:true});
+    one('coil',138,s*15);one('rack',114,s*18.5,s>0?Math.PI:0);one('cryo',123,s*7);one('grav',136,s*5.5);one('tank',146,s*17);one('cell',155,s*16);one('cell',113,s*9);one('pipe',124,s*18.9);one('pipe',132,s*18.9);one('ammobox',121,s*17.6);one('ammobox',140.5,s*12.5,HP);one('ammobox',116,s*13);hang('walk',128,7,s*13.5);hang('walk',139,7.6,s*3.5);b(112.5,s*13);b(137,s*10.5);b(137.7,s*11);b(127,s*5);c(117.5,s*16,2);c(135.5,s*17.5,2);w.blocks(114.5,s>0?3:-6.5,3.5,4,1);w.blocks(121,s>0?2.5:-5.5,3,3,1);}
+  w.signs.push(['CMD',119.5,.02,0,10,1.5,'floor',-HP],['HAZ',111.2,.02,0,6,.9,'floor',HP],['CMD',124,6.6,19.55,13,1.7,Math.PI],['CMD',124,6.6,-19.55,13,1.7,0]);
+  // ---- lights ----
+  for(const x of[8,22,36])for(const z of[-9,3,13])w.lampAt(x,z,7.6,0xffe2c2,2.3,12.5,x===22?HP:0);w.light(15,-19,18,0x8ab4ff,3.4);w.light(29,-19,18,0x8ab4ff,3.4);w.light(2,-4,9,0xff6a20,2.2);w.light(42,0,8,0xff6a20,1.8);w.light(7,15,7,0xffa050,1.6);
+  for(const x of[46.5,51.5])w.lampAt(x,0,3.7,0xe8f4ff,1.5,7);for(const x of[102.5,107.5])w.lampAt(x,0,3.7,0xe8f4ff,1.5,7);
+  for(const[x,z]of[[cx,-3.4],[cx,3.4],[cx-3.4,0],[cx+3.4,0]])w.light(x,z,15,0xff7a2a,2.6);for(const s of[-1,1])for(const x of[67,76,85])w.light(x,s*12.2,9,0xff5010,3);for(const[x,z]of[[59,-12],[59,12],[95,-12],[95,12],[60,0],[94,0],[77,18],[77,-18]])w.lampAt(x,z,8,0xbfe0ff,1.9,11);
+  for(const[x,z]of[[116,-9],[116,9],[128,-15],[128,15],[140,-9],[140,9],[122,0],[134,0]])w.lampAt(x,z,8,0xdce8ff,1.8,11);for(const z of[-12,0,12])w.light(158,z,19,0xffb070,3);w.light(128,0,9,0x50b8ff,3);w.light(146,-20,12,0xffa060,2.4);w.light(112,0,7,0xff5030,1.2);w.light(151,0,7,0x50a8ff,1.6);
+  w.shafts.push([10,34,-18,-18,10,5,15,0x8ab4ff],[158,158,-16,16,11,-15,4,0xffb070]);
+  // ---- doors ----
+  w.gate=[w.door(44,0,1,4,true,'hangar'),w.door(54,0,1,4,false,'hall'),w.door(100,0,1,4,true,'foundry'),w.door(110,0,1,4,false,'hall')];
+  // where attackers arrive: [x,z] drops, and open-space entries for gunships
+  w.drops=[[[22,10],[34,8],[10,-4],[30,-12],[40,2],[14,14],[36,-12],[24,4],[6,6],[32,15]],[[58,-14],[58,10],[66,-1],[70,-7],[88,6],[95,-13],[95,10],[84,-3],[72,4],[90,-15],[66,-17],[82,17]],[[114,-12],[114,12],[124,-3],[124,4],[134,-12],[134,12],[138,0],[145,-8],[145,8],[120,13],[130,-7]]];
+  w.sky=[[[14,-24],[30,-24]],[[77,-16],[77,16]],[[150,-16],[150,16]]];
+  w.start={x:4,z:-3,yaw:HP};w.entry=[[4,-3],[56.5,0],[112.5,0]];
+  w.load=[{fighter:1,tank:2,container:3,barrel:6},{},{}];
 }
 
 export function arena(w){
-  w.size(-24,-24,48,48);
-  const A=w.room('Arena',-16,-16,32,32,7.4,'cargo'),N=[['N',-2,-22,4,6],['S',-2,16,4,6],['E',16,-2,6,4],['W',-22,-2,6,4]].map(([n,x,z,a,b])=>w.room(n,x,z,a,b,3.3,'hall'));
-  for(const s of[-1,1])for(const k of[-1,1]){w.edge(k,s*16,'open');w.edge(s*16,k,'open');}
-  row(w,x=>w.edge(x,-16,'window'),6,12);row(w,x=>w.edge(x,16,'window'),-12,-6);row(w,z=>w.edge(16,z,'big'),4,14);row(w,z=>w.edge(-16,z,'window'),-12,-6);
-  w.begin();
-  const S=w.static.bind(w);for(const x of[-8,8])for(const z of[-8,8])if(x*z>0)S(A,x,0,z,1.4,7.4,1.4,0x45413a,undefined,{b:.25});
-  S(A,0,0,0,7,.5,7,0x5b564b,undefined,{b:.1});A.g.box(0,.52,0,5,.03,5,0xffb347,[0,.5,.25],{b:.005});
-  for(const x of[-10,0,10])for(const z of[-10,0,10])w.lampAt(x,z,5.3,(x+z)%20?0xffe9d0:0xff9a4a,x||z?2.1:2.8,10.5);w.light(15.5,9,13,0x7fa8ff,2.4);w.light(-15,13,8,0xff5a20,1.6);w.light(15,-14,8,0x30d8ff,1.6);
-  for(const[x,z]of[[0,-19],[0,19],[19,0],[-19,0]])w.light(x,z,8,0xff3a20,1.6);
-  w.gates=[w.door(0,-16,0,4,false,'hall'),w.door(0,16,0,4,false,'hall'),w.door(16,0,1,4,false,'hall'),w.door(-16,0,1,4,false,'hall')];
+  w.size(-26,-26,52,52);w.cables=[];
+  const A=w.room('Arena',-18,-18,36,36,13,'hangar'),N=[['N',-2,-24,4,6],['S',-2,18,4,6],['E',18,-2,6,4],['W',-24,-2,6,4]].map(([n,x,z,a,b])=>w.room(n,x,z,a,b,3.3,'hall'));w.areas=[A,...N];
+  for(const s of[-1,1])for(const k of[-1,1]){w.edge(k,s*18,'open');w.edge(s*18,k,'open');}
+  row(x=>w.edge(x,-18,'window'),6,14);row(x=>w.edge(x,18,'window'),-14,-6);row(z=>w.edge(18,z,'big'),4,16);row(z=>w.edge(-18,z,'window'),-14,-6);
+  w.begin();const S=w.static.bind(w),{c,b,K,col,one,hang}=kit(w);
+  S(A,0,0,0,8,.5,8,0x5b564b,undefined,{b:.1});A.g.box(0,.52,0,6,.03,6,0xffb347,GL(.25),{b:.005});w.signs.push(['DNG',0,.56,0,4,.7,'floor'],['HAZ',0,.02,-16.8,6,.9,'floor'],['HAZ',0,.02,16.8,6,.9,'floor'],['BAY',0,6.2,-17.5,13,1.7,0]);
+  for(const x of[-11,0,11])for(const z of[-11,0,11])w.lampAt(x,z,7.5,(x+z)%22?0xffe9d0:0xff9a4a,x||z?2.1:2.8,12);w.light(18,10,16,0x8ab4ff,3.2);w.light(-17,14,9,0xff5a20,1.8);w.light(16,-15,9,0x30d8ff,1.8);for(const[x,z]of[[0,-21],[0,21],[21,0],[-21,0]])w.light(x,z,8,0xff3a20,1.6);
+  w.shafts.push([18,18,5,15,10,-13,-4,0x8ab4ff]);
+  w.gates=[w.door(0,-18,0,4,false,'hall'),w.door(0,18,0,4,false,'hall'),w.door(18,0,1,4,false,'hall'),w.door(-18,0,1,4,false,'hall')];
   w.start={x:0,z:3,yaw:Math.PI};
   w.stock=()=>{ // refill the arena between waves
-    const ok=(x,z,r)=>{let f=true;w.near(x,z,r,c=>{if(c.y1>.6&&c.x0<x+r&&c.x1>x-r&&c.z0<z+r&&c.z1>z-r)f=false;});const p=w.game.player;return f&&(!p||Math.hypot(p.x-x,p.z-z)>2.5);};
-    if(!w.first){w.first=true;w.blocks(-6.5,-10.5,5,5,0);w.blocks(2,10.5,5,5,0);w.blocks(-11,2,5,5,1);w.blocks(11,-7,5,5,1);
-      for(const[x,z]of[[5.5,0],[-5.5,0]])w.prop('container',x,5.2,z,{tint:pick(TINT),hang:true,ry:Math.PI/2});}
-    const n=t=>w.props.filter(p=>p.t===t).length;let k=0;
-    const put=(t,max,h,r)=>{for(let i=0;n(t)<max&&i<60;i++){const x=rnd(-14,14),z=rnd(-14,14);if(Math.abs(x)<4.4&&Math.abs(z)<4.4||Math.abs(x)<3&&Math.abs(z)>11||Math.abs(z)<3&&Math.abs(x)>11||!ok(x,z,r))continue;const p=w.prop(t,x,h+5+rnd(2),z,{jy:rnd(-.08,.08),tint:t==='barrel'||t==='cell'?0xffffff:pick(TINT)});if(p){p.vy=-1;p.drop=true;w.falling.add(p);if(t==='crate'&&Math.random()<.5){const q=w.prop('small',x,h+7.2,z,{tint:pick(TINT)});if(q){q.drop=true;w.falling.add(q);}}}}};
-    put('container',5,1.1,1.5);put('crate',12,.6,1);put('barrel',11,.55,.6);put('cell',3,.75,.7);};
+    const ok=(x,z,r)=>{let f=true;w.near(x,z,r,c=>{if(c.y1>.6&&c.y0<3&&c.x0<x+r&&c.x1>x-r&&c.z0<z+r&&c.z1>z-r)f=false;});const p=w.game.player;return f&&(!p||Math.hypot(p.x-x,p.z-z)>2.5);};
+    if(!w.first){w.first=true;w.blocks(-7.5,-11.5,5,5,0);w.blocks(3,11.5,5,5,0);w.blocks(-12,2,5,5,1);w.blocks(12,-7,5,5,1);for(const[x,z]of[[-9,-9],[9,9]])col(x,z,6);hang('container',6.5,6.5,0,HP);hang('container',-6.5,6.5,0,HP);hang('walk',0,6.8,-8);hang('walk',0,6.8,8);}
+    const n=t=>w.props.filter(p=>p.t===t).length;
+    const put=(t,max,r)=>{const h=w.defH(t);for(let i=0;n(t)<max&&i<60;i++){const x=rnd(-16,16),z=rnd(-16,16);if(Math.abs(x)<4.9&&Math.abs(z)<4.9||Math.abs(x)<3&&Math.abs(z)>12||Math.abs(z)<3&&Math.abs(x)>12||!ok(x,z,r))continue;const p=w.prop(t,x,h+6+rnd(2),z,{jy:rnd(-.08,.08),tint:['crate','container'].includes(t)?pick(TINT):0xffffff});if(p){p.vy=-1;p.drop=true;w.falling.add(p);}}};
+    put('container',5,1.6);put('tank',2,1.9);put('rack',2,1.3);put('coil',2,1);put('cryo',2,1);put('grav',2,1);put('crate',16,1);put('barrel',14,.6);put('cell',2,.7);put('ammobox',4,.8);};
 }

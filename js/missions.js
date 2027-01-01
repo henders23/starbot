@@ -1,56 +1,49 @@
 // Mission scripts. Each returns an object with update(dt) and hooks that the game calls.
 import {rnd,pick} from './util.js';
 
-export function capture(G){const W=G.world,S={stage:0,t:0,wave:0};
-  const many=(n,pts,o)=>pts.forEach(([x,z,yaw],i)=>setTimeoutG(i*(o?.gap||0),()=>G.spawn(n,x,z,{yaw,...o})));
-  const Q=[];const setTimeoutG=(t,f)=>t?Q.push({t,f}):f();
-  const clear=()=>!G.enemies.some(e=>e.alive)&&!Q.length;
-  const save=()=>G.checkpoint(S.stage);
-  // patrols placed ahead of time
-  const setup={
-    0(){many('trooper',[[17,-4.6,1.6],[18.2,-5,-1.2],[22.5,1.4,1.2],[20.6,7.2,2.6]],{idle:true});G.goal('Clear the hangar');},
-    1(){many('trooper',[[37.2,-1,-1.57],[38.6,.9,-1.57],[35.6,.2,-1.57]],{idle:true});W.dA.locked=false;G.goal('Push down the spine corridor',[33,1.5,0]);},
-    2(){W.dA.locked=false;many('trooper',[[47,1,-1.57],[52.5,-2,0],[53.6,1,1.5],[58,5,2]],{idle:true});many('hunter',[[61,-7,-1.5]],{idle:true});G.goal('Take the cargo bay',[46,1.5,0]);},
-    3(){W.dA.locked=W.dC.locked=false;G.pickup('gun',70,2.4,3);G.pickup('hp',73,.2);G.pickup('ammo',74,3.4);G.pickup('nade',72,1.4);G.goal('Grab the Sunlance, then enter the reactor',[78,1.5,4]);},
-    4(){W.dA.locked=W.dC.locked=false;W.regs.forEach(r=>{if(r)r.armor=false;});G.goal('Destroy the coolant regulators');G.marks=W.regs.filter(r=>r);many('trooper',[[85,8,0],[95,-5,0],[97,7.8,0]],{});many('drone',[[92,5],[92,-6]],{});},
-    5(){for(const d of[W.dA,W.dC,W.dE])d.locked=false;W.regs.forEach(r=>r&&r.alive&&(r.armor=false,W.kill(r,0,0,0)));G.marks=[];G.alarm=true;G.sound('alarm');many('trooper',[[110.5,-2.6,-1.57],[112,2.4,-1.57],[114.5,-1,-1.57],[115.5,2,-1.57],[116.6,-.6,-1.57]],{idle:true});many('hunter',[[116,-2.4,-1.57]],{idle:true});G.goal('Cross the gallery. Mind the windows',[111,1.5,0]);},
-    6(){for(const d of[W.dA,W.dC,W.dE,W.dF])d.locked=false;G.alarm=false;G.goal('Storm the bridge',[120,1.5,0]);},
-    7(){}};
-  const P=()=>G.player;
-  const go=n=>{S.stage=n;S.t=0;S.wave=0;S.flag=false;setup[n]();save();};
-  const ev=[
-    ()=>{if(clear()){if(S.wave===0){S.wave=1;G.say('Boarding alarm. Reinforcements dropping in');many('trooper',[[14,5],[19,-8],[23,5.6]],{drop:6.5,gap:.4});many('mite',[[22,0],[23,1]],{drop:6.5,gap:.3});}else{G.finale();G.say('Hangar secure');go(1);}}},
-    ()=>{if(clear()&&P().x>30||P().x>39)go(2);},
-    ()=>{if(clear()&&(P().x>41||S.wave)){S.wave++;if(S.wave===1){G.say('They are dropping from the gantry');many('trooper',[[46,-2],[50,4],[58,-2],[62,8]],{drop:6.4,gap:.35});many('drone',[[56,6],[50,-8]],{drop:6});G.pickup('gun',60,-9,2);G.goal('Hold the cargo bay. A Thresher is on the platform');}
-        else if(S.wave===2){many('heavy',[[62,0]],{drop:6});many('mite',[[44,10],[46,10.5],[48,-10.5],[62,10],[64,-5]],{drop:6,gap:.25});many('hunter',[[57,8.2],[50,-1]],{drop:6.3,gap:.5});G.say('Heavy unit inbound');}
-        else{G.finale();G.say('Cargo bay secure');G.pickup('hp',62,0);go(3);}}},
-    ()=>{if(P().x>80)go(4);},
-    dt=>{S.rt=(S.rt||2)-dt;const left=W.regs.filter(r=>r&&r.alive).length;G.goal('Destroy the coolant regulators',null,`${3-left} of 3`);G.marks=W.regs.filter(r=>r&&r.alive);const n=G.enemies.filter(e=>e.alive).length;
-      if(left&&S.rt<0&&n<7){S.rt=rnd(3.2,5);const s=pick([[81,9],[101,0],[92,-10],[94,10],[82,-8]]);G.spawn(pick(['trooper','trooper','hunter','mite','drone']),s[0],s[1],{drop:7.5});if(Math.random()<.4)G.spawn('mite',s[0]+1,s[1],{drop:7.5});}
-      if(left<2&&!S.flag){S.flag=true;G.say('Heavy unit inbound');G.spawn('heavy',100,2,{drop:7.5});}
-      if(!left){G.marks=[];if(!S.boom){S.boom=true;G.say('Coolant gone. The reactor is running hot');G.shake(1);G.alarm=true;}if(clear()){G.finale();G.pickup('hp',101,1.6);G.pickup('ammo',101,-1.6);go(5);}else G.goal('Finish them off');}},
-    ()=>{if(clear()||P().x>117)go(6);},
-    ()=>{if(P().x>120.5&&!S.flag){S.flag=true;W.dF.locked=true;const e=G.spawn('warden',131,0,{drop:5.5});G.boss=e;many('trooper',[[126,-9.5],[126,9.5]],{drop:5.5,gap:.5});G.goal('Scrap the Warden');G.say('Warden unit online');}
-      if(S.flag){const b=G.boss,n=G.enemies.filter(e=>e.alive&&e!==b).length;S.rt=(S.rt||8)-G.dt;if(b&&b.alive&&S.rt<0&&n<3){S.rt=rnd(7,10);G.spawn(pick(['trooper','hunter','mite']),rnd(122,126),pick([-8,8]),{drop:5.5});}
-        if(b&&!b.alive&&clear()){G.finale();G.boss=null;S.stage=7;S.prog=0;S.rt=1;G.say('Bridge is yours. Plug in at the helm');G.pickup('hp',132,4);G.pickup('ammo',132,-4);G.pickup('nade',131,0);}}},
-    dt=>{const near=Math.hypot(P().x-135,P().z)<3.6;if(near)S.prog+=dt/32;G.goal(near?'Hold the helm while you take control':'Return to the helm',near?null:[134.6,1.8,0],Math.floor(Math.min(1,S.prog)*100)+'%',S.prog);
-      S.rt-=dt;const n=G.enemies.filter(e=>e.alive).length;if(S.rt<0&&n<8&&S.prog<.94){S.rt=rnd(1.6,2.9);G.spawn(pick(['trooper','trooper','hunter','mite','mite','drone']),pick([120.5,123,127,141]),rnd(-9,9),{drop:5.5});if(S.prog>.5&&!S.hv){S.hv=true;G.say('Heavy unit inbound');G.spawn('heavy',121,0,{drop:5.5});}}
-      if(S.prog>=1&&!S.done){S.done=true;G.enemies.forEach((e,i)=>e.alive&&setTimeoutG(.1+i*.13,()=>e.alive&&G.kill(e,rnd(-4,4),5,rnd(-4,4),'hack')));setTimeoutG(1.8,()=>G.win());G.goal('Ship captured');G.say('Ship captured');}}];
-  return{S,start(n=0){go(Math.min(n,6));const p=[[5,-1],[25,0],[39,0],[67.5,0],[79.5,4],[103,0],[117,0]][Math.min(n,6)];if(n){P().x=p[0];P().z=p[1];}if(n>2)P().give(2);if(n>3)P().give(3);},
-    update(dt){S.t+=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0){const q=Q.splice(i,1)[0];q.f();}ev[S.stage](dt);}};}
+const live=G=>G.enemies.filter(e=>!e.gone).length;
+const mix=(o,m=1)=>{const L=[];for(const k in o)for(let i=0;i<Math.round(o[k]*m);i++)L.push(k);return L.sort(()=>Math.random()-.5);};
+const ROOMS=[
+  {goal:'Clear the launch bay',cap:17,idle:{trooper:8,hunter:1},foes:{trooper:13,hunter:4,reaper:4,spider:3,grinder:2,wasp:1},boss:'widow',hint:'Shoot its legs off',adds:['trooper','trooper','reaper'],guns:[[2,24,-1],[5,30,6],[4,36,-6]],done:'Launch bay cleared',next:'Push through to the foundry',to:[47,1.5,0]},
+  {goal:'Clear the foundry',cap:20,idle:{trooper:6,hunter:3,reaper:2},foes:{trooper:13,hunter:7,reaper:7,spider:5,grinder:4,heavy:2,wasp:2},boss:'foreman',hint:'Hit the fuel tank on its back',adds:['trooper','hunter','reaper','grinder'],guns:[[3,60,2.5],[6,70,-5],[7,82,6]],done:'Foundry cleared',next:'Storm the command deck',to:[103,1.5,0]},
+  {goal:'Clear the command deck',cap:20,idle:{trooper:6,hunter:3,heavy:1},foes:{trooper:9,hunter:6,reaper:6,spider:4,grinder:2,heavy:1,wasp:3},guns:[[8,113,3],[9,122,-5]],boss:'dread',hint:'Break both chest plates to reach the core',adds:['trooper','hunter','reaper','trooper','spider'],done:'Ship captured'}];
+
+export function capture(G){const W=G.world,S={stage:0,ph:'enter',t:0,q:[],sp:0,tot:1},P=()=>G.player,Q=[],later=(t,f)=>Q.push({t,f});
+  const far=i=>{const L=W.drops[i].filter(([x,z])=>Math.hypot(x-P().x,z-P().z)>6);return pick(L.length?L:W.drops[i]);};
+  const drop=(k,i,o)=>{const[x,z]=far(i);return G.spawn(k,x+rnd(-1,1),z+rnd(-1,1),{drop:9+rnd(3),...o});};
+  const setup=i=>{S.stage=i;S.ph='enter';const R=ROOMS[i];S.q=mix(R.foes,1.3);const I=mix(R.idle);S.tot=S.q.length+I.length;const D=[...W.drops[i]].sort(()=>Math.random()-.5);I.forEach((k,n)=>{const[x,z]=D[n%D.length];G.spawn(k,x+rnd(-1.5,1.5),z+rnd(-1.5,1.5),{idle:true,yaw:rnd(6.28)});});
+    for(const[g,x,z]of R.guns)if(!P().own[g]){const a=W.free(x,z)?[x,z]:[...W.drops[i]].sort((p,q)=>Math.hypot(p[0]-x,p[1]-z)-Math.hypot(q[0]-x,q[1]-z))[0];G.pickup('gun',a[0],a[1],g);}};
+  return{S,start(n=0){for(let i=0;i<n;i++)W.gate[i*2].locked=false;const[x,z]=W.entry[n];P().x=x;P().z=z;P().yaw=Math.PI/2;for(let i=0;i<n;i++)for(const q of ROOMS[i].guns)P().give(q[0]);setup(n);if(n)G.goal(ROOMS[n].goal,null);},
+    update(dt){S.t+=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();
+      const i=S.stage,R=ROOMS[i],n=live(G),p=P(),inside=p.x>W.entry[i][0]-1.5;
+      if(S.ph==='enter'){if(inside){G.goal(R.goal,null,`${S.q.length+n} left`,0);if(!G.calm)S.ph='fight';}}
+      else if(S.ph==='fight'){S.sp-=dt;if(S.q.length&&S.sp<0&&n<R.cap){S.sp=n<8?rnd(.5,1):rnd(1.2,2.2);for(let k=0;k<3&&S.q.length;k++){drop(S.q.pop(),i);}if(S.q.length===Math.floor(S.tot*.35))G.say('Reinforcements inbound');}
+        G.goal(R.goal,null,`${S.q.length+n} left`,1-(S.q.length+n)/S.tot);
+        if(!S.q.length&&n<3){S.ph='boss';S.wait=1.6;G.alarm=true;G.sound('alarm');G.pickup('hp',p.x+2,p.z);G.pickup('ammo',p.x-2,p.z);}}
+      else if(S.ph==='boss'){if(S.wait>0){S.wait-=dt;if(S.wait<=0){const s=i===2?[139,0]:i===1?[88,2]:[22,2];const q=Math.hypot(s[0]-p.x,s[1]-p.z)<7?far(i):s;const e=G.boss=G.spawn(R.boss,q[0],q[1],{drop:10});G.intro(e);later(2.4,()=>G.say(R.hint));G.goal('Destroy '+(R.boss==='foreman'?'the Foreman':'the '+e.t.boss),null,R.hint);}return;}
+        const b=G.boss;S.sp-=dt;if(b.alive&&S.sp<0){S.sp=rnd(3,5)/G.diff.agg;if(n<(i===2?8:6))drop(pick(R.adds),i);if(Math.random()<.3)G.pickup(Math.random()<.65?'ammo':'hp',...far(i));}
+        if(!b.alive){if(!S.fell){S.fell=true;G.enemies.forEach((e,k)=>{if(e.alive)later(.6+k*.16,()=>e.alive&&G.kill(e,rnd(-4,4),5,rnd(-4,4),'hack'));});}
+          if(b.gone&&!G.enemies.some(e=>e.alive)){S.fell=false;G.boss=null;G.alarm=false;if(i===2){S.ph='won';G.goal(R.done,null);G.say(R.done);later(1.6,()=>G.win());return;}
+            W.gate[i*2].locked=false;W.gate[i*2].hold=true;G.say(R.done);G.calm=true;G.pickup('hp',b.x,b.z+1.5);G.pickup('ammo',b.x+1.5,b.z);G.pickup('ammo',b.x-1.5,b.z);G.pickup('nade',b.x,b.z-1.5);setup(i+1);G.checkpoint(i+1);G.goal(R.next,R.to);}}}}};}
 
 export const PERKS=[
   ['Hot barrels','All guns fire 25% faster',m=>m.rate*=1.25],['Tungsten rounds','Bullets hit 30% harder',m=>m.dmg*=1.3],['Deep magazines','Magazines hold 50% more',m=>m.mag*=1.5],
   ['Bigger bangs','Your explosions grow 35%',m=>m.boom*=1.35],['Scrap eater','Every kill repairs 4 health',m=>m.leech+=4],['Overclock','Slow motion lasts 45% longer',m=>m.focus*=1.45],
-  ['Ablative plating','Take 22% less damage',m=>m.armor*=.78],['Servo boost','Move and dive 15% faster',m=>m.speed*=1.15],['Ricochet','Bullets bounce once more off walls',m=>m.bounce+=1],['Wide bore','The Breaker fires 3 more pellets',m=>m.pel+=1]];
+  ['Ablative plating','Take 22% less damage',m=>m.armor*=.78],['Servo boost','Move and dive 15% faster',m=>m.speed*=1.15],['Ricochet','Bullets bounce once more off walls',m=>m.bounce+=1],['Wide bore','The Breaker fires 3 more pellets',m=>m.pel+=1],['Ammo printer','Every kill makes a few rounds for each gun',m=>m.print+=.03]];
 
-export function survive(G){const W=G.world,S={wave:0,t:2.5,q:[],rest:true};
-  const doors=[[0,-19.5],[0,19.5],[19.5,0],[-19.5,0]];
-  const begin=()=>{S.wave++;S.rest=false;const n=S.wave,L=[],add=(k,c)=>{for(let i=0;i<c;i++)L.push(k);};add('trooper',3+Math.floor(n*1.5));add('mite',n>1?Math.min(14,n*1.6|0):0);add('hunter',n>2?n-1:0);add('drone',n>1?Math.min(9,n):0);add('heavy',n>3?Math.floor((n-1)/3):0);if(n%5===0)L.push('warden');L.sort(()=>Math.random()-.5);S.q=L;S.total=L.length;S.sp=0;
-    G.say('Wave '+n);G.sound('alarm');if(n>1)G.alarm=n%5===0;};
-  return{S,start(){W.stock();G.goal('Get ready');const p=G.player;p.own=[true,true,false,false];},
+export function survive(G){const W=G.world,S={wave:0,t:2.5,q:[],rest:true},doors=[[0,-20],[0,20],[20,0],[-20,0]],BIG=['widow','foreman','dread'];
+  const begin=()=>{S.wave++;S.rest=false;const n=S.wave;S.q=mix({trooper:5+Math.floor(n*1.6),hunter:n>1?n:0,reaper:n>1?n:1,spider:n>2?Math.ceil(n/2):0,grinder:n>2?Math.ceil(n/3):0,wasp:n>3?Math.ceil(n/3):0,heavy:n>3?Math.floor(n/3):0});
+    if(n%4===0)S.q.splice(S.q.length>>1,0,BIG[(n/4-1)%3]);S.total=S.q.length;S.sp=0;G.say('Wave '+n);G.sound('alarm');G.alarm=n%4===0;};
+  return{S,start(){W.stock();G.goal('Get ready',null);},
     update(dt){if(S.rest){S.t-=dt;G.goal('Next wave in',null,Math.max(0,Math.ceil(S.t))+' s');if(S.t<=0)begin();return;}
-      S.sp-=dt;const live=G.enemies.filter(e=>e.alive).length;
-      if(S.q.length&&S.sp<0&&live<6+Math.min(8,S.wave)){S.sp=Math.max(.25,1.1-S.wave*.07);const k=S.q.pop(),side=pick(doors),air=Math.random()<.35;const e=G.spawn(k,air?rnd(-12,12):side[0]+rnd(-.8,.8),air?rnd(-12,12):side[1]+rnd(-.8,.8),{drop:air?6.6:undefined,hp:1+S.wave*.04});if(k==='warden')G.boss=e;}
-      G.goal('Wave '+S.wave,null,`${S.q.length+live} left`,1-(S.q.length+live)/S.total);
-      if(!S.q.length&&!live){S.rest=true;S.t=5;G.alarm=false;G.boss=null;G.finale();W.stock();const w=S.wave;G.stats.wave=w;G.pickup('hp',1,2.2);G.pickup('ammo',-1,2.2);if(w%2===0)G.pickup('nade',0,-2);if(w===1)G.pickup('gun',0,1,2);if(w===3)G.pickup('gun',0,1,3);G.offerPerk();}}};}
+      S.sp-=dt;const n=live(G);
+      if(S.q.length&&S.sp<0&&n<9+Math.min(9,S.wave)){S.sp=n<6?.15:Math.max(.2,.8-S.wave*.07);const k=S.q.pop(),big=BIG.includes(k),side=pick(doors),air=big||k==='wasp'||Math.random()<.4;const a=rnd(6.28),r=rnd(7,13),e=G.spawn(k,air?Math.cos(a)*r:side[0]+rnd(-.8,.8),air?Math.sin(a)*r:side[1]+rnd(-.8,.8),{drop:air?10:undefined,hp:1+S.wave*.04});if(big){G.boss=e;G.intro(e);}}
+      G.goal('Wave '+S.wave,null,`${S.q.length+n} left`,1-(S.q.length+n)/S.total);
+      if(!S.q.length&&!n){S.rest=true;S.t=5;G.alarm=false;G.boss=null;W.stock();const w=S.wave;G.stats.wave=w;G.pickup('hp',1,2.2);G.pickup('ammo',-1,2.2);G.pickup('ammo',0,3);if(w%2===0)G.pickup('nade',0,-2);const g=[2,5,4,6,3,7,9,8][w-1];if(g)G.pickup('gun',0,1,g);G.offerPerk();}}};}
+
+// Every weapon, endless ammo and a steady supply of volunteers
+export function range(G){const W=G.world,S={q:[],k:0,sp:0},KINDS=['trooper','trooper','hunter','reaper','trooper','spider','grinder','hunter','heavy','wasp','reaper'];
+  return{S,start(){W.stock();const p=G.player;p.own.fill(true);p.mod.inf=p.mod.god=true;p.mod.armor=.3;p.ammo.forEach((a,i)=>a.m=p.magOf(i));G.calm=false;G.goal('Weapons playground',null,'Keys 1 to 0, or the mouse wheel');},
+    update(dt){S.sp-=dt;S.r=(S.r||0)+dt;if(S.r>22){S.r=0;W.stock();}const n=live(G),p=G.player;if(p.hp<p.max)p.hp=Math.min(p.max,p.hp+dt*12);if(p.nades<3)p.nades=3;
+      if(n<13&&S.sp<0){S.sp=n<6?.25:.7;S.k++;const a=rnd(6.28),r=rnd(6,15),big=S.k%70===0&&!G.boss?.alive;const e=G.spawn(big?pick(['widow','foreman','dread']):pick(KINDS),Math.cos(a)*r,Math.sin(a)*r,{drop:10});e.alert?.();if(big){G.boss=e;G.intro(e);}}
+      if(G.boss&&!G.boss.alive&&G.boss.gone)G.boss=null;}};}

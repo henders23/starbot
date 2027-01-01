@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Starbot 5</title>
-<meta name="claude:search" content="Starbot 5 is a browser 3D third-person shooter. You play a war robot boarding an enemy starship, diving in slow motion, shooting enemy robots and wrecking the scenery. It has a capture-the-bridge mission and an endless wave survival mode, with a metal-and-orange sci-fi look. Also known as a bullet-time action game or robot shooter.">
+<meta name="claude:search" content="Starbot 5 is a browser 3D third-person shooter. You play a war robot boarding an enemy starship, diving in slow motion, shooting enemy robots, giant mechanical spiders and bosses, and wrecking the scenery. It has a three-room capture-the-bridge mission and an endless wave survival mode, with a metal-and-orange sci-fi look. Also known as a bullet-time action game or robot shooter.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=Saira:wght@400;500;600&display=swap">
 <style>
@@ -31,43 +31,46 @@ kbd{font:700 15px "Saira Condensed",sans-serif;background:#2c3336;padding:2px 7p
 #hud{position:fixed;inset:0;pointer-events:none;z-index:2;text-shadow:0 1px 3px #000c}
 body.play #view{cursor:none}
 .bar{height:9px;background:#0009;overflow:hidden}.bar i{display:block;height:100%;background:var(--bone);transform-origin:left}
-#goal{position:absolute;left:26px;top:22px;max-width:min(330px,46vw)}#goalT{font:700 25px/1.1 "Saira Condensed",sans-serif}#goalS{color:var(--red);font:700 21px "Saira Condensed",sans-serif}#goalB{margin-top:6px;width:220px}#goalB i{background:var(--red)}
+#goal{position:absolute;left:26px;top:22px;max-width:min(330px,29vw)}#goalT{font:700 25px/1.1 "Saira Condensed",sans-serif}#goalS{color:var(--red);font:700 21px "Saira Condensed",sans-serif}#goalB{margin-top:6px;width:min(220px,100%)}#goalB i{background:var(--red)}
 #dmg{position:absolute;right:26px;top:22px;text-align:right;font-size:15px}#bill{font:700 28px/1 "Saira Condensed",sans-serif}
 #combo{position:absolute;right:26px;top:96px;text-align:right;width:120px}#comboN{font:800 60px/1 "Saira Condensed",sans-serif;color:var(--red)}#comboT{background:var(--red)!important;transform-origin:right!important}
 #vit{position:absolute;left:26px;bottom:24px;width:min(270px,34vw)}#vit .row{display:flex;align-items:baseline;gap:8px}#hpN{font:800 50px/1 "Saira Condensed",sans-serif}#hpB.low{background:var(--red)}#fc{height:6px;margin-top:6px}#fcB{background:var(--ice)!important}#vit .bar:first-of-type{height:12px}
-#arm{position:absolute;right:26px;bottom:24px;text-align:right}#mag{font:800 62px/.9 "Saira Condensed",sans-serif}#res{font:700 24px "Saira Condensed",sans-serif;margin-left:8px}#gunN{font:700 22px "Saira Condensed",sans-serif}#guns{display:flex;justify-content:flex-end;gap:5px;margin-top:6px}#guns i{font:700 15px/24px "Saira Condensed",sans-serif;width:26px;text-align:center;background:#0008;color:#777}#guns .own{color:var(--bone)}#guns .sel{background:var(--bone);color:var(--ink);text-shadow:none}
+#arm{position:absolute;right:26px;bottom:24px;text-align:right}#mag{font:800 62px/.9 "Saira Condensed",sans-serif}#res{font:700 24px "Saira Condensed",sans-serif;margin-left:8px}#gunN{font:700 22px "Saira Condensed",sans-serif}#gunD{font-size:15px;line-height:1.2;color:var(--dim);max-width:230px;margin:0 0 4px auto}#guns{display:flex;justify-content:flex-end;gap:5px;margin-top:6px}#guns i{font:700 15px/24px "Saira Condensed",sans-serif;width:26px;text-align:center;background:#0008;color:#777}#guns .own{color:var(--bone)}#guns .sel{background:var(--bone);color:var(--ink);text-shadow:none}
 #cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;--c:#fffd}#cross::before,#cross::after{content:"";position:absolute;inset:0;background:linear-gradient(var(--c),var(--c)) 50% 0/2px 7px no-repeat,linear-gradient(var(--c),var(--c)) 50% 100%/2px 7px no-repeat,linear-gradient(var(--c),var(--c)) 0 50%/7px 2px no-repeat,linear-gradient(var(--c),var(--c)) 100% 50%/7px 2px no-repeat}#cross::after{inset:12px;background:var(--c);border-radius:50%}#cross.hot{--c:var(--red)}
 #hit{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;opacity:0;transform:rotate(45deg);background:linear-gradient(#fff,#fff) 50% 0/2px 9px no-repeat,linear-gradient(#fff,#fff) 50% 100%/2px 9px no-repeat,linear-gradient(#fff,#fff) 0 50%/9px 2px no-repeat,linear-gradient(#fff,#fff) 100% 50%/9px 2px no-repeat}#hit.on{animation:h .16s}#hit.kill{animation:h .34s;filter:drop-shadow(0 0 1px red) sepia(1) saturate(20) hue-rotate(-40deg);scale:1.35}@keyframes h{0%{opacity:1}100%{opacity:0}}
 #dir{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px;opacity:0;background:radial-gradient(ellipse 70px 16px at 50% 9px,#ff3a18,#0000 70%)}#dir.on{animation:h .8s}
 #say{position:absolute;left:0;right:0;top:19%;text-align:center;font:800 clamp(28px,4.6vw,50px)/1.05 "Saira Condensed",sans-serif;opacity:0;padding:0 16px}#say.on{animation:s 2.4s}@keyframes s{0%{opacity:0;transform:translateY(8px)}8%,75%{opacity:1;transform:none}100%{opacity:0}}
-#bossW{position:absolute;left:50%;top:22px;width:min(430px,36vw);transform:translateX(-50%);text-align:center;font:700 22px "Saira Condensed",sans-serif}#bossB{background:var(--red)!important}
+#bossW{position:absolute;left:50%;top:22px;width:min(430px,32vw);transform:translateX(-50%);text-align:center;font:700 22px "Saira Condensed",sans-serif}#bossB{background:var(--red)!important}#bossW .bar{height:13px}#pips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin-top:6px;font-size:15px;font-weight:700}#pips span{display:block;min-width:16px}#pips span::after{content:"";display:block;height:4px;background:linear-gradient(90deg,var(--bone) var(--k),#0009 var(--k))}#pips .off{color:#8a8880;text-decoration:line-through}#pips .off::after{background:#0009}
+#talk div{position:absolute;left:0;top:0;font:700 17px/1.1 "Saira Condensed",sans-serif;background:var(--bone);color:var(--ink);padding:5px 9px;border-radius:3px;text-shadow:none;white-space:nowrap}#talk div::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid #0000;border-top-color:var(--bone);border-bottom:0}#mag.low,#res.low{color:var(--red)}
 #marks div{position:absolute;left:0;top:0;font:700 16px "Saira Condensed",sans-serif;padding-left:16px}#marks div::before{content:"";position:absolute;left:-6px;top:5px;width:12px;height:12px;background:var(--red);transform:rotate(45deg);box-shadow:0 0 0 2px #0009}
 #fps{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:14px}
-#pad{display:none}.touch #pad{display:block}.touch #arm{bottom:auto;right:auto;left:26px;top:88px;text-align:left}.touch #guns{display:none}.touch #mag{font-size:40px}.touch #combo{top:220px}.touch #vit{bottom:12px;left:50%;transform:translateX(-50%)}.touch #hpN{font-size:30px}.touch #dmg{right:80px}.touch #goalT{font-size:20px}
+#pad{display:none}.touch #pad{display:block}.touch #arm{bottom:auto;right:auto;left:26px;top:88px;text-align:left}.touch #guns,.touch #gunD{display:none}.touch #mag{font-size:40px}.touch #combo{top:220px}.touch #vit{bottom:12px;left:50%;transform:translateX(-50%)}.touch #hpN{font-size:30px}.touch #dmg{right:80px}.touch #goalT{font-size:20px}
 #pad button{position:fixed;pointer-events:auto;clip-path:none;border-radius:50%;width:64px;height:64px;padding:0;text-align:center;font-size:16px;background:#1a1f22b0;color:var(--bone);border:2px solid #fff5}#pad #tFire{width:94px;height:94px;right:24px;bottom:74px;background:#ff5226b0;font-size:22px}#tDive{right:130px;bottom:48px}#tSlow{right:128px;bottom:126px}#tNade{right:52px;bottom:182px}#tShock{right:128px;bottom:204px}#tGun{right:200px;bottom:30px}#pad #tPause{right:14px;top:14px;width:48px;height:48px}
 #stick{position:fixed;left:30px;bottom:50px;width:120px;height:120px;border:2px solid #fff6;border-radius:50%;opacity:.35}#stick i{position:absolute;left:34px;top:34px;width:48px;height:48px;border-radius:50%;background:#fff9}
 @media(max-width:640px){#tally{grid-template-columns:repeat(2,minmax(0,1fr))}#menu{background:linear-gradient(0deg,#07090aee 0,#07090a90 45%,#0000 75%)}#menu .keys{display:none}#cards button{width:100%}.touch #bossW{top:84px}}
-@media(orientation:portrait){#menu p{display:none}.touch #vit{bottom:auto;top:84px;left:26px;transform:none;width:130px}.touch #arm{top:160px}.touch #goal{max-width:44vw}}
+@media(orientation:portrait){#menu p{display:none}.touch #vit{bottom:auto;top:84px;left:26px;transform:none;width:130px}.touch #arm{top:160px}.touch #goal{max-width:54vw}}
 @media(pointer:coarse){#menu .keys{display:none}}
+@media(max-height:680px){#menu p{display:none}h1{font-size:clamp(56px,10vw,96px)}nav small{display:none}}
 @media(max-height:520px){#menu p{display:none}h1{font-size:64px}button{min-height:44px;padding:8px 18px;font-size:19px}nav small{display:none}}
 @media(prefers-reduced-motion:reduce){#say.on{animation-timing-function:steps(1)}}
 </style></head><body class="menu">
 <canvas id="view"></canvas>
 <div id="boot">Loading the ship</div>
 <section id="menu" class="pane">
-  <div><h1>Starbot 5</h1><p>You are a war robot. Board the cruiser, dive through the gunfire in slow motion, and wreck whatever is in the way.</p></div>
-  <nav><button id="bCap" class="hot">Capture the bridge<small>Fight from the hangar to the helm</small></button><button id="bSur">Survive the waves<small>Hold the arena and pick upgrades</small></button><button id="bOpt" class="thin">Settings</button><span id="best"></span></nav>
-  <div class="keys"><span><kbd>W A S D</kbd>Move</span><span><kbd>Mouse</kbd>Aim and fire</span><span><kbd>Space</kbd>Slow-motion dive</span><span><kbd>Shift</kbd>Slow time</span><span><kbd>Right click</kbd>Zoom</span><span><kbd>G</kbd>Grenade</span><span><kbd>Q</kbd>Shockwave</span><span><kbd>1 to 4</kbd>Weapons</span><span><kbd>R</kbd>Reload</span><span><kbd>Esc</kbd>Pause</span></div>
+  <div><h1>Starbot 5</h1><p>You are a war robot. Board the cruiser, dive through the gunfire in slow motion, and wreck whatever is in the way. Ammo is limited, so grab what they drop.</p></div>
+  <nav><button id="bCap" class="hot">Capture the bridge<small>Three rooms, two sub-bosses, one Dreadnought</small></button><button id="bSur">Survive the waves<small>Hold the arena and pick upgrades</small></button><button id="bRng">Weapons playground<small>All ten guns, endless ammo, no dying</small></button><button id="bOpt" class="thin">Settings</button><span id="best"></span></nav>
+  <div class="keys"><span><kbd>W A S D</kbd>Move</span><span><kbd>Mouse</kbd>Aim and fire</span><span><kbd>Space</kbd>Slow-motion dive</span><span><kbd>Shift</kbd>Slow time</span><span><kbd>Right click</kbd>Zoom</span><span><kbd>G</kbd>Grenade</span><span><kbd>Q</kbd>Shockwave</span><span><kbd>1 to 0</kbd>Weapons</span><span><kbd>R</kbd>Reload</span><span><kbd>Esc</kbd>Pause</span></div>
 </section>
 <section id="hud" hidden>
   <div id="marks"></div><div id="cross"></div><div id="hit"></div><div id="dir"></div>
   <div id="goal"><div id="goalT"></div><div id="goalS"></div><div id="goalB" class="bar" hidden><i></i></div></div>
-  <div id="bossW" hidden>Warden<div class="bar"><i id="bossB"></i></div></div>
+  <div id="bossW" hidden><span id="bossN"></span><div class="bar"><i id="bossB"></i></div><div id="pips"></div></div>
+  <div id="talk" aria-hidden="true"></div>
   <div id="dmg">Damage bill<div id="bill">0 cr</div></div>
   <div id="combo" hidden><div id="comboN"></div><div class="bar"><i id="comboT"></i></div></div>
   <div id="say" role="status"></div>
   <div id="vit"><div class="row"><span id="hpN">100</span>Hull</div><div class="bar"><i id="hpB"></i></div><div id="fc" class="bar"><i id="fcB"></i></div></div>
-  <div id="arm"><div id="gunN"></div><span id="mag"></span><span id="res"></span><div>Grenades <span id="nad"></span></div><div id="guns"></div></div>
+  <div id="arm"><div id="gunN"></div><div id="gunD"></div><span id="mag"></span><span id="res"></span><div>Grenades <span id="nad"></span></div><div id="guns"></div></div>
   <div id="fps" hidden></div>
   <div id="pad"><div id="stick"><i></i></div><button id="tFire">Fire</button><button id="tDive">Dive</button><button id="tSlow">Slow</button><button id="tNade">Frag</button><button id="tShock">Shock</button><button id="tGun">Gun</button><button id="tPause" aria-label="Pause">II</button></div>
 </section>

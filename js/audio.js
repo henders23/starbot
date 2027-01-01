@@ -18,12 +18,17 @@ export class Audio{
   chain(g,pan,t,len){const c=this.ctx,a=c.createGain(),p=c.createStereoPanner();p.pan.value=pan;a.connect(p);p.connect(this.sfx);a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.0008,t+len);return a;}
   noise(g,len,f0,f1,pan=0,type='lowpass',q=.8,dl=0){const c=this.ctx,t=c.currentTime+dl,r=clamp(this.ts*1.1+.1,.35,1);len/=r;const s=c.createBufferSource();s.buffer=this.nb;s.playbackRate.value=r;const f=c.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0*r,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1*r),t+len);s.connect(f);f.connect(this.chain(g,pan,t,len));s.start(t,Math.random());s.stop(t+len);}
   tone(g,len,f0,f1,pan=0,type='sine',dl=0){const c=this.ctx,t=c.currentTime+dl,r=clamp(this.ts*1.1+.1,.35,1);len/=r;const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f0*r,t);o.frequency.exponentialRampToValueAtTime(Math.max(18,f1*r),t+len);o.connect(this.chain(g,pan,t,len));o.start(t);o.stop(t+len);}
-  play(n,pos,lis,k=1){if(!this.ctx)return;const now=this.ctx.currentTime,gap={hit:.035,clank:.05,block:.04,eshot:.05,glass:.05,step:.1,boom:.05,break:.05}[n]||.01;if(now-(this.last[n]||0)<gap)return;this.last[n]=now;
+  play(n,pos,lis,k=1){if(!this.ctx)return;const now=this.ctx.currentTime,gap={hit:.035,clank:.05,block:.04,eshot:.05,glass:.05,step:.1,boom:.05,break:.05,zap:.12,saw:.06,bark:.12,bonk:.08}[n]||.01;if(now-(this.last[n]||0)<gap)return;this.last[n]=now;
     const{g:v,pan}=this.at(pos,lis),g=v*k;if(g<.02)return;const N=(...a)=>this.noise(...a),T=(...a)=>this.tone(...a),j=rnd(.92,1.08);
     switch(n){
       case'smg':N(.5*g,.13,5200*j,500,pan);T(.5*g,.09,240*j,60,pan,'square');N(.2*g,.03,9000,6000,pan,'highpass');break;
       case'shotgun':N(1*g,.34,4200,180,pan);T(.9*g,.24,170,34,pan);N(.25*g,.05,3000,2000,pan,'bandpass',3,.34);N(.25*g,.05,2200,1800,pan,'bandpass',3,.44);break;
       case'rotary':N(.5*g,.1,3600*j,400,pan);T(.5*g,.08,160*j,50,pan,'sawtooth');break;
+      case'rail':T(1*g,.5,1900,55,pan,'sawtooth');T(.5*g,.9,3200,300,pan);N(1*g,.4,8000,200,pan);break;
+      case'saw':T(.16*g,.35,rnd(1900,2600),rnd(1100,1500),pan,'sawtooth');N(.3*g,.2,7000,3000,pan,'highpass');break;
+      case'dart':N(.35*g,.1,5000,1500,pan,'bandpass',2);T(.3*g,.16,1400,500,pan);break;
+      case'hack':[880,1320,660,1760,990].forEach((f,i)=>T(.16*g,.07,f,f,pan,'square',i*.06));break;
+      case'disco':for(let i=0;i<18;i++){const t=i*.25;if(i%2===0)T(.9*g,.16,150,42,pan,'sine',t);else N(.25*g,.06,9000,7000,pan,'highpass',1,t);T(.28*g,.13,[110,110,220,110,165,196,220,131][i%8],[110,110,220,110,165,196,220,131][i%8],pan,'sawtooth',t);if(i%4===2)[440,554,659].forEach(f=>T(.1*g,.16,f,f,pan,'square',t));}break;
       case'rocket':N(.7*g,.55,900,3000,pan,'bandpass',1);T(.6*g,.3,120,40,pan);break;
       case'eshot':N(.3*g,.11,3000*j,500,pan);T(.3*g,.12,700*j,140,pan,'square');break;
       case'boom':N(1.3*g,1.1,1600,50,pan);T(1.3*g,.7,95,22,pan);N(.5*g,.16,6000,900,pan);break;
@@ -49,6 +54,19 @@ export class Audio{
       case'alarm':for(let i=0;i<3;i++){T(.14,.28,640,640,0,'square',i*.55);T(.14,.25,480,480,0,'square',i*.55+.28);}break;
       case'goal':[440,554,659,880].forEach((f,i)=>T(.2,.35,f,f,0,'triangle',i*.09));break;
       case'tele':T(.25*g,.35,180,1300,pan,'sawtooth');break;
+      case'zap':for(let i=0;i<6;i++)N(.5*g,rnd(.03,.09),rnd(3000,8000),rnd(800,3000),pan,'bandpass',2,i*rnd(.03,.07));T(.35*g,.5,110,90,pan,'sawtooth');break;
+      case'ice':N(.6*g,.7,9000,2500,pan,'highpass');for(let i=0;i<5;i++)T(.1*g,rnd(.2,.6),rnd(3000,6000),rnd(2500,5000),pan,'triangle',i*.05);break;
+      case'grav':T(.7*g,1.6,60,240,pan,'sine');T(.3*g,1.6,90,360,pan,'triangle');break;
+      case'sizzle':N(.5*g,1.6,6000,2500,pan,'highpass');break;
+      case'inflate':T(.3*g,1.4,140,900,pan,'triangle');N(.2*g,1.4,800,3000,pan,'bandpass',3);break;
+      case'pop':T(.6*g,.16,900,90,pan,'square');break;
+      case'bonk':T(.6*g,.22,420,130,pan,'triangle');T(.3*g,.3,640,600,pan,'sine');break;
+      case'whoa':T(.25*g,.35,300,820,pan,'square');T(.25*g,.9,820,120,pan,'square',.33);break;
+      case'shutdown':[620,490,370,240].forEach((f,i)=>T(.2*g,.22,f,f*.96,pan,'square',i*.2));break;
+      case'swish':N(.35*g,.2,900,3500,pan,'bandpass',2);break;
+      case'rev':T(.4*g,.75,70,300,pan,'sawtooth');N(.3*g,.7,700,2600,pan,'bandpass',2);break;
+      case'beam':T(.5*g,1.9,210,170,pan,'sawtooth');T(.3*g,1.9,317,260,pan,'sawtooth');N(.35*g,1.9,2600,1800,pan,'bandpass',1);break;
+      case'bark':{const b=rnd(180,420);for(let i=0;i<4+Math.random()*3;i++)T(.13*g,.07,b*rnd(.7,1.6),b*rnd(.7,1.6),pan,'square',i*.085);break;}
       case'beat':T(.5,.12,62,40);T(.35,.12,52,34,0,'sine',.16);break;
     }}
   // Simple 16-step industrial sequencer; `heat` 0..1 follows the fight.
@@ -57,10 +75,16 @@ export class Audio{
       const root=[41.2,41.2,49,36.7,41.2,41.2,55,49][b];
       const o=(f,g,l,ty,dst)=>{const x=c.createOscillator(),a=c.createGain();x.type=ty;x.frequency.value=f;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.008);a.gain.exponentialRampToValueAtTime(.001,t+l);x.connect(a);a.connect(dst);x.start(t);x.stop(t+l+.02);return x;};
       const nz=(g,l,f)=>{const x=c.createBufferSource(),a=c.createGain(),q=c.createBiquadFilter();x.buffer=this.nb;q.type='highpass';q.frequency.value=f;a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.001,t+l);x.connect(q);q.connect(a);a.connect(this.mg);x.start(t,Math.random());x.stop(t+l);};
-      if(h>.25){if(s%4===0){const k=o(120,.9,.2,'sine',this.mg);k.frequency.setValueAtTime(140,t);k.frequency.exponentialRampToValueAtTime(40,t+.11);}
-        if(s%8===4)nz(.35,.16,1400);if(s%2===0||h>.7)nz(s%4===2?.14:.06,.045,7500);
-        if([1,0,1,1,0,1,0,1,1,0,1,0,1,1,0,1][s]){o(root*(s===7||s===13?2:1),.5,.13,'sawtooth',this.dist);}
-        if(h>.7&&[0,3,6,10,12].includes(s))o(root*8*[1,1.2,1.5,1.2,1.78][[0,3,6,10,12].indexOf(s)],.05,.16,'square',this.mg);}
+      const q=this.calm,kick=(g=.9)=>{const k=o(120,g,.2,'sine',this.mg);k.frequency.setValueAtTime(140,t);k.frequency.exponentialRampToValueAtTime(40,t+.11);};
+      // slow motion strips the track to a drone and a pulse; leaving it brings everything back with a crash
+      if(q){if(s%8===0){o(root*2,.22,1.6,'triangle',this.mg);o(root*3,.1,1.6,'sine',this.mg);o(root,.3,1.6,'sawtooth',this.dist);}this.was=1;}
+      else if(h>.25){if(this.was){this.was=0;nz(.6,1.3,2600);kick(1.1);}
+        if(s%4===0||h>.85&&(s===10||s===15))kick();
+        if(s%8===4){nz(.35,.16,1400);if(h>.8)nz(.2,.3,900);}if(s%2===0||h>.6)nz(s%4===2?.14:.06,.045,7500);if(b===7&&s>11&&h>.5)nz(.3,.07,900+s*90);
+        if([1,0,1,1,0,1,0,1,1,0,1,0,1,1,0,1][s])o(root*(s===7||s===13?2:1),.5,.13,'sawtooth',this.dist);
+        if(h>.55&&s%2===1)o(root*4*[1,1.2,1.5,2,1.5,1.2,1.78,1.5][s>>1],.04,.1,'sawtooth',this.mg);
+        if(h>.72&&[0,3,6,10,12].includes(s))o(root*8*[1,1.2,1.5,1.2,1.78][[0,3,6,10,12].indexOf(s)],.055,.16,'square',this.mg);
+        if(h>.88&&[0,6].includes(s)){o(root*2,.3,.5,'sawtooth',this.dist);o(root*3,.3,.5,'sawtooth',this.dist);if(s===0&&b%4===0)nz(.4,1.1,3200);}}
       else{if(s===0)o(root*2,.16,2.1,'triangle',this.mg);if(s===0)o(root,.28,2.1,'sawtooth',this.dist);if(s%8===6)o(root*12,.03,.5,'sine',this.mg);}
       this.bf.frequency.setTargetAtTime(260+h*900,t,.1);this.next+=sp;this.step++;}}
 }

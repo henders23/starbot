@@ -48,7 +48,9 @@ export class Fx{
     p.t=t;p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.l=p.L=life;p.s0=s0;p.s1=s1;p.r=r;p.g=g;p.b=b;p.a=a;p.gr=grav;p.dr=drag;p.ro=rnd(6.28);p.rs=rnd(-.8,.8);return p;}
   // one-frame streak used for bullets and beams
   streak(x,y,z,vx,vy,vz,s,r,g,b,a=1){if(this.im.length<690)this.im.push([x,y,z,vx,vy,vz,s,r,g,b,a]);}
-  im=[];
+  im=[];bolts=[];
+  // jagged lightning that lasts a few frames
+  bolt(x,y,z,X,Y,Z){const p=[[x,y,z]],d=Math.hypot(X-x,Y-y,Z-z),n=Math.max(3,Math.min(9,d*1.3|0)),j=Math.min(.45,d*.09);for(let i=1;i<n;i++){const k=i/n;p.push([x+(X-x)*k+rnd(-j,j),y+(Y-y)*k+rnd(-j,j),z+(Z-z)*k+rnd(-j,j)]);}p.push([X,Y,Z]);this.bolts.push({p,t:.07});if(this.bolts.length>24)this.bolts.shift();this.sparks(X,Y,Z,0,.5,0,2,[.5,.8,1],5);}
   light(x,y,z,c,i,life,dist=14){let b=this.lights[0];for(const l of this.lights)if(l.t/l.d*l.p<b.t/b.d*b.p)b=l;if(b.t>0&&b.t/b.d*b.p>i)return;b.position.set(x,y,z);b.color.set(c);b.p=i;b.t=b.d=life;b.distance=dist;}
   sparks(x,y,z,nx,ny,nz,n,c=[1,.6,.2],sp=7){for(let i=0;i<n;i++)this.add(P.SPARK,x,y,z,nx*sp*.6+rnd(-sp,sp)*.6,ny*sp*.6+rnd(-.2,1)*sp*.6,nz*sp*.6+rnd(-sp,sp)*.6,rnd(.15,.55),.018,.004,c[0]*9,c[1]*9,c[2]*9,1,14,1);}
   smoke(x,y,z,n,s=1,dark=.12){for(let i=0;i<n;i++)this.add(P.SMOKE,x+rnd(-.3,.3)*s,y+rnd(-.2,.3)*s,z+rnd(-.3,.3)*s,rnd(-.8,.8)*s,rnd(.3,1.4),rnd(-.8,.8)*s,rnd(.7,1.7),.25*s,1.1*s,dark,dark,dark*1.05,.5,-.3,1.5);}
@@ -72,6 +74,7 @@ export class Fx{
       if(p.t===P.SPARK)put(p.x,p.y,p.z,s+.006,p.r,p.g,p.b,f*p.a,p.vx*.035,p.vy*.035+.001,p.vz*.035,3);
       else if(p.t===P.SMOKE)put(p.x,p.y,p.z,s,p.r,p.g,p.b,p.a*Math.min(1,f*1.6)*Math.min(1,(1-f)*8+.2),p.ro+p.rs*(p.L-p.l),0,0,1);
       else put(p.x,p.y,p.z,s,p.r*f,p.g*f*f,p.b*f*f,p.a,p.ro,0,0,p.t);}
+    for(let i=this.bolts.length-1;i>=0;i--){const b=this.bolts[i];for(let k=1;k<b.p.length;k++){const a=b.p[k-1],c=b.p[k];this.streak((a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2,(c[0]-a[0])*1.5,(c[1]-a[1])*1.5+.001,(c[2]-a[2])*1.5,.05,4,7,14);}if((b.t-=dt)<=0)this.bolts.splice(i,1);}
     for(const m of this.im)put(m[0],m[1],m[2],m[6],m[7],m[8],m[9],m[10],m[3],m[4],m[5],3);this.im.length=0;
     this.g.instanceCount=n;for(const a of[this.aP,this.aC,this.aV]){a.clearUpdateRanges();a.addUpdateRange(0,n*4);a.needsUpdate=true;}
     for(const l of this.lights){l.t=Math.max(0,l.t-dt);l.intensity=l.p*(l.t/l.d)**1.5;}
