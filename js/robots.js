@@ -137,12 +137,12 @@ export function pose(r,st,dt){
     const single=!hero&&!big&&!reap;let free=false;
     if(st.flail){t1.copy(s1).add(p1.set(sd*.34+.16*Math.sin(r.ph*12+i*2),.3+.25*Math.sin(r.ph*15+i*3),.1+.3*Math.cos(r.ph*10+i)));free=true;}
     else if(reap){const sw=st.swing||0,k=i?sw:sw>.5?sw-.3:0;t1.copy(s1).add(p1.set(sd*(.3-k*.75),-.12+.55*Math.sin(k*3.1),.2+.38*Math.sin(k*3.1)));free=true;}
-    else if(d.fists){const k=st.swing||0,s=Math.sin(k*3.1);t1.copy(s1).add(p1.set(sd*(.2-.18*s),st.air?.45:-.5+.9*s*(k<.5?1.2:1),.26+.3*s));free=true;}
+    else if(d.fists){const k=st.swing||0,s=Math.sin(k*3.1);t1.copy(s1).add(p1.set(sd*(.08-.14*s),st.air?.45:-.5+.9*s*(k<.5?1.2:1),.26+.3*s));free=true;}
     else if(d.saw&&!i){const k=st.swing||0;t1.copy(s1).add(p1.set(.12-k*.35,-.15+.5*Math.sin(k*3.1),.34+.2*k));free=k>0;}
     else if(single&&!i)t1.copy(s1).addScaledVector(aimL,.42*AL).add(p1.set(-.3,-.1,0));
     else t1.copy(s1).addScaledVector(aimL,((big?.5:.57)-rc*.13)*AL).add(p1.set(-sd*(hero?.02:big?0:.16),-.06+rc*.05,0));
     if(st.relaxed){t1.copy(s1).add(p1.set(sd*.06,-.52,.22));free=true;}
-    p1.set(sd*.7,-1,-.2);z1.set(0,1,.01).addScaledVector(aimL,-aimL.y);if(z1.lengthSq()<.02)z1.set(0,0,-1);
+    p1.set(sd*(d.fists?.25:.7),d.fists?-.3:-1,d.fists?-1:-.2);z1.set(0,1,.01).addScaledVector(aimL,-aimL.y);if(z1.lengthSq()<.02)z1.set(0,0,-1);
     ik(o['ua'+n],o['fa'+n],s1,t1,R.ua,Math.min(R.fa,.45),p1,z1);
     if(!free&&!(single&&!i)){limb(o['fa'+n],aimL,z1,o['ua'+n].quaternion);if(rc)o['fa'+n].rotateX(-rc*.3);}
     if(reap&&!st.flail){z1.set(0,.3,1);D1.set(sd*-.1,-.25-.3*(st.swing||0),1).normalize();limb(o['fa'+n],D1,z1,o['ua'+n].quaternion);}}

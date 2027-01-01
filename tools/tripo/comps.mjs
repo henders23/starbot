@@ -1,0 +1,2 @@
+import fs from 'fs';const[,,n,min=80]=process.argv;const d=JSON.parse(fs.readFileSync(`out/${n}.json`)),T=d.I.length/3,M=new Map();for(let t=0;t<T;t++){let o=M.get(d.C[t]);if(!o)M.set(d.C[t],o={k:d.C[t],n:0,a:[9,9,9],b:[-9,-9,-9]});o.n++;for(let k=0;k<3;k++)for(let x=0;x<3;x++){const v=d.P[d.I[t*3+k]*3+x];o.a[x]=Math.min(o.a[x],v);o.b[x]=Math.max(o.b[x],v);}}
+for(const o of[...M.values()].filter(o=>o.n>=min).sort((a,b)=>b.n-a.n))console.log(o.k,o.n,'x',o.a[0].toFixed(3),o.b[0].toFixed(3),'y',o.a[1].toFixed(3),o.b[1].toFixed(3),'z',o.a[2].toFixed(3),o.b[2].toFixed(3));

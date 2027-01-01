@@ -1,11 +1,11 @@
 // Game loop, camera, combat rules, HUD and menus.
 import * as THREE from '../vendor/three.module.min.js';
 import {clamp,damp,lerp,rnd,pick,smooth,angDiff} from './util.js';
-import {Gfx,U,QUALITY,uber} from './gfx.js';
+import {Gfx,U,QUALITY,uber,loadSurfaces} from './gfx.js';
 import {World,sky} from './world.js';
 import {cruiser,arena} from './levels.js';
 import {Bots,pose,SCALE} from './robots.js';
-import {loadSkins,SKIN} from './skins.js';
+import {loadSkins,SKIN,img} from './skins.js';
 import {Fx,P} from './fx.js';
 import {Audio} from './audio.js';
 import {Player,Enemy,GUNS} from './actors.js';
@@ -108,7 +108,7 @@ class Game{
   pieces(e,J,vx,vy,vz){const r=e.r;r.root.updateMatrixWorld(true);for(const q of J){if(r.hide[q]||!r.o[q])continue;this.part(e,q,vx+rnd(-1,1),vy+rnd(-1,1),vz+rnd(-1,1));}}
   part(e,q,vx,vy,vz){const b={n:e.n,p:q,w:new THREE.Vector3(rnd(-10,10),rnd(-10,10),rnd(-10,10)),q:new THREE.Quaternion(),s:SCALE[e.n],l:rnd(9,15),clk:/torso|body|th/.test(q),c:e.ice>0?[.5,1.2,1.9]:null};e.r.o[q].matrixWorld.decompose(v,b.q,u);b.x=v.x;b.y=v.y;b.z=v.z;b.vx=vx;b.vy=vy;b.vz=vz;this.parts.push(b);return b;}
   flyHead(e){e.r.root.updateMatrixWorld(true);const b=this.part(e,'head',rnd(-2,2),7,rnd(-2,2));b.jet=2.4;b.h=.4;b.l=8;}
-  confetti(x,y,z,n){for(let i=0;i<n;i++){const b=this.world.chunk(x,y,z,rnd(-6,6),rnd(3,9),rnd(-6,6),rnd(.06,.12),pick([0xff5226,0xffc23a,0x6fe3ff,0x7dff8a,0xff6fd0,0xefe9dc]),1);b.l=rnd(4,7);}}
+  confetti(x,y,z,n){for(let i=0;i<n;i++){const b=this.world.chunk(x,y,z,rnd(-6,6),rnd(3,9),rnd(-6,6),rnd(.05,.12),pick([0x9a7a3a,0x6a6d70,0x2a2c2e,0x8d9094,0x4a2a1c]),1);b.l=rnd(4,7);}this.fx.sparks(x,y,z,0,.8,0,n>>1,[1,.6,.25],8);}
   // stray shots from a robot that has lost control; they hit its friends too
   wild(e,a){const y=rnd(-.15,.35);this.shot({x:e.x+Math.sin(a)*.6,y:e.y+1.2,z:e.z+Math.cos(a)*.6,dx:Math.sin(a)/Math.hypot(1,y),dy:y/Math.hypot(1,y),dz:Math.cos(a)/Math.hypot(1,y),v:38,dmg:22,mine:true,free:true,col:[1,.3,.1],len:.9,push:1.5});this.sound('eshot',e);}
   nova(e){for(let i=0;i<22;i++){const a=i/22*6.283;this.shot({x:e.x+Math.sin(a)*2,y:1.1,z:e.z+Math.cos(a)*2,dx:Math.sin(a),dy:0,dz:Math.cos(a),v:13,dmg:9,mine:false,col:[1,.15,.25],len:.9,push:1,own:e});}this.sound('rocket',e);}
@@ -159,7 +159,7 @@ class Game{
   hurtFx(d,x,z){const p=this.player;this.hurtA=Math.min(1,this.hurtA+d*.03+.2);this.sound('hurt');this.shake(.12+d*.008);const a=Math.atan2(x-p.x,z-p.z)-p.yaw,e=$('dir');e.style.transform=`rotate(${-a}rad)`;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');}
   // the hero's armour burns, then comes off plate by plate; repairs put it back
   wear(rdt){const p=this.player,S=SKIN.hero;if(!S)return;const k=p.hp/p.max,u=S.u;u.uDmg.value=damp(u.uDmg.value,this.state==='menu'?0:clamp(1-k,0,1)*.9,4,rdt);const A=u.uPl.value,O=[[1,.78,'uaL'],[4,.64,'thR'],[5,.5,'torso'],[2,.38,'uaR'],[3,.27,'thL'],[6,.17,'torso'],[7,.1,'shL']];
-    for(const[i,t,j]of O){if(!A[i]&&k<t&&p.alive){A[i]=1;v.setFromMatrixPosition(p.r.o[j].matrixWorld);const s=Math.sin(p.yaw),c=Math.cos(p.yaw);for(let n=0;n<5;n++){const b=this.world.chunk(v.x,v.y+(j==='torso'?.4:0),v.z,rnd(-3,3)-s*2,rnd(2,5),rnd(-3,3)-c*2,rnd(.12,.24),pick([0xe9e4d8,0xe9e4d8,0xa81f1a]),n%2);b.l=9;}this.fx.sparks(v.x,v.y+.2,v.z,0,.5,0,22,[1,.7,.3],7);this.sound('clank');this.sound('break',null,.4);}else if(A[i]&&k>t+.12)A[i]=0;}
+    for(const[i,t,j]of O){if(!A[i]&&k<t&&p.alive){A[i]=1;v.setFromMatrixPosition(p.r.o[j].matrixWorld);const s=Math.sin(p.yaw),c=Math.cos(p.yaw);for(let n=0;n<5;n++){const b=this.world.chunk(v.x,v.y+(j==='torso'?.4:0),v.z,rnd(-3,3)-s*2,rnd(2,5),rnd(-3,3)-c*2,rnd(.12,.24),pick([0x5a5d60,0x4a4d50,0x6e1c16]),n%2);b.l=9;}this.fx.sparks(v.x,v.y+.2,v.z,0,.5,0,22,[1,.7,.3],7);this.sound('clank');this.sound('break',null,.4);}else if(A[i]&&k>t+.12)A[i]=0;}
     if(k<.5&&this.state==='play'&&Math.random()<rdt*(1.1-k)*9){v.setFromMatrixPosition(p.r.o[pick(['torso','uaL','thR','uaR'])].matrixWorld);this.fx.sparks(v.x,v.y+.25,v.z,0,.4,0,4,[.6,.8,1],4);if(k<.35)this.fx.add(P.SMOKE,v.x,v.y+.4,v.z,rnd(-.2,.2),1.1,rnd(-.2,.2),1.3,.14,.6,.05,.05,.055,.45,-.3,1);}}
   hitMark(k){const e=$('hit');e.className='';void e.offsetWidth;e.className=k?'kill':'on';}
   finale(){if(this.lastK&&this.state==='play'){this.finalT=1.5;this.fin={...this.lastK,a:Math.atan2(this.cam.position.x-this.lastK.x,this.cam.position.z-this.lastK.z)};this.sound('slowon');}}
@@ -204,8 +204,8 @@ class Game{
       const W2=this.slowA,k=s.len*(1+W2*.7),c=s.col,b=s.mine?6:8;
       if(s.sp==='well'){this.fx.add(P.RING,s.x,s.y,s.z,0,0,0,.1,.34,.3,7,3,1);this.fx.add(P.GLOW,s.x,s.y,s.z,0,0,0,.3,.3,.05,2.4,1,4);}
       else if(s.sp==='disco')this.fx.sparks(s.x,s.y,s.z,0,0,0,2,pick([[1,.3,.8],[.3,.9,1],[1,.8,.2]]),3);
-      else if(s.rocket){this.fx.streak(s.x,s.y,s.z,s.dx*.7,s.dy*.7,s.dz*.7,.12,c[0]*9,c[1]*9,c[2]*9);if(Math.random()<dt*90)this.fx.add(P.SMOKE,s.x-s.dx*.4,s.y-s.dy*.4,s.z-s.dz*.4,rnd(-.3,.3),rnd(.1,.5),rnd(-.3,.3),rnd(.5,1),.14,.5,.3,.29,.28,.5);this.fx.add(P.GLOW,s.x-s.dx*.3,s.y-s.dy*.3,s.z-s.dz*.3,0,0,0,.12,.3,.1,c[0]*5,c[1]*5,c[2]*5);}
-      else if(s.t>.012){this.fx.streak(s.x-s.dx*k*.5,s.y-s.dy*k*.5,s.z-s.dz*k*.5,s.dx*k,s.dy*k,s.dz*k,s.mine?.03:.055,c[0]*b,c[1]*b,c[2]*b);if(!s.mine)this.fx.streak(s.x,s.y,s.z,s.dx*.3,s.dy*.3,s.dz*.3,.13,c[0]*4,c[1]*4,c[2]*4);}
+      else if(s.rocket){this.fx.streak(s.x,s.y,s.z,s.dx*.5,s.dy*.5,s.dz*.5,.05,c[0]*9,c[1]*9,c[2]*9);for(let j=0;j<2;j++){const o=.3+j*s.v*dt*.5;this.fx.add(P.FIRE,s.x-s.dx*o,s.y-s.dy*o,s.z-s.dz*o,s.dx*2,s.dy*2,s.dz*2,.13,.13,.2,3.4,3.4,3.4,.9,0,2);}if(Math.random()<dt*90)this.fx.add(P.SMOKE,s.x-s.dx*.4,s.y-s.dy*.4,s.z-s.dz*.4,rnd(-.3,.3),rnd(.1,.5),rnd(-.3,.3),rnd(.8,1.6),.12,.6,.42,.41,.4,.42);this.fx.add(P.GLOW,s.x-s.dx*.3,s.y-s.dy*.3,s.z-s.dz*.3,0,0,0,.08,.26,.1,c[0]*5,c[1]*5,c[2]*5);}
+      else if(s.t>.012){this.fx.streak(s.x-s.dx*k*.5,s.y-s.dy*k*.5,s.z-s.dz*k*.5,s.dx*k,s.dy*k,s.dz*k,s.mine?.016:.032,c[0]*b*1.5,c[1]*b*1.3,c[2]*b*1.3);if(!s.mine)this.fx.streak(s.x,s.y,s.z,s.dx*.34,s.dy*.34,s.dz*.34,.07,c[0]*7,c[1]*6,c[2]*5);}
       if(dead)S.splice(i,1);}
     for(let i=this.nades.length-1;i>=0;i--){const n=this.nades[i];n.t-=dt;W.body(n,dt,.14);n.rest=false;let near=false;for(const e of this.enemies)if(e.alive&&Math.hypot(e.x-n.x,e.cy-n.y,e.z-n.z)<e.rad+.45)near=true;
       this.fx.add(P.GLOW,n.x,n.y,n.z,0,0,0,.06,.16+.1*(Math.sin(n.t*40)>0),.1,8,2,.5);if(Math.random()<dt*60)this.fx.add(P.GLOW,n.x,n.y,n.z,0,0,0,.3,.07,.02,4,1.2,.3);if(n.t<=0||near){this.nades.splice(i,1);this.explode(n.x,n.y+.1,n.z,4.8*Math.sqrt(p.mod.boom),165);}}}
@@ -283,4 +283,4 @@ class Game{
     if(!menu)this.hud();}
 }
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`,money=n=>n.toLocaleString('en-US')+' cr';
-try{const o=store.get('opt',{}).quality;await loadSkins(!touch&&o!=='low',k=>{$('boot').textContent='Loading '+Math.round(k*100)+'%';});window.game=new Game();window.THREE_=THREE;}catch(e){console.error(e);$('boot').textContent='This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try a recent version of Chrome, Edge or Firefox.';}
+try{const o=store.get('opt',{}).quality;await Promise.all([loadSurfaces(img,o==='low'),loadSkins(!touch&&o!=='low',k=>{$('boot').textContent='Loading '+Math.round(k*100)+'%';})]);window.game=new Game();window.THREE_=THREE;}catch(e){console.error(e);$('boot').textContent='This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try a recent version of Chrome, Edge or Firefox.';}

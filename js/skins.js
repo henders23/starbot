@@ -7,7 +7,7 @@ const b64=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;
 // fetched as a blob so the picture counts as the page's own, even inside a sandboxed frame
 export const img=async(src,max)=>{const q=await fetch(src);if(!q.ok)throw new Error(src+' '+q.status);const url=URL.createObjectURL(await q.blob()),i=new Image();i.src=url;await i.decode();
   const c=document.createElement('canvas');c.width=c.height=Math.min(i.width,max);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(url);return c;};
-const LIST={hero:{big:1,tone:0xd0d0d0},dread:{big:1,tone:0xb4b4b4},marauder:{big:1},foreman:{big:1},trooper:{},hunter:{},reaper:{},heavy:{},crusher:{},wasp:{},smg:{glow:0}};
+const LIST={hero:{big:1},dread:{big:1,tone:0xb4b4b4},marauder:{big:1},foreman:{big:1},trooper:{},hunter:{},reaper:{},heavy:{},crusher:{},wasp:{},smg:{glow:0}};
 async function load(n,hi){
   const o=LIST[n],max=hi&&o.big?2048:1024,base=new URL('../models/',import.meta.url).href;
   const[g,c,m,nr]=await Promise.all([import('../models/'+n+'.js'),img(base+n+'_c.webp',max),img(base+n+'_m.webp',1024),img(base+n+'_n.webp',max)]);
