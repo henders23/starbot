@@ -77,8 +77,8 @@ export class Space{
         for(const D of W.deb)for(const b of D.a)if(b?.on&&this.free(b.x,b.y,b.z)){b.vx+=q.dx*26*dt;b.vz+=q.dz*26*dt;b.vy+=(q.y-b.y)*dt;}for(const b of G.parts)if(this.free(b.x,b.y,b.z)){b.vx+=q.dx*26*dt;b.vz+=q.dz*26*dt;}
         if((q.n-=dt)<0){q.n=.07;let b=null,bd=1e9;for(const o of W.props)if(o.alive&&!o.fixed&&!o.hurt&&W.roomAt(o.x,o.z)===q.r){const d=Math.abs(o.x-q.x)*Math.abs(q.dx)+Math.abs(o.z-q.z)*Math.abs(q.dz);if(d<bd){bd=d;b=o;}}if(b){const t=b.def.boom;W.kill(b,q.dx*24,7,q.dz*24);if(t)W.boomQ.length=Math.max(0,W.boomQ.length-(W.boomQ.length>3?1:0));}}}}
     S.update(dt,fx,G);for(const t of this.targets)t.update(dt);
-    const r=W.roomAt(G.cam.position.x,G.cam.position.z),see=this.on||!!G.cin||r?.sh||r?.view;S.group.visible=!!see;
-    this.lit=true;U.uSunD.value.copy(SUN);U.uSunC.value.setRGB(3.1,2.6,2.05);U.uFog.value.w=damp(U.uFog.value.w,this.on||G.cin?.0012:.012,3,rdt);fx.zero=this.on||!!G.cin;this.flash=Math.max(0,this.flash-rdt*1.6);}
+    const r=W.roomAt(G.cam.position.x,G.cam.position.z),see=this.on||G.far||r?.sh||r?.view;S.group.visible=!!see;
+    this.lit=true;U.uSunD.value.copy(SUN);U.uSunC.value.setRGB(3.1,2.6,2.05);U.uFog.value.w=damp(U.uFog.value.w,this.on||G.far?.0012:.012,3,rdt);fx.zero=this.on||G.far;this.flash=Math.max(0,this.flash-rdt*1.6);}
   dispose(){U.uSunC.value.setRGB(0,0,0);U.uFog.value.w=.012;this.G.fx.zero=false;for(const t of this.targets)t.dispose();}
 }
 

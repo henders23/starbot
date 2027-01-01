@@ -45,3 +45,7 @@ Fonts, both SIL Open Font License (texts in fonts/): Tektur for the title, headi
 - `js/wreck.js` is the worked example, the "Wreck the warship" mission.
 - `ships/*_break.js` hold the big break-ups, worked out in advance with Physika: `tools/physika/pieces.mjs` writes the pieces, `bake.py` runs the physics. The game only plays them back.
 - Tests: `wbot.mjs [easy|normal|hard] [checkpoint] [seconds]` plays the mission, `wreck.mjs shots medium 1|2|3` takes pictures of each act, `split.mjs <ship> <break>` shows one break-up.
+
+## Arriving by torpedo
+- `G.arrive({outdoor})` at the top of a mission's `start()`: a torpedo stands where the player starts, leaks light, bursts open, and the robot stands up in control after 3 seconds. Any key skips. `outdoor:true` is for planets. The mission's own `update` begins when the player has control.
+- `js/torpedo.js` is the torpedo by itself and needs only three.js; its first lines show how to use it elsewhere. `ships/torpedo_burst.js` holds the pieces and their motion at 30 frames a second, made by `tools/physika/torpedo.py`. `test/torp.mjs in|out` takes pictures.

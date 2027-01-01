@@ -8,6 +8,7 @@ import {cruiser,arena} from './levels.js';
 import {wreckMap,wreck} from './wreck.js';
 import {Space} from './space.js';
 import {loadHull,loadBreaks,HULL} from './breakup.js';
+import {Arrival,loadBurst} from './arrival.js';
 import {Bots,pose,SCALE} from './robots.js';
 import {loadSkins,SKIN,img} from './skins.js';
 import {Fx,P} from './fx.js';
@@ -30,6 +31,7 @@ const DIFF={easy:{hp:.8,taken:.55,sp:.9,agg:.75,spread:1.35,tokens:4},normal:{hp
 const MODES={capture:[cruiser,capture,'','Ship captured'],survive:[arena,survive,'Hold the arena'],range:[arena,range,'Go wild'],wreck:[wreckMap,wreck,'','Ship destroyed']};
 const touch=matchMedia('(pointer:coarse)').matches;
 
+let BURSTS=null;
 class Game{
   constructor(){
     this.opt=Object.assign({quality:'auto',sens:1,vol:.8,diff:'normal',invert:false,fps:false},store.get('opt',{}));
@@ -50,7 +52,7 @@ class Game{
     this.g.r.compile(s,this.cam);requestAnimationFrame(t=>this.loop(t));$('boot').remove();
   }
   load(mode,cp=0){
-    this.space?.dispose();this.world?.ship?.dispose();this.world?.dispose();this.mode=mode;this.cin=null;this.slowT=0;this.Enemy=Enemy;this.space=new Space(this);document.body.classList.remove('cin');this.enemies=[];this.shots=[];this.nades=[];this.parts=[];this.pick=[];this.dly=[];this.lift=[];this.boss=null;this.fin=null;this.marks=[];this.orders.clear();this.alarm=false;this.fx.clear();this.finalT=0;this.combo=0;this.comboT=0;this.hitStop=0;this.slowOn=false;
+    this.arr?.dispose();this.space?.dispose();this.world?.ship?.dispose();this.world?.dispose();this.mode=mode;this.cin=null;this.slowT=0;this.Enemy=Enemy;this.space=new Space(this);document.body.classList.remove('cin');this.enemies=[];this.shots=[];this.nades=[];this.parts=[];this.pick=[];this.dly=[];this.lift=[];this.boss=null;this.fin=null;this.marks=[];this.orders.clear();this.alarm=false;this.fx.clear();this.finalT=0;this.combo=0;this.comboT=0;this.hitStop=0;this.slowOn=false;
     const w=this.world=new World(this.g,this.scene,this.fx);w.game=this;w.initDebris(this.g.q.debris);MODES[mode][0](w);w.finish(this.g.q.cones);w.ready?.(this);
     const cg=new THREE.CylinderGeometry(.03,.03,1,5),cm=new THREE.MeshBasicMaterial({color:0x08090a});
     for(const[x,y,z,q]of w.cables||[]){if(!q)continue;const H=w.roomAt(x,z)?.h||10,c=new THREE.Mesh(cg,cm);c.scale.y=H-y;c.position.set(x,(H+y)/2,z);w.scene.add(c);w.anim.push(()=>{c.visible=q.alive&&q.hang;});}
@@ -59,6 +61,10 @@ class Game{
     this.mission=MODES[mode][1](this);this.navT=0;this.calm=true;this.cam.far=w.ship?3000:900;this.cam.updateProjectionMatrix();this.skyG.ships.visible=!w.ship;if(w.ship)this.prime();}
   // upload the ship and build its shaders now, so the first time it is seen does not stutter
   prime(){const S=this.world.ship,c=this.cam,L=[S.group];S.group.traverse(o=>{if(!o.visible){o.visible=true;L.push(o);}});const g=this.g,w=g.main;this.scene.updateMatrixWorld(true);c.position.set(0,60,420);c.lookAt(0,0,0);c.updateMatrixWorld();g.r.setRenderTarget(w);g.r.render(this.scene,c);for(const o of L)if(o!==S.group)o.visible=false;S.group.visible=false;}
+  // start here by torpedo. See js/arrival.js
+  arrive(o){this.arr?.dispose();return this.arr=new Arrival(this,BURSTS,o);}
+  // a camera move far outside the ship, where there is no room and no gravity
+  get far(){return!!this.cin&&!(this.arr&&!this.arr.ctl);}
   // ---- menus ----
   title(){this.state='menu';document.body.className='menu';$('menu').hidden=false;$('hud').hidden=true;$('over').hidden=true;$('pause').hidden=true;$('perks').hidden=true;
     if(this.mode!=='capture'||this.cp||this.world.damage)this.load('capture');const p=this.player;p.x=10;p.z=-7.4;p.yaw=-.5;p.relaxed=true;this.cp=0;
@@ -276,9 +282,9 @@ class Game{
       p.update(pdt,rdt,this.finalT>.2||this.cin?{...I,fire:false,aim:false,nade:false,shock:false,mx:0,mz:0}:I);if(this.cin)p.inv=.5;if(this.finalT>0)p.inv=.5;
       this.navT-=dt;if(this.navT<=0){this.navT=.28;W.flood(p.x,p.z);this.orders.route();}
       this.shooters=this.enemies.reduce((n,e)=>n+(e.alive&&(e.shots>0||e.wind>0)?1:0),0);
-      this.space.update(dt,rdt);this.hz.update(dt);this.ars.update(dt);this.sq.update(dt);
+      this.space.update(dt,rdt);this.arr?.update(dt,rdt);this.hz.update(dt);this.ars.update(dt);this.sq.update(dt);
       for(let i=0;i<this.enemies.length;i++){const e=this.enemies[i];if(!e.gone)e.update(dt);if(e.alive&&e.t.smash&&!e.out){const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz)||1,R=e.rad*.8+.4;if(d<R&&p.y<e.y+e.h*.7){p.x+=dx/d*(R-d);p.z+=dz/d*(R-d);W.push(p,p.rad,1.8);}}}this.enemies=this.enemies.filter(e=>!e.gone);this.bullets(dt);power(this,dt,rdt);
-      if(this.state==='play'){this.mission.update(dt);this.orders.update(dt);}if(this.comboT>0&&(this.comboT-=dt)<=0)this.combo=0;
+      if(this.state==='play'&&(!this.arr||this.arr.ctl)){this.mission.update(dt);this.orders.update(dt);}if(this.comboT>0&&(this.comboT-=dt)<=0)this.combo=0;
       if(this.state!=='play'&&(this.overT-=rdt)<=0)this.over();}
     W.update(dt,this.time);
     // idle sparks from wrecked ceilings, alarm pulse
@@ -287,7 +293,7 @@ class Game{
     if(menu){p.aim.set(Math.sin(p.yaw+.5),-.02,Math.cos(p.yaw+.5));p.update(rdt,rdt,{mx:0,mz:0});}
     this.camera(dt,rdt);p.pose(dt||0);this.wear(rdt);W.cull(this.cam.position.x,this.cam.position.z);
     const al=this.alarm?.5+.5*Math.sin(performance.now()*.005):0;U.uTint.value.set(lerp(U.uTint.value.x,this.alarm?1+al*.5:1,.1),lerp(U.uTint.value.y,this.alarm?.75-al*.45:1,.1),lerp(U.uTint.value.z,this.alarm?.75-al*.5:1,.1));
-    const B=this.bots;B.begin();const near=this.camP.distanceTo(v.set(p.x,p.y+1.2,p.z));if(near>.95||menu||this.finalT>0)B.draw(p.r);this.garage.gear.draw(p.r,near>.95||menu||this.finalT>0);
+    const B=this.bots;B.begin();const near=this.camP.distanceTo(v.set(p.x,p.y+1.2,p.z));const see=!p.hidden&&(near>.95||menu||this.finalT>0);if(see)B.draw(p.r);this.garage.gear.draw(p.r,see);
     let n=0;const o=World.O,bl=(x,y,z,r)=>{if(n<40){o.position.set(x,y+.02,z);o.rotation.set(0,0,0);o.scale.set(r,1,r);o.updateMatrix();this.blob.setMatrixAt(n++,o.matrix);}};
     const low=!this.g.q.shadow&&!this.space.on;if(low)bl(p.x,W.ground(p.x,p.z,.1,p.y+.3),p.z,1.7);
     for(const e of this.enemies){e.draw(dt);if(low)bl(e.x,W.ground(e.x,e.z,.1,e.y+.3),e.z,e.rad*3.6);}this.blob.count=n;this.blob.visible=low;this.blob.instanceMatrix.needsUpdate=true;
@@ -301,4 +307,4 @@ class Game{
     if(!menu)this.hud(rdt);}
 }
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`,money=n=>n.toLocaleString('en-US')+' cr';
-try{const o=store.get('opt',{}).quality;await Promise.all([fontsReady,loadSurfaces(img,o==='low'),loadSkins(!touch&&o!=='low',k=>{$('boot').textContent='Loading '+Math.round(k*100)+'%';})]);window.game=new Game();window.THREE_=THREE;}catch(e){console.error(e);$('boot').textContent='This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try a recent version of Chrome, Edge or Firefox.';}
+try{const o=store.get('opt',{}).quality;BURSTS=await loadBurst();await Promise.all([fontsReady,loadSurfaces(img,o==='low'),loadSkins(!touch&&o!=='low',k=>{$('boot').textContent='Loading '+Math.round(k*100)+'%';})]);window.game=new Game();window.THREE_=THREE;}catch(e){console.error(e);$('boot').textContent='This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try a recent version of Chrome, Edge or Firefox.';}

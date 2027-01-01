@@ -96,7 +96,7 @@ export function wreck(G){const W=G.world,S={stage:0,ph:'guns',t:0,sp:0,q:[],made
     let m=null,d=1e9;for(const k of G.marks){const l=Math.hypot(k.x-q.x,k.y-q.y,k.z-q.z);if(l<d){d=l;m=k;}}const c=O.cur;c.at=G.marks.length?G.marks:null;c.label=m?.n+(m?.max?' '+Math.ceil(m.hp/m.max*100)+'%':'');if(c.count!==sub||Math.abs((c.progress??-1)-(prog??-1))>.01){c.count=sub;c.progress=prog;O.dirty=true;}};
   const air=(n,k)=>{const q=p(),a=rnd(6.28);for(let i=0;i<n;i++){const X=q.x-rnd(20,60),h=surf(X,120,rnd(-40,40),0,-1,0);sc().spawn(pick(k),X,(h?h.y:20)+rnd(5,24),(h?h.z:0)+rnd(-8,8));}G.fx.add(P.GLOW,q.x,q.y,q.z,0,0,0,.1,.1,.1,1,1,1);};
   const turn=()=>{const t=alive('lock');return t.length?t:[];};
-  return{S,T,start(cp=0){S.stage=cp;G.calm=cp>0;
+  return{S,T,start(cp=0){S.stage=cp;G.calm=cp>0;if(!cp)G.arrive();
       panes();towers();if(cp<2)spine();if(cp<2)hullGuns();if(cp<1)loaders();
       if(cp===0){const I=['trooper','trooper','trooper','hunter','trooper','reaper','trooper','hunter'];I.forEach((k,i)=>{const[x,z]=W.drops[0][(i+2)%W.drops[0].length];G.spawn(k,x+rnd(-1,1),z+rnd(-1,1),{idle:true,yaw:rnd(6.28)});});S.max=30;
         G.pickup('gun',88,1.5,2);G.pickup('gun',99.5,-4,3);G.pickup('gun',98,5,5);}
