@@ -1,5 +1,6 @@
 // Mission scripts. Each returns an object with update(dt) and hooks that the game calls.
 import {rnd,pick} from './util.js';
+// Tell the player what to do next with G.orders.give({...}) or G.orders.run([...]); every option is listed at the top of orders.js.
 
 const live=G=>G.enemies.filter(e=>!e.gone).length;
 const mix=(o,m=1)=>{const L=[];for(const k in o)for(let i=0;i<Math.round(o[k]*m);i++)L.push(k);return L.sort(()=>Math.random()-.5);};
@@ -13,18 +14,18 @@ export function capture(G){const W=G.world,S={stage:0,ph:'enter',t:0,q:[],sp:0,t
   const drop=(k,i,o)=>{const[x,z]=far(i);return G.spawn(k,x+rnd(-1,1),z+rnd(-1,1),{drop:9+rnd(3),...o});};
   const setup=i=>{S.stage=i;S.ph='enter';const R=ROOMS[i];S.q=mix(R.foes,1.3);const I=mix(R.idle);S.tot=S.q.length+I.length;const D=[...W.drops[i]].sort(()=>Math.random()-.5);I.forEach((k,n)=>{const[x,z]=D[n%D.length];G.spawn(k,x+rnd(-1.5,1.5),z+rnd(-1.5,1.5),{idle:true,yaw:rnd(6.28)});});
     for(const[g,x,z]of R.guns)if(!P().own[g]){const a=W.free(x,z)?[x,z]:[...W.drops[i]].sort((p,q)=>Math.hypot(p[0]-x,p[1]-z)-Math.hypot(q[0]-x,q[1]-z))[0];G.pickup('gun',a[0],a[1],g);}};
-  return{S,start(n=0){for(let i=0;i<n;i++)W.gate[i*2].locked=false;const[x,z]=W.entry[n];P().x=x;P().z=z;P().yaw=Math.PI/2;for(let i=0;i<n;i++)for(const q of ROOMS[i].guns)P().give(q[0]);setup(n);if(n)G.goal(ROOMS[n].goal,null);},
+  return{S,start(n=0){for(let i=0;i<n;i++)W.gate[i*2].locked=false;const[x,z]=W.entry[n];P().x=x;P().z=z;P().yaw=Math.PI/2;for(let i=0;i<n;i++)for(const q of ROOMS[i].guns)P().give(q[0]);setup(n);},
     update(dt){S.t+=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();
       const i=S.stage,R=ROOMS[i],n=live(G),p=P(),inside=p.x>W.entry[i][0]-1.5;
-      if(S.ph==='enter'){if(inside){G.goal(R.goal,null,`${S.q.length+n} left`,0);if(!G.calm)S.ph='fight';}}
+      if(S.ph==='enter'){if(inside){if(G.orders.cur?.text!==R.goal)G.orders.give({icon:'kill',head:i?`Room ${i+1} of 3`:'Capture the bridge: room 1 of 3',text:R.goal});G.goal(R.goal,null,`${S.q.length+n} left`,0);if(!G.calm)S.ph='fight';}}
       else if(S.ph==='fight'){S.sp-=dt;if(S.q.length&&S.sp<0&&n<R.cap){S.sp=n<8?rnd(.5,1):rnd(1.2,2.2);for(let k=0;k<3&&S.q.length;k++){drop(S.q.pop(),i);}if(S.q.length===Math.floor(S.tot*.35))G.say('Reinforcements inbound');}
         G.goal(R.goal,null,`${S.q.length+n} left`,1-(S.q.length+n)/S.tot);
         if(!S.q.length&&n<3){S.ph='boss';S.wait=1.6;G.alarm=true;G.sound('alarm');G.pickup('hp',p.x+2,p.z);G.pickup('ammo',p.x-2,p.z);}}
-      else if(S.ph==='boss'){if(S.wait>0){S.wait-=dt;if(S.wait<=0){const s=i===2?[139,0]:i===1?[88,2]:[22,2];const q=Math.hypot(s[0]-p.x,s[1]-p.z)<7?far(i):s;const e=G.boss=G.spawn(R.boss,q[0],q[1],{drop:10});G.intro(e);later(2.4,()=>G.say(R.hint));G.goal('Destroy '+'the '+e.t.boss.replace('The ',''),null,R.hint);}return;}
+      else if(S.ph==='boss'){if(S.wait>0){S.wait-=dt;if(S.wait<=0){const s=i===2?[139,0]:i===1?[88,2]:[22,2];const q=Math.hypot(s[0]-p.x,s[1]-p.z)<7?far(i):s;const e=G.boss=G.spawn(R.boss,q[0],q[1],{drop:10});G.intro(e);later(2.2,()=>e.alive&&G.orders.give({icon:'kill',urgent:true,text:'Destroy the '+e.t.boss.replace('The ',''),sub:R.hint}));}return;}
         const b=G.boss;S.sp-=dt;if(b.alive&&S.sp<0){S.sp=rnd(3,5)/G.diff.agg;if(n<(i===2?8:6))drop(pick(R.adds),i);if(Math.random()<.3)G.pickup(Math.random()<.65?'ammo':'hp',...far(i));}
         if(!b.alive){if(!S.fell){S.fell=true;G.enemies.forEach((e,k)=>{if(e.alive)later(.6+k*.16,()=>e.alive&&G.kill(e,rnd(-4,4),5,rnd(-4,4),'hack'));});}
-          if(b.gone&&!G.enemies.some(e=>e.alive)){S.fell=false;G.boss=null;G.alarm=false;if(i===2){S.ph='won';G.goal(R.done,null);G.say(R.done);later(1.6,()=>G.win());return;}
-            W.gate[i*2].locked=false;W.gate[i*2].hold=true;G.say(R.done);G.calm=true;G.pickup('hp',b.x,b.z+1.5);G.pickup('ammo',b.x+1.5,b.z);G.pickup('ammo',b.x-1.5,b.z);G.pickup('nade',b.x,b.z-1.5);setup(i+1);G.checkpoint(i+1);G.goal(R.next,R.to);}}}}};}
+          if(b.gone&&!G.enemies.some(e=>e.alive)){S.fell=false;G.boss=null;G.alarm=false;if(i===2){S.ph='won';G.orders.give({icon:'done',text:R.done});later(1.6,()=>G.win());return;}
+            W.gate[i*2].locked=false;W.gate[i*2].hold=true;G.calm=true;G.pickup('hp',b.x,b.z+1.5);G.pickup('ammo',b.x+1.5,b.z);G.pickup('ammo',b.x-1.5,b.z);G.pickup('nade',b.x,b.z-1.5);setup(i+1);G.checkpoint(i+1);G.orders.give({icon:'go',head:R.done,text:R.next,at:R.to,label:['','Foundry','Command deck'][i+1]});}}}}};}
 
 export const PERKS=[
   ['Hot barrels','All guns fire 25% faster',m=>m.rate*=1.25],['Tungsten rounds','Bullets hit 30% harder',m=>m.dmg*=1.3],['Deep magazines','Magazines hold 50% more',m=>m.mag*=1.5],
