@@ -34,3 +34,5 @@ Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; meta
 - test/upg.mjs checks all of this; test/yard.mjs and test/gear.mjs take pictures. Set `window.STARBOT_PREVIEW` to a number before main.js loads to start with that many points.
 
 Fonts, both SIL Open Font License (texts in fonts/): Tektur for the title, headings, buttons and numbers, and Chakra Petch for small text. js/fonts.js holds them, so they also load in a sandboxed page.
+
+js/hud.js is the in-game display (it builds its own elements inside #hud) and js/holo.js scans the real models into line art for it. A boss gets its scanner from its model and its parts list, so nothing extra is needed for a new one.
