@@ -18,11 +18,13 @@ function wreck(g,x,y,z,ry,rz){g.base=new THREE.Matrix4().compose(new THREE.Vecto
 export const PLANETS={
   desert:{name:'Desert outpost',what:'Three rings of cover round a 12 m radio mast that comes down like a hammer',level(w){
     const banks=[[-30,-16,1.1,6,1.7],[-30,16,1.1,6,1.7],[30,-16,1.1,6,1.7],[30,16,1.1,6,1.7],[-16,-30,6,1.1,1.7],[16,-30,6,1.1,1.7],[-16,30,6,1.1,1.7],[16,30,6,1.1,1.7]];
-    const{r,B,hgt,sun}=outdoor(w,'desert',{name:'Desert outpost',size:[88,88],banks,hill:(x,z,e)=>{const k=clamp(e/16,0,1),q=1-Math.abs(fbm(x*.02+2,z*.02+7,4)*2-1);return k*k*(3-2*k)*(2+q*q*13)+Math.pow(clamp((e-50)/200,0,1),1.3)*(14+60*Math.pow(1-Math.abs(fbm(x*.008,z*.008+3,5)*2-1),2.4));}});
+    const{r,B,hgt,sun}=outdoor(w,'desert',{name:'Desert outpost',size:[88,88],banks,hill:(x,z,e)=>{const k=clamp(e/16,0,1),q=1-Math.abs(fbm(x*.02+2,z*.02+7,4)*2-1),v=1-.8*Math.exp(-(((x-62)/46)**2+((z+78)/34)**2));return k*k*(3-2*k)*(2+q*q*13)*v+Math.pow(clamp((e-50)/200,0,1),1.3)*(14+60*Math.pow(1-Math.abs(fbm(x*.008,z*.008+3,5)*2-1),2.4));}});
     const s=new Spot(w,r,{R:seeded(5)}),g=r.g,T=B.rock[0];
+    let mast;const wires=new Geo(1);
     // the centre: mast on a concrete pad
-    g.box(0,.1,0,7,.24,7,0x8f8574,[.1,.8,0],{b:.06});w.solid(-3.5,0,-3.5,3.5,.22,3.5);g.box(0,.235,0,6.4,.02,.2,0x8a3424,MT,{b:.002}).box(0,.235,0,.2,.02,6.4,0x8a3424,MT,{b:.002});s.one('mast',0,0,0,{y:6.22});s.many('console',[[-2.4,2.2],[2.4,-2.2,Math.PI]],0,{y:.22+.88});s.many('breaker',[[2.6,1.4,HP]],0,{y:1.27});
-    for(const[x,z]of[[3.4,3.4],[-3.4,-3.4],[3.4,-3.4],[-3.4,3.4]])g.cyl(x*.72,3.9,z*.72,.03,.03,9.2,BK,RB,{rz:x>0?.46:-.46,rx:z>0?-.46:.46,s:5});
+    g.box(0,.1,0,7,.24,7,0x8f8574,[.1,.8,0],{b:.06});w.solid(-3.5,0,-3.5,3.5,.22,3.5);g.box(0,.235,0,6.4,.02,.2,0x8a3424,MT,{b:.002}).box(0,.235,0,.2,.02,6.4,0x8a3424,MT,{b:.002});mast=s.one('mast',0,0,0,{y:6.22});s.many('console',[[-2.4,2.2],[2.4,-2.2,Math.PI]],0,{y:.22+.88});s.many('breaker',[[2.6,1.4,HP]],0,{y:1.27});
+    for(const[x,z]of[[3.4,3.4],[-3.4,-3.4],[3.4,-3.4],[-3.4,3.4]])wires.cyl(x*.72,3.9,z*.72,.03,.03,9.2,BK,RB,{rz:x>0?.46:-.46,rx:z>0?-.46:.46,s:5});
+    {const m=s.mesh(wires.build());w.anim.push(()=>{m.userData.off=!mast.alive||!!mast.busy||!!mast.spent;});}
     // ring one: sandbags
     for(const k of[-1,1]){bags(s,-4.2,k*8,5,3,0);bags(s,4.2,k*8,5,3,0);bags(s,k*8,-4.2,5,3,1);bags(s,k*8,4.2,5,3,1);}s.many('ammobox',[[-6.6,6.6],[6.6,-6.6],[6.6,6.6],[-6.6,-6.6]]);
     // ring two: the camp
@@ -30,7 +32,7 @@ export const PLANETS={
     // ring three: guns, buggies and rocks behind low banks
     s.many('flak',[[-25,-25,Math.PI],[26,24]]);s.many('buggy',[[-26,2,HP],[24,-14],[8,26,.2],[-8,-26,Math.PI]]);s.many('rock',[[-24,13],[22,17,HP],[-13,24],[25,4],[-22,-15,HP],[6,-25],[20,-25],[-25,25],[-35,0,HP],[35,-5],[2,36],[-5,-36,HP],[36,30],[-36,-32,HP]],0,{tint:T});s.many('boulder',[[-20,20],[19,-20],[28,11],[-29,-7],[15,25],[-15,-22],[33,-26],[-32,28],[-3,25]],0,{tint:T});for(const[x,z,ax]of[[-21,-3,1],[21,8,1],[-2,21,0],[3,-22,0]])bags(s,x,z,5,2,ax);s.many('scrap',[[28,-28],[-30,33]]);s.many('ammobox',[[-24,-11],[24,-8],[11,24]]);
     w.start={x:0,z:20,yaw:Math.PI};s.drop(...Array.from({length:14},(_,i)=>[Math.sin(i*.449)*(i%2?33:25),Math.cos(i*.449)*(i%2?33:25)]));
-    wreck(g,95,6,-150,.5,.16);far(w,'rock',hgt,34,66,230,[3,17],T,.42);far(w,'rock',hgt,40,50,90,[.5,2],T,.35,9);
+    wreck(g,74,13,-104,.55,.2);far(w,'rock',hgt,34,66,230,[3,17],T,.42,4,-.952);far(w,'rock',hgt,40,50,90,[.5,2],T,.35,9,-.952);
     weather(w,{n:420,box:[34,14,34],wind:[5,.1,1.6],col:0xe8c090,size:.02,alpha:.5,gust:5});horizon(w);}},
 
   ice:{name:'Ice field',what:'Trenches, geysers and ice spires on the way to an enormous gun. Cut its three power units',level(w){
