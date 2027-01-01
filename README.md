@@ -13,3 +13,10 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 - js/robots.js: robot models and animation. js/fx.js: particles. js/audio.js: synthesised sound
 
 `test/bot.mjs` plays a mode automatically. In `test/`, run `npm install`, then `node bot.mjs capture 300 normal`. Needs Chrome.
+
+## Robot upgrades
+- js/upgrades.js: experience, ranks, points, the 18 upgrades and what they do in play. Missions call `Progress.award(xp, [[label, xp]])`; `Progress.rank` and `Progress.points` are readable. Saved in localStorage as `sb5_bot`.
+- js/garage.js: the upgrade screen. `game.garage.open(done)` shows it from any menu and calls `done` when the player leaves.
+- js/yard.js: the repair yard behind it. It borrows the game's robots, particles, sun and sky while it is open.
+- js/gear.js: the parts that upgrades bolt onto the robot, in the yard and in missions.
+- test/upg.mjs checks all of this; test/yard.mjs and test/gear.mjs take pictures. Set `window.STARBOT_PREVIEW` to a number before main.js loads to start with that many points.
