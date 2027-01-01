@@ -66,7 +66,7 @@ export class Player{
     u.copy(this.aimPt).sub(v).normalize();if(g.rail)G.ars.rail(this,v,u,g.dmg*this.mod.dmg);else{const n=(g.pel||1)+(g.pel?this.mod.pel*3:0),sp=g.spread*(I.aim?.45:1)*(1+this.bloom*.7);
     for(let i=0;i<n;i++){const X=u.x+rnd(-sp,sp),Y=u.y+rnd(-sp,sp),Z=u.z+rnd(-sp,sp),q=Math.hypot(X,Y,Z);G.shot({x:v.x,y:v.y,z:v.z,dx:X/q,dy:Y/q,dz:Z/q,v:g.v*rnd(.95,1.05),dmg:g.dmg*this.mod.dmg,mine:true,col:g.col,len:g.len,rocket:g.rocket&&g.rocket*Math.sqrt(this.mod.boom),push:g.push||1.2,bounce:(g.saw||0)+this.mod.bounce,saw:g.saw&&new Set(),sp:g.sp,fuse:g.fuse,gy:g.gy});}G.stats.shots+=n-1;}
     G.stats.shots++;this['rec'+sd]=Math.min(1.3,g.kick*1.1);if(g.both)this.recL=this.recR=1;this.bloom=Math.min(2,this.bloom+.25);
-    G.fx.add(P.GLOW,v.x+u.x*.1,v.y+u.y*.1,v.z+u.z*.1,0,0,0,.05,.3+g.kick*.25,.1,g.col[0]*9,g.col[1]*9,g.col[2]*9);G.fx.streak(v.x+u.x*.3,v.y+u.y*.3,v.z+u.z*.3,u.x*.9,u.y*.9,u.z*.9,.09+g.kick*.06,g.col[0]*8,g.col[1]*8,g.col[2]*8);
+    G.fx.muzzle(v.x,v.y,v.z,u.x,u.y,u.z,.3+g.kick*.3,g.col);
     G.fx.light(v.x,v.y+.2,v.z,new THREE.Color(...g.col),10+g.kick*16,.07,9);G.sound(g.snd);G.shake(g.kick*.11);G.recoil(g.kick);
     if(!g.rocket&&!g.rail&&!g.sp&&!g.saw)G.casing(v.x-u.x*.4,v.y,v.z-u.z*.4,this.yaw);if(a.m<=0)this.reload();}
   hurt(d,x,z){if(!this.alive||this.inv>0||this.G.state!=='play')return;const G=this.G;d*=this.mod.armor*G.diff.taken*(this.dive&&!this.dive.land?.45:1);this.hp-=d;this.hurtT=0;G.hurtFx(d,x,z);if(this.mod.god&&this.hp<1)this.hp=1;if(this.hp<=0){this.hp=0;this.alive=false;G.ars.drop();this.vx+=(this.x-x)*.5;this.tx=this.x-x;this.tz=this.z-z;G.die();}}
@@ -199,7 +199,7 @@ export class Enemy{
   shoot(){const G=this.G,t=this.t,sd=this.side(),m=muzzle(this.r,sd,v),p=G.player;this.rec=1;this.rs=sd;
     const q=this.aim,miss=p.dive?1.9:Math.hypot(p.vx,p.vz)>3?1.25:1,s=t.spread*miss*G.diff.spread;
     for(let i=0;i<(t.pel||1);i++){const X=q.x+rnd(-s,s),Y=q.y+rnd(-s,s)*.6,Z=q.z+rnd(-s,s),l=Math.hypot(X,Y,Z);G.shot({x:m.x,y:m.y,z:m.z,dx:X/l,dy:Y/l,dz:Z/l,v:t.v,dmg:this.hack>0?t.dmg*4:t.dmg,mine:this.hack>0,free:this.hack>0,col:t.col,len:t.rocket?.7:.9,push:1,own:this,rocket:t.rocket});}
-    G.fx.add(P.GLOW,m.x,m.y,m.z,0,0,0,.06,this.boss?.7:.35,.1,t.col[0]*9,t.col[1]*9,t.col[2]*9);G.fx.light(m.x,m.y,m.z,0xff6a30,7,.06,7);G.sound(t.rocket?'rocket':'eshot',this);}
+    G.fx.muzzle(m.x,m.y,m.z,q.x,q.y,q.z,this.boss?.95:t.smash?.6:.42,[1,.7,.35]);G.fx.light(m.x,m.y,m.z,0xff6a30,7,.06,7);G.sound(t.rocket?'rocket':'eshot',this);}
   volley(){const G=this.G,M=this.n==='marauder',m=muzzle(this.r,M?'P':'L',v).clone(),p=G.player,D=this.n==='dread'||M;this.vol=false;this.cd=rnd(...this.t.cool)+.5;this.rec=1;const n=M?7:D?9:2;
     for(let i=0;i<n;i++){const s=(i-(n-1)/2)*(D?.16:.14),X=this.aim.x*Math.cos(s)-this.aim.z*Math.sin(s),Z=this.aim.z*Math.cos(s)+this.aim.x*Math.sin(s),up=D?rnd(.25,.7):.05,l=Math.hypot(X,this.aim.y+up,Z);G.shot({x:m.x+(D?rnd(-.3,.3):0),y:m.y+(D?rnd(-.3,.3):0),z:m.z,dx:X/l,dy:(this.aim.y+up)/l,dz:Z/l,v:D?rnd(11,15):13,dmg:this.hack>0?110:22,mine:this.hack>0,free:this.hack>0,col:[1,.3,.2],len:.7,rocket:D?3.2:2.8,own:this,push:4,home:this.hack>0?this.foeE:p,turn:D?2.1:1.5});}G.sound('rocket',this,1.4);}
   // d: damage, i*: impulse, part: what was hit

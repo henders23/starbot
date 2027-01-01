@@ -29,7 +29,7 @@ const CSS=`#yard{position:fixed;inset:0;z-index:4;pointer-events:none;text-shado
 #yard .foot{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 #yard .pin{position:absolute;left:0;top:0;padding:7px 12px 7px 10px;min-height:40px;font-size:18px;background:#0e1315d0;color:var(--bone);clip-path:none;white-space:nowrap;display:flex;align-items:center;gap:8px}#yard .pin:hover{background:#2b353a}#yard .pin i{width:10px;height:10px;transform:rotate(45deg);background:#8d8c85}#yard .pin.some i{background:var(--ice)}#yard .pin.can i{background:var(--red)}
 #yard svg{position:absolute;inset:0;width:100%;height:100%}#yard line{stroke:#efe9dc90;stroke-width:1.5}#yard circle{fill:#efe9dc}
-#yard .tip{position:absolute;left:28px;bottom:22px;font-size:15px;color:#d6d2c7}
+#yard .tip{position:absolute;left:28px;bottom:22px;font-size:15px;color:#e6e2d7;background:rgba(10,13,15,.72);padding:5px 10px}
 #yard .note{position:absolute;left:31%;bottom:13%;transform:translateX(-50%);font:800 clamp(26px,3.6vw,44px)/1 "Saira Condensed",sans-serif;opacity:0;transition:opacity .25s;text-align:center}#yard .note.on{opacity:1}
 body.yard #view{cursor:grab}body.yard #view.drag{cursor:grabbing}
 #menu .upg small b,#over .upg small b{font-weight:600}#xpGain{text-align:center;max-width:46ch}#xpGain b{font:700 26px "Saira Condensed",sans-serif;color:var(--ice);display:block}

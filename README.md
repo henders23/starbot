@@ -4,15 +4,22 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 - js/main.js: loop, camera, bullets, explosions, HUD, menus
 - js/actors.js: player, weapons (GUNS), enemy types (TYPE) and AI
 - js/arsenal.js: railgun, saw blades, gravity gun, black hole, hacking darts, party bombs
-- js/hazards.js: fire, arcs, cryo, loose missiles, gravity failure. js/comedy.js: silly deaths and the lines robots say
+- js/hazards.js: fire, arcs, cryo, loose missiles, gravity failure. js/comedy.js: silly deaths
 - js/missions.js: capture (three rooms, three bosses), survival and weapons playground scripts, upgrades
 - js/levels.js: the two maps. js/world.js: level kit, collision, navigation, destruction
 - js/gfx.js: quality presets, baked light grid, materials, post-processing
-- js/skins.js, models/: detailed player and Dreadnought models (made in Tripo, cut into rigid parts on the game's joints); the code-built robots are the fallback
+- js/skins.js, models/: the player, eight enemy robots, the Dreadnought and the machine pistols (made in Tripo, cut into rigid parts on the game's joints, with a lighter far version of each)
+- tex/: scanned metal and floor surfaces, loaded by `loadSurfaces` in js/gfx.js before the game starts
 - js/kit.js, js/geo.js: scenery and geometry builders
-- js/robots.js: robot models and animation. js/fx.js: particles. js/audio.js: synthesised sound
+- js/robots.js: weapons, the wheel enemy, robot parts and animation. js/fx.js: particles. js/audio.js: synthesised sound
 
 `test/bot.mjs` plays a mode automatically. In `test/`, run `npm install`, then `node bot.mjs capture 300 normal`. Needs Chrome.
+
+`test/act.mjs <quality> 'name,name'` takes staged screenshots, `test/real.mjs desk|phone` uses real input.
+
+`tools/` holds the scripts that turned the Tripo models (`tools/tripo`, `packr.mjs` with the cutting rules in `cfg2.mjs`) and the scanned textures (`tex.cjs`, `hero.cjs`) into game files. Paths inside them point at the machine they were written on.
+
+Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; metal_plate_02 and rusty_metal_04 from Poly Haven.
 
 ## Robot upgrades
 - js/upgrades.js: experience, ranks, points, the 18 upgrades and what they do in play. Missions call `Progress.award(xp, [[label, xp]])`; `Progress.rank` and `Progress.points` are readable. Saved in localStorage as `sb5_bot`.

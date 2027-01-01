@@ -64,7 +64,7 @@ export class Yard{
     W.signs.push(['HAZ',-3.5,.02,-2.9,3.4,.45,'floor'],['DNG',2.8,.02,-3.9,2.4,.5,'floor'],['HAZ',.6,.02,-12.9,9,.9,'floor'],['BAY',-15.9,5.2,-9,11,1.4,HP],['STEP',-.1,.02,3.1,2.2,.34,'floor']);
     const one=(t,x,z,o)=>W.prop(t,x,W.defH(t),z,o);one('cell',-7.2,-11);one('cell',-8.2,-11.4);one('cryo',7.6,-12.6);one('tank',8.6,-6,{ry:HP});one('pipe',-5.8,-5.2);one('crate',5.6,-11.6,{tint:0x6a5a30});one('crate',5.5,-12.9,{tint:0x2c4a52});for(const[x,z]of[[-5.9,-10.9],[-6.5,-11.5],[5.2,-7.2],[-7.9,-3.4]])one('barrel',x,z);one('rack',-9.6,-14,{ry:.9});
     // work lights. The grid is a floor plan, so these also model the robot standing at the centre
-    const LV=this.level=.58,lamp=(x,z,y,c,I,r)=>W.lampAt(x,z,y,c,I*LV,r),li=(x,z,r,c,I)=>W.light(x,z,r,c,I*LV);
+    const LV=this.level=.52,lamp=(x,z,y,c,I,r)=>W.lampAt(x,z,y,c,I*LV,r),li=(x,z,r,c,I)=>W.light(x,z,r,c,I*LV);
     lamp(-3.5,-4.3,4.6,0xffe2c2,2.6,6.5);lamp(2.8,-5,4.4,0xffe2c2,2.2,6.5);lamp(-3.6,-9.6,5.8,0xffd0a0,2.4,7);lamp(3.2,-10.8,5.8,0xbfe0ff,2.2,7);lamp(-8,-7,5.8,0xffb070,1.9,8);lamp(8,-8,5.8,0xffb070,1.6,8);li(-4,-15,10,0xff9a50,2);li(6,-15,10,0xff9a50,2);
     this.key=li(-2.3,2.9,8,0xffe6cc,3.3);this.rim=li(2.9,-2.1,6,0x58b0ff,5.5);this.rim2=li(-2.7,-2.2,5.5,0xff6a24,4);li(0,-25,20,0x6aa0ff,4.2);li(-14,-4,9,0xff6a20,1.6);li(13,-4,9,0xff6a20,1.4);
     W.finish(G.g.q.cones);

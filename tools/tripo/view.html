@@ -1,0 +1,9 @@
+<body style="margin:0"><canvas id=c width=1600 height=800></canvas><script type="module">
+import * as T from './node_modules/three/build/three.module.js';
+const q=new URLSearchParams(location.search),n=q.get('n'),mode=q.get('m')||'col';const d=await(await fetch(`out/${n}.json`)).json();
+const r=new T.WebGLRenderer({canvas:c,preserveDrawingBuffer:true,antialias:true});r.setClearColor(0x556070);r.autoClear=false;const s=new T.Scene();s.add(new T.HemisphereLight(0xffffff,0x888888,3));const l=new T.DirectionalLight(0xffffff,2);l.position.set(3,5,2);s.add(l);
+const g=new T.BufferGeometry(),f=(a,k)=>new T.Float32BufferAttribute(a,k);
+if(mode==='col'){g.setAttribute('position',f(d.P,3));g.setAttribute('normal',f(d.N,3));g.setAttribute('uv',f(d.U,2));g.setIndex(d.I);const t=await new T.TextureLoader().loadAsync(`out/${n.replace('R','')}_col`);t.flipY=false;t.colorSpace=T.SRGBColorSpace;s.add(new T.Mesh(g,new T.MeshLambertMaterial({map:t})));}
+else{const J=d.J,L=J||d.C;const p=[],nn=[],co=[],C=new T.Color(),ids=[...new Set(L)];for(let i=0;i<d.I.length;i++){const k=d.I[i];p.push(...d.P.slice(k*3,k*3+3));nn.push(...d.N.slice(k*3,k*3+3));C.setHSL((ids.indexOf(L[i/3|0])*.381966)%1,.9,.5);co.push(C.r,C.g,C.b);}g.setAttribute('position',f(p,3));g.setAttribute('normal',f(nn,3));g.setAttribute('color',f(co,3));s.add(new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true})));}
+const z=+(q.get('z')||.56),cy=+(q.get('y')||.5);(q.get('t')?[[0,0,1],[.001,1,0]]:[[0,0,1],[1,0,0]]).forEach((v,i)=>{const cam=new T.OrthographicCamera(-z,z,z,-z,.01,10);if(v[1])cam.up.set(0,0,-1);cam.position.set(v[1]?0:v[0]*4,v[1]?5:cy,v[2]*4);cam.lookAt(0,cy,0);r.setViewport(i*800,0,800,800);r.render(s,cam);});
+window.done=1;</script>
