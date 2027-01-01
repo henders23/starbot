@@ -15,6 +15,8 @@ import {comedy,gagFor} from './comedy.js';
 import {zoneOf,sever,knock} from './combat.js';
 import {Squads} from './squad.js';
 import {capture,survive,range,PERKS} from './missions.js';
+import {Garage} from './garage.js';
+import {Progress,missionXp,fit,power} from './upgrades.js';
 
 const $=i=>document.getElementById(i),v=new THREE.Vector3(),u=new THREE.Vector3(),m4=new THREE.Matrix4();
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('sb5_'+k))??d;}catch{return d;}},set(k,x){try{localStorage.setItem('sb5_'+k,JSON.stringify(x));}catch{}}};
@@ -35,7 +37,7 @@ class Game{
     this.pickGeo();
     this.I={mx:0,mz:0,fire:false,aim:false,nade:false,shock:false};this.keys={};this.time=0;this.ts=1;this.state='menu';this.mode='capture';this.cp=0;this.best=store.get('best',{});
     this.shakeV=0;this.kick=0;this.camD=3.4;this.camP=new THREE.Vector3();this.cin=null;this.hurtA=0;this.slowA=0;this.stats={};this.diff=DIFF[this.opt.diff]||DIFF.normal;
-    this.load('capture');this.title();this.input();this.menus();
+    this.load('capture');this.garage=new Garage(this);this.title();this.input();this.menus();
     addEventListener('resize',()=>{this.g.resize();});
     this.last=performance.now();this.ft=16;this.ftN=0;
     this.g.r.compile(s,this.cam);requestAnimationFrame(t=>this.loop(t));$('boot').remove();
@@ -46,7 +48,7 @@ class Game{
     const cg=new THREE.CylinderGeometry(.03,.03,1,5),cm=new THREE.MeshBasicMaterial({color:0x08090a});
     for(const[x,y,z,q]of w.cables||[]){if(!q)continue;const H=w.roomAt(x,z)?.h||10,c=new THREE.Mesh(cg,cm);c.scale.y=H-y;c.position.set(x,(H+y)/2,z);w.scene.add(c);w.anim.push(()=>{c.visible=q.alive&&q.hang;});}
     this.hz=new Hazards(this);this.sq=new Squads(this);this.rp=this.rv=this.rr=this.rz=0;this.ars?.dispose();this.ars=new Arsenal(this);
-    this.player=new Player(this,w.start);this.stats={shots:0,hits:0,kills:0,dives:0,bestCombo:0,space:0,t:0,wave:0,heads:0,gags:0};
+    this.player=new Player(this,w.start);fit(this.player);this.stats={shots:0,hits:0,kills:0,dives:0,bestCombo:0,space:0,t:0,wave:0,heads:0,gags:0};
     this.mission={capture,survive,range}[mode](this);this.navT=0;this.calm=true;}
   // ---- menus ----
   title(){this.state='menu';document.body.className='menu';$('menu').hidden=false;$('hud').hidden=true;$('over').hidden=true;$('pause').hidden=true;$('perks').hidden=true;
@@ -67,7 +69,7 @@ class Game{
     $('again').textContent=won?'Play again':sv?'Try again':'Retry from checkpoint';
     const acc=s.shots?Math.round(Math.min(1,s.hits/s.shots)*100):0;
     $('tally').replaceChildren(...[['Damage bill',money(this.world.damage)],['Robots scrapped',s.kills],['Blown into space',s.space],['Best combo','×'+s.bestCombo],['Accuracy',acc+'%'],['Time',fmt(s.t)]].map(([a,b])=>{const d=document.createElement('div'),x=document.createElement('dt'),y=document.createElement('dd');x.textContent=a;y.textContent=b;d.append(x,y);return d;}));
-    $('over').hidden=false;this.won=won;}
+    $('over').hidden=false;this.won=won;this.garage.paid(Progress.award(...missionXp(this)));}
   offerPerk(){const own=[...PERKS].sort(()=>Math.random()-.5).slice(0,3);this.dly.push({t:1.6,f:()=>{if(this.state!=='play')return;this.state='perk';this.I.fire=false;document.exitPointerLock?.();this.offer=own;$('cards').replaceChildren(...own.map((p,i)=>{const b=document.createElement('button'),h=document.createElement('b'),s=document.createElement('span'),k=document.createElement('kbd');h.textContent=p[0];s.textContent=p[1];k.textContent=i+1;b.append(h,s,k);b.onclick=()=>this.take(i);return b;}));$('perks').hidden=false;}});}
   take(i){if(this.state!=='perk')return;const p=this.offer[i];p[2](this.player.mod);this.sound('goal');$('perks').hidden=true;this.state='play';this.lock();this.say(p[0]+' installed');}
   menus(){const on=(i,f)=>$(i).addEventListener('click',f);
@@ -244,12 +246,12 @@ class Game{
     if(this.opt.fps){$('fps').hidden=false;set('fps',`${Math.round(1000/this.ft)} fps, ${this.g.W}×${this.g.H}, ${this.g.qn}`);}else $('fps').hidden=true;}
   // ---- frame ----
   loop(t){requestAnimationFrame(x=>this.loop(x));const raw=t-this.last;this.last=t;if(raw<=0)return;this.ft=lerp(this.ft,Math.min(raw,100),.06);this.tune(raw);this.tick(Math.min(raw/1000,.05));this.draw();}
-  draw(){this.g.render(this.scene,this.world.floors?.filter(f=>f.visible));}
+  draw(){if(this.garage.on)return this.garage.draw();this.g.render(this.scene,this.world.floors?.filter(f=>f.visible));}
   // drop resolution, then quality, until the frame rate holds
-  tune(raw){if(this.state!=='play'||document.hidden||raw>250)return;this.ftN+=raw;if(this.ftN<1600)return;this.ftN=0;const g=this.g;
+  tune(raw){if(this.state!=='play'&&this.state!=='garage'||document.hidden||raw>250)return;this.ftN+=raw;if(this.ftN<1600)return;this.ftN=0;const g=this.g;
     if(this.ft>20.5){if(g.dyn>.62){g.dyn=Math.max(.6,g.dyn-.12);this.capD=g.dyn;g.resize();}else if(this.auto&&g.qn!=='low'){this.setQ(g.qn==='high'?'medium':'low');this.capD=1;}}
     else if(this.ft<12&&g.dyn<1&&g.dyn<(this.capD||1)+.12){g.dyn=Math.min(1,g.dyn+.06);g.resize();}}
-  tick(rdt){
+  tick(rdt){if(this.garage.on)return this.garage.tick(rdt);
     const p=this.player,W=this.world,I=this.I,act=this.state==='play'||this.state==='dead'||this.state==='won';
     if(this.state==='pause'||this.state==='perk'||this.state==='over'){this.present(0,rdt);return;}
     // time control
@@ -264,7 +266,7 @@ class Game{
       this.navT-=dt;if(this.navT<=0){this.navT=.28;W.flood(p.x,p.z);}
       this.shooters=this.enemies.reduce((n,e)=>n+(e.alive&&(e.shots>0||e.wind>0)?1:0),0);
       this.hz.update(dt);this.ars.update(dt);this.sq.update(dt);
-      for(let i=0;i<this.enemies.length;i++){const e=this.enemies[i];if(!e.gone)e.update(dt);if(e.alive&&e.t.smash&&!e.out){const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz)||1,R=e.rad*.8+.4;if(d<R&&p.y<e.y+e.h*.7){p.x+=dx/d*(R-d);p.z+=dz/d*(R-d);W.push(p,p.rad,1.8);}}}this.enemies=this.enemies.filter(e=>!e.gone);this.bullets(dt);
+      for(let i=0;i<this.enemies.length;i++){const e=this.enemies[i];if(!e.gone)e.update(dt);if(e.alive&&e.t.smash&&!e.out){const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz)||1,R=e.rad*.8+.4;if(d<R&&p.y<e.y+e.h*.7){p.x+=dx/d*(R-d);p.z+=dz/d*(R-d);W.push(p,p.rad,1.8);}}}this.enemies=this.enemies.filter(e=>!e.gone);this.bullets(dt);power(this,dt,rdt);
       if(this.state==='play')this.mission.update(dt);if(this.comboT>0&&(this.comboT-=dt)<=0)this.combo=0;
       if(this.state!=='play'&&(this.overT-=rdt)<=0)this.over();}
     W.update(dt,this.time);
@@ -274,7 +276,7 @@ class Game{
     if(menu){p.aim.set(Math.sin(p.yaw+.5),-.02,Math.cos(p.yaw+.5));p.update(rdt,rdt,{mx:0,mz:0});}
     this.camera(dt,rdt);p.pose(dt||0);this.wear(rdt);W.cull(this.cam.position.x,this.cam.position.z);
     const al=this.alarm?.5+.5*Math.sin(performance.now()*.005):0;U.uTint.value.set(lerp(U.uTint.value.x,this.alarm?1+al*.5:1,.1),lerp(U.uTint.value.y,this.alarm?.75-al*.45:1,.1),lerp(U.uTint.value.z,this.alarm?.75-al*.5:1,.1));
-    const B=this.bots;B.begin();const near=this.camP.distanceTo(v.set(p.x,p.y+1.2,p.z));if(near>.95||menu||this.finalT>0)B.draw(p.r);
+    const B=this.bots;B.begin();const near=this.camP.distanceTo(v.set(p.x,p.y+1.2,p.z));if(near>.95||menu||this.finalT>0)B.draw(p.r);this.garage.gear.draw(p.r,near>.95||menu||this.finalT>0);
     let n=0;const o=World.O,bl=(x,y,z,r)=>{if(n<40){o.position.set(x,y+.02,z);o.rotation.set(0,0,0);o.scale.set(r,1,r);o.updateMatrix();this.blob.setMatrixAt(n++,o.matrix);}};
     const low=!this.g.q.shadow;if(low)bl(p.x,W.ground(p.x,p.z,.1,p.y+.3),p.z,1.7);
     for(const e of this.enemies){e.draw(dt);if(low)bl(e.x,W.ground(e.x,e.z,.1,e.y+.3),e.z,e.rad*3.6);}this.blob.count=n;this.blob.visible=low;this.blob.instanceMatrix.needsUpdate=true;
