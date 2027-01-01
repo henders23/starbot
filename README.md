@@ -15,6 +15,7 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 - tex/: scanned metal and floor surfaces, loaded by `loadSurfaces` in js/gfx.js before the game starts
 - js/kit.js, js/geo.js: scenery and geometry builders
 - js/robots.js: weapons, the wheel enemy, robot parts and animation. js/fx.js: particles. js/audio.js: synthesised sound
+- docs/sound-list.md: every sound the game needs, and how to plug recorded files in
 
 `test/bot.mjs` plays a mode automatically. In `test/`, run `npm install`, then `node bot.mjs capture 300 normal`. Needs Chrome.
 
