@@ -66,7 +66,12 @@ export class Fx{
   fire(x,y,z,s,n=1,up=1.6){for(let i=0;i<n;i++)this.add(P.FIRE,x+rnd(-.3,.3)*s,y+rnd(-.1,.3)*s,z+rnd(-.3,.3)*s,rnd(-.4,.4)*s,rnd(.5,1.3)*up,rnd(-.4,.4)*s,rnd(.4,.85),s*.55,s*.95,3,3,3,1,-.6,1);}
   // muzzle flash: a ragged burst at the barrel and a shorter one ahead of it
   muzzle(x,y,z,dx,dy,dz,s,c=[1,.75,.4]){const r=c[0]*13,g=c[1]*11,b=c[2]*9;this.add(P.FLASH,x+dx*s*.25,y+dy*s*.25,z+dz*s*.25,0,0,0,.045,s*1.15,s*.8,r,g,b);this.add(P.FLASH,x+dx*s*.75,y+dy*s*.75,z+dz*s*.75,0,0,0,.04,s*.75,s*.5,r,g,b);if(Math.random()<.35)this.add(P.SMOKE,x+dx*.2,y+dy*.2,z+dz*.2,dx*1.4,dy*1.4+.5,dz*1.4,rnd(.5,1),.07,.42*s+.1,.3,.3,.31,.2,-.2,2.5);}
-  blast(x,y,z,r,c=[1,.5,.14]){const odd=c[2]>.5||c[1]>.8,t=odd?c.map(v=>v*6):[2.9,2.9,2.9],gy=Math.max(.1,y-.3);
+  // an explosion with no floor and no air: a clean expanding ball, a shock ring and sparks that never fall
+  burst(x,y,z,r,c=[1,.5,.14],k=1){this.add(P.GLOW,x,y,z,0,0,0,.16,r*1.1,r*2,c[0]*9,c[1]*9,c[2]*9);this.add(P.RING,x,y,z,0,0,0,.9,r*.2,r*2.1,c[0]*3,c[1]*3,c[2]*3,.7);
+    for(let i=0;i<16*k;i++){const a=rnd(6.28),u=rnd(-1,1),w=Math.sqrt(1-u*u),q=rnd(.35,1),X=Math.cos(a)*w*q,Y=u*q,Z=Math.sin(a)*w*q;this.add(P.FIRE,x+X*r*.15,y+Y*r*.15,z+Z*r*.15,X*r*1.7,Y*r*1.7,Z*r*1.7,rnd(.5,1.4),r*rnd(.18,.34),r*rnd(.45,.8),3,3,3,1,0,2.2);}
+    for(let i=0;i<7*k;i++)this.add(P.SMOKE,x+rnd(-.3,.3)*r,y+rnd(-.3,.3)*r,z+rnd(-.3,.3)*r,rnd(-.3,.3)*r,rnd(-.3,.3)*r,rnd(-.3,.3)*r,rnd(1.6,3.2),r*.3,r,.07,.065,.06,.7,0,.6);
+    for(let i=0;i<30*k;i++){const a=rnd(6.28),u=rnd(-1,1),w=Math.sqrt(1-u*u),q=rnd(1,4.5)*r;this.add(P.SPARK,x,y,z,Math.cos(a)*w*q,u*q,Math.sin(a)*w*q,rnd(.5,1.8),.012*r+.01,.003,c[0]*12,c[1]*12,c[2]*12,1,0,.5);}}
+  blast(x,y,z,r,c=[1,.5,.14]){if(this.zero){this.burst(x,y,z,r*.8,c,.6);this.light(x,y,z,new THREE.Color(...c),130,.42,r*3.8);return;}const odd=c[2]>.5||c[1]>.8,t=odd?c.map(v=>v*6):[2.9,2.9,2.9],gy=Math.max(.1,y-.3);
     this.add(P.GLOW,x,y,z,0,0,0,.11,r*.8,r*1.5,c[0]*9,c[1]*9,c[2]*9,1);
     for(let i=0;i<13;i++){const a=rnd(6.28),q=Math.sqrt(Math.random()),u=rnd(-.15,1);this.add(P.FIRE,x+Math.cos(a)*q*r*.16,y+u*r*.12,z+Math.sin(a)*q*r*.16,Math.cos(a)*q*r*1.9,u*r*1.5+.4,Math.sin(a)*q*r*1.9,rnd(.38,.95),r*rnd(.17,.3),r*rnd(.4,.62),t[0],t[1],t[2],1,-1.1,3.2);}
     this.sparks(x,y,z,0,.6,0,34,c,r*3.6);
@@ -81,8 +86,8 @@ export class Fx{
     const put=(x,y,z,s,r,g,b,a,vx,vy,vz,t)=>{const i=n*4;A[i]=x;A[i+1]=y;A[i+2]=z;A[i+3]=s;B[i]=r;B[i+1]=g;B[i+2]=b;B[i+3]=a;D[i]=vx;D[i+1]=vy;D[i+2]=vz;D[i+3]=t;n++;};
     for(const p of this.d){if(p.l<=0)continue;p.l-=dt;if(p.l<=0)continue;
       for(const v of vents){const dx=v.x-p.x,dy=1.8-p.y,dz=v.z-p.z,q=Math.hypot(dx,dy,dz);if(q<14){const f=dt*90/(q+1);p.vx+=dx/q*f;p.vy+=dy/q*f;p.vz+=dz/q*f;}}
-      const k=1-Math.min(1,p.dr*dt);p.vx*=k;p.vy=p.vy*k-p.gr*dt;p.vz*=k;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
-      if(p.y<.02&&p.t===P.SPARK){p.y=.02;p.vy*=-.4;p.vx*=.6;p.vz*=.6;}
+      const k=1-Math.min(1,p.dr*dt);p.vx*=k;p.vy=p.vy*k-(this.zero?0:p.gr*dt);p.vz*=k;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
+      if(p.y<.02&&p.t===P.SPARK&&!this.zero){p.y=.02;p.vy*=-.4;p.vx*=.6;p.vz*=.6;}
       const f=p.l/p.L,s=lerp(p.s1,p.s0,f);
       if(p.t===P.SPARK)put(p.x,p.y,p.z,s+.005,p.r,p.g*(.35+.65*f),p.b*f,Math.min(1,f*1.8)*p.a,p.vx*.035,p.vy*.035+.001,p.vz*.035,3);
       else if(p.t===P.SMOKE)put(p.x,p.y,p.z,s,p.r,p.g,p.b,p.a*Math.min(1,f*1.6)*Math.min(1,(1-f)*8+.2),p.ro+p.rs*(p.L-p.l)*.5,1-f,p.sd,1);
