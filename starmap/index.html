@@ -3,43 +3,42 @@
 <title>Warbot: Hullbreaker galactic war map</title>
 <meta name="claude:search" content="A 3D galactic war map for the robot shooter Warbot: Hullbreaker. A spiral galaxy shows who holds which part of it, with a glowing front line and battles. Pick one of 30 missions to fly down to a huge warship or a planet under attack, see your numbered aims, open a ship's deck map, blow up its key parts, then launch in a torpedo at light speed and burst out as the robot. Also known as a level select or campaign map prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=Saira:wght@400;500;600&display=swap">
 <style>
-:root{--bone:#efe9dc;--red:#ff5226;--ice:#6fe3ff;--hot:#ffb02e;--ink:#101315;--dim:#b3b1a8;--pan:#0c1316f7;color-scheme:dark}
+:root{--bone:#efe9dc;--red:#ff5226;--ice:#8fe9ff;--hot:#ffb02e;--ink:#101315;--dim:#b3b1a8;--pan:#0c1316f7;color-scheme:dark}
 *{box-sizing:border-box;margin:0;min-width:0}[hidden]{display:none!important}
-html,body{height:100%;overflow:hidden;background:#05080a;color:var(--bone);font:500 16px/1.45 Saira,system-ui,sans-serif}
-h1,h2,h3,button,.num{font-family:"Saira Condensed",Saira,sans-serif;line-height:1.05}
+html,body{height:100%;overflow:hidden;background:#05080a;color:var(--bone);font:500 16px/1.45 "Chakra Petch",system-ui,sans-serif}
+h1,h2,h3,button,.num{font-family:Tektur,sans-serif;line-height:1.05}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
-button{font-size:20px;font-weight:700;min-height:44px;padding:9px 18px;border:0;cursor:pointer;color:var(--bone);background:#22282be6}
+button{font-size:16px;font-weight:700;min-height:44px;padding:9px 18px;border:0;cursor:pointer;color:var(--bone);background:#22282be6}
 button:hover{background:#343c40}button:focus-visible,a:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
 .hot{background:var(--red);color:#160500}.hot:hover{background:#ff6c45}.bone{background:var(--bone);color:var(--ink)}.bone:hover{background:#fff}
 button[aria-pressed=true]{background:var(--bone);color:var(--ink)}button:disabled{opacity:.45;cursor:default}
 a{color:var(--ice)}
 #top{position:fixed;left:0;right:0;top:0;padding:16px 22px 34px;display:flex;gap:12px 26px;align-items:flex-start;background:linear-gradient(#05080ae0,#05080a00);pointer-events:none;z-index:3}#top>*{pointer-events:auto}
-h1{font-size:44px;font-weight:800;letter-spacing:-.01em}
-#secs{display:flex;gap:6px;flex-wrap:wrap}#secs button{font-size:18px}
-#stats{margin-left:auto;display:flex;gap:22px;text-align:right}#stats div{font-size:14px;color:var(--dim);line-height:1.2}#stats b{display:block;font:800 30px/1 "Saira Condensed",sans-serif;color:var(--bone)}
-#labels button{position:fixed;left:0;top:0;transform:translate(-50%,0);display:flex;align-items:center;gap:7px;background:#0a1013d9;padding:5px 12px 5px 8px;font-size:19px;white-space:nowrap;z-index:2;will-change:transform;border:0}
-#labels button svg{width:22px;height:22px;flex:none}#labels small{display:block;font:500 13px/1.1 Saira,sans-serif;color:var(--dim);text-align:left}
+h1{font-size:35px;font-weight:900;letter-spacing:-.01em}
+#secs{display:flex;gap:6px;flex-wrap:wrap}#secs button{font-size:14px}
+#stats{margin-left:auto;display:flex;gap:22px;text-align:right}#stats div{font-size:14px;color:var(--dim);line-height:1.2}#stats b{display:block;font:900 24px/1 Tektur,sans-serif;color:var(--bone)}
+#labels button{position:fixed;left:0;top:0;transform:translate(-50%,0);display:flex;align-items:center;gap:7px;background:#0a1013d9;padding:5px 12px 5px 8px;font-size:15px;white-space:nowrap;z-index:2;will-change:transform;border:0}
+#labels button svg{width:22px;height:22px;flex:none}#labels small{display:block;font:500 13px/1.1 "Chakra Petch",sans-serif;color:var(--dim);text-align:left}
 #labels .open{background:var(--red);color:#160500}#labels .open small{color:#3a1005}#labels .raid{background:var(--hot);color:#1d1000}#labels .raid small{color:#452a00}#labels .mine{background:#0d3a47f0;color:#dff8ff}#labels .mine small{color:#a7d9e6}#labels .locked,#labels .wrecked{color:#b9b7ae}
-#marks span{position:fixed;left:0;top:0;display:flex;align-items:center;gap:7px;font:700 17px/1 "Saira Condensed",sans-serif;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;z-index:2;white-space:nowrap}#marks b{display:grid;place-items:center;width:26px;height:26px;background:var(--red);color:#160500;border-radius:50%;text-shadow:none;font-weight:800}#marks .deck{color:var(--dim);font-size:18px}#marks .here b{background:var(--ice)}
-#foot{position:fixed;left:22px;bottom:18px;z-index:3;max-width:min(600px,calc(100vw - 44px))}#foot h2{font-size:22px;margin-bottom:7px}
+#marks span{position:fixed;left:0;top:0;display:flex;align-items:center;gap:7px;font:700 14px/1 Tektur,sans-serif;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;z-index:2;white-space:nowrap}#marks b{display:grid;place-items:center;width:26px;height:26px;background:var(--red);color:#160500;border-radius:50%;text-shadow:none;font-weight:900}#marks .deck{color:var(--dim);font-size:18px}#marks .here b{background:var(--ice)}
+#foot{position:fixed;left:22px;bottom:18px;z-index:3;max-width:min(600px,calc(100vw - 44px))}#foot h2{font-size:18px;margin-bottom:7px}
 #def{display:flex;flex-wrap:wrap;gap:6px}#def span{background:#0c1316e0;padding:6px 12px;font-size:15px;line-height:1.3}#def span b{color:var(--hot)}#def .cut{color:#8f918c;text-decoration:line-through}#def .cut b{color:inherit}
-#acts{position:fixed;right:22px;bottom:18px;display:flex;gap:6px;z-index:3}#acts button{font-size:17px}
+#acts{position:fixed;right:22px;bottom:18px;display:flex;gap:6px;z-index:3}#acts button{font-size:14px}
 #pan{position:fixed;right:0;top:0;bottom:0;width:410px;max-width:100vw;background:var(--pan);padding:20px 22px 24px;overflow-y:auto;z-index:5;display:flex;flex-direction:column;gap:14px}
-#pan h2{font-size:40px;font-weight:800;padding-right:50px}#pan h3{font-size:21px}#pan p{color:#dcd7ca}#x{position:absolute;right:12px;top:14px;width:46px;padding:0;font-size:26px;background:none}
+#pan h2{font-size:32px;font-weight:900;padding-right:50px}#pan h3{font-size:17px}#pan p{color:#dcd7ca}#x{position:absolute;right:12px;top:14px;width:46px;padding:0;font-size:26px;background:none}
 #plan{width:100%;aspect-ratio:360/190;display:block;background:#0a1215}
-ol{list-style:none;padding:0;display:grid;gap:3px}#beats li{padding:5px 10px;color:#a9aaa3;line-height:1.3;transition:background .2s}#pan #awe{font:700 24px/1.2 "Saira Condensed",sans-serif;color:var(--hot)}#beats li.on{background:#1c2b30;color:var(--bone)}
-.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;padding:8px 10px;font-size:18px;white-space:nowrap}
+ol{list-style:none;padding:0;display:grid;gap:3px}#beats li{padding:5px 10px;color:#a9aaa3;line-height:1.3;transition:background .2s}#pan #awe{font:700 19px/1.2 Tektur,sans-serif;color:var(--hot)}#beats li.on{background:#1c2b30;color:var(--bone)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;padding:8px 10px;font-size:14px;white-space:nowrap}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 16px}dt{color:var(--dim)}
 #go{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:auto}#go .w{grid-column:1/-1}
-#stops li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 10px;padding:7px 0;line-height:1.35}#stops b.n{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--red);color:#160500;font:800 17px/1 "Saira Condensed",sans-serif}#stops strong{font:700 20px/1.2 "Saira Condensed",sans-serif}#stops em{font-style:normal;font-size:14px;color:var(--ice);margin-left:8px;font-weight:500;font-family:Saira,sans-serif}#stops span{grid-column:2;color:#cfcabd;font-size:15px}
-#parts{display:grid;gap:6px}#parts button{display:block;width:100%;text-align:left;font-size:19px;line-height:1.15}#parts small{display:block;font:500 14px/1.3 Saira,sans-serif;margin-top:2px;opacity:.85}#room{background:#1c2b30;padding:10px 14px}
-#pan{transition:opacity .35s}#go{position:sticky;bottom:-24px;margin:auto -22px 0;padding:10px 22px;background:var(--pan);z-index:2}#pan.wait{opacity:0;pointer-events:none}#veil{position:fixed;inset:0;opacity:0;pointer-events:none;z-index:4}#skip{position:fixed;right:22px;bottom:18px;z-index:7}#brand{position:fixed;left:22px;top:18px;z-index:3}#aim{border:0}#aim h3{color:var(--hot);font-size:20px}#aim strong{display:block;font:800 28px/1.1 "Saira Condensed",sans-serif;margin-top:3px}#pan .wh{color:var(--dim)}#kl{font:700 24px/1.2 "Saira Condensed",sans-serif;color:var(--hot)}#kills{width:100%;accent-color:var(--red);height:32px}#labels .fallen{color:#e0a294}#labels .done{color:#bfeeff}
-#toast{position:fixed;left:50%;top:104px;transform:translateX(-50%);z-index:6;background:var(--bone);color:var(--ink);padding:12px 20px;max-width:min(560px,92vw);font:700 21px/1.25 "Saira Condensed",sans-serif;text-align:center}
+#stops li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 10px;padding:7px 0;line-height:1.35}#stops b.n{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--red);color:#160500;font:900 14px/1 Tektur,sans-serif}#stops strong{font:700 16px/1.2 Tektur,sans-serif}#stops em{font-style:normal;font-size:14px;color:var(--ice);margin-left:8px;font-weight:500;font-family:"Chakra Petch",sans-serif}#stops span{grid-column:2;color:#cfcabd;font-size:15px}
+#parts{display:grid;gap:6px}#parts button{display:block;width:100%;text-align:left;font-size:15px;line-height:1.15}#parts small{display:block;font:500 14px/1.3 "Chakra Petch",sans-serif;margin-top:2px;opacity:.85}#room{background:#1c2b30;padding:10px 14px}
+#pan{transition:opacity .35s}#go{position:sticky;bottom:-24px;margin:auto -22px 0;padding:10px 22px;background:var(--pan);z-index:2}#pan.wait{opacity:0;pointer-events:none}#veil{position:fixed;inset:0;opacity:0;pointer-events:none;z-index:4}#skip{position:fixed;right:22px;bottom:18px;z-index:7}#brand{position:fixed;left:22px;top:18px;z-index:3}#aim{border:0}#aim h3{color:var(--hot);font-size:16px}#aim strong{display:block;font:900 22px/1.1 Tektur,sans-serif;margin-top:3px}#pan .wh{color:var(--dim)}#kl{font:700 19px/1.2 Tektur,sans-serif;color:var(--hot)}#kills{width:100%;accent-color:var(--red);height:32px}#labels .fallen{color:#e0a294}#labels .done{color:#bfeeff}
+#toast{position:fixed;left:50%;top:104px;transform:translateX(-50%);z-index:6;background:var(--bone);color:var(--ink);padding:12px 20px;max-width:min(560px,92vw);font:700 17px/1.25 Tektur,sans-serif;text-align:center}
 #boot{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#05080a;z-index:9;text-align:center;padding:20px}#boot i{display:block;width:240px;height:6px;background:#22282b}#boot i::after{content:"";display:block;height:100%;width:var(--k,4%);background:var(--red)}
-@media(max-width:1000px){#top{flex-wrap:wrap;padding:12px 16px 26px}h1{font-size:34px}#secs{order:3;width:100%}#secs button{font-size:16px;padding:8px 12px;flex:1}#pan{width:370px}}
-@media(max-width:700px){#top{gap:8px 14px}#stats{gap:14px}#stats b{font-size:22px}#labels button{font-size:16px;padding:4px 9px 4px 6px;min-height:40px}#labels small{display:none}#pan{width:100%;top:38%;padding:16px 16px 20px}#pan h2{font-size:32px}#marks .t{display:none}#foot{left:16px;right:16px;bottom:70px}#foot h2{font-size:19px}#def span{padding:4px 9px;font-size:14px}#def i{display:none}#acts{left:16px;right:16px;bottom:14px}#acts button{flex:1;padding:8px}#secs button{padding:8px 6px}#secs span{display:none}#toast{top:130px;width:92vw}}
+@media(max-width:1000px){#top{flex-wrap:wrap;padding:12px 16px 26px}h1{font-size:27px}#secs{order:3;width:100%}#secs button{font-size:13px;padding:8px 12px;flex:1}#pan{width:370px}}
+@media(max-width:700px){#top{gap:8px 14px}#stats{gap:14px}#stats b{font-size:22px}#labels button{font-size:13px;padding:4px 9px 4px 6px;min-height:40px}#labels small{display:none}#pan{width:100%;top:38%;padding:16px 16px 20px}#pan h2{font-size:26px}#marks .t{display:none}#foot{left:16px;right:16px;bottom:70px}#foot h2{font-size:15px}#def span{padding:4px 9px;font-size:14px}#def i{display:none}#acts{left:16px;right:16px;bottom:14px}#acts button{flex:1;padding:8px}#secs button{padding:8px 6px}#secs span{display:none}#toast{top:130px;width:92vw}}
 #def i{font-style:normal}
 </style></head><body>
 <canvas id="view" aria-label="3D star map. Use the ship buttons to choose a mission."></canvas>

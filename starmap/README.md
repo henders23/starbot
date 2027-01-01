@@ -5,7 +5,9 @@ A 3D galaxy of 30 missions for Warbot: Hullbreaker. Pick a mission to zoom into 
 - `data.js`: sectors, missions, mission types, objectives, experience and campaign rules
 - `galaxy.js`: the galaxy, front line, fleets and routes
 - `ground.js`: planet battlefields and their weather, cities, walls and crowds
-- `launch.js`: the torpedo launch, light speed, arrival and burst. `CUT` holds the timing. The burst is a stand-in until the baked Physika one replaces it
+- `launch.js`: the torpedo launch, light speed, arrival and burst. `CUT` holds the timing
+- `torpedo.js`, `ships/torpedo_burst.js`: the baked burst, copied from branch `claude/project-thread-ie498i`
+- `fonts.js`, `fonts/`: Tektur and Chakra Petch (SIL Open Font License), copied from `next`
 - `bot.js`, `bot/`: the player robot, copied from the `realism-pass` models
 - `hulls.js`, `ships/`: four hull models from henders23/rangers, combined into 13 ship types
 - `outlines.js`, `decks.js`: traced outlines, and the rooms, lifts and routes generated inside them

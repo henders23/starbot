@@ -30,6 +30,8 @@ export const TYPES={
     awe:'You look down, and the warships are the size of your hand.',note:'For one mission nothing can stop you. Then something can.'},
   stand:{n:'Last stand',verb:'Make them pay',goal:'Kill as many as you can before the place falls.',aims:[['Hold the wall','It will break. Make that expensive',[.2,.08,.1]],['Fall back','Three lines, each smaller than the last',[0,.1,0]],['The last transport','Every minute you last, more get away',[-.24,.09,-.1]]],xp:1000,beats:['You can’t win this one. The only question is how many you take with you','They come from every side, and each wave is bigger','The wall breaks, so you fall back to a smaller one','The last transport leaves. You stay, and the count keeps climbing'],
     awe:'The horizon moves. Then you see that the horizon is them.',note:'Your best count is kept. Every stand also holds up the enemy, so captured ships get one more mission before a counterattack.'},
+  ram:{n:'Ramming Speed',verb:'Ram their starbase',goal:'Fly the ship into the starbase, and don’t be aboard when it hits.',xp:1300,beats:['Fight your way to the control panel on the bridge','Take the helm, point her at the starbase and give it full thrusters','Smash the controls so nobody can turn her','Get off while the crew panics and the starbase fills every window'],
+    awe:'You float in silence and watch two kilometres of warship go into a starbase, nose first.',note:'The starbase is gone from the map for good, and nobody is left nearby to take your ships back.'},
   drop:{n:'Planetfall',verb:'Take the guns',goal:'Silence the gun that is shooting down your fleet.',aims:[['The flak line','Clear it or nobody else lands',[.42,.06,.3]],['The gun','Fight up through the mounting',[0,.16,0]],['The firing room','Turn it round and use it on them',[-.08,.3,.02]]],xp:1200,beats:['Fall through the flak with your own fleet burning above you','Land in the trenches and break the flak line','Climb the gun while it is still firing','Turn it round and shoot down the ship that was covering it'],
     awe:'You fire the biggest gun on the planet, and a warship falls out of the sky towards you.',note:'The warship lands on the battlefield, so pick your moment and then run.'}};
 export const GUNS=['Twin Hornets','Breaker','Skewer','Thresher','Sunlance','Yoink','Buzzkill','Event Horizon','Turncoat','Disco Fever'];
@@ -41,7 +43,7 @@ export const SECTORS=[
     n('depot','Depot Nine','station:1400',-4.5,-3.1,.7,['defend'],['tin'],{threat:2,what:'Your first foothold. They want it back.',gun:1,cut:'escorts'}),
     n('mule','Grey Mule','freighter:1100',-4.5,3.2,-.3,['infiltrate'],['tin'],{threat:2,what:'A supply ship already running for the jump point.',gun:2,cut:'alarm'}),
     n('ridge','Rust Ridge','ground:0',-5.4,0,-.6,['stand'],['tin'],{threat:2,biome:'desert',air:'Three fighters strafe the walls between waves',what:'A mining world that is already lost. The miners are still getting out.',boss:'A robot tyrannosaur, with the last wave'}),
-    n('margin','Fat Margin','freighter:1300',-.3,-3.3,.2,['capture','wreck'],['depot'],{threat:3,what:'Loaded with ammunition. Handle with care, or don’t.',ship:['Full magazines','Start every mission with full ammo and three extra grenades'],cut:'guns'}),
+    n('margin','Fat Margin','freighter:1300',-.3,-3.3,.2,['ram','capture'],['depot'],{threat:3,base:'Slag Dock',what:'Loaded with ammunition, and Slag Dock is dead ahead.',ship:['Full magazines','Start every mission with full ammo and three extra grenades'],cut:'guns'}),
     n('lamp','Lamplighter','platform:900',-.3,3.3,.5,['maze'],['mule'],{threat:3,what:'The shield relay for the sector. Nobody aboard has answered for a week.',gun:3,cut:'shields'}),
     n('ugly','Big Ugly','ground:0',.4,0,.9,['drop'],['depot','ridge'],{threat:3,biome:'scrap',air:'Two fighters. Shoot out their engines',what:'A gun as tall as a mountain, on a planet made of scrap.'}),
     n('gift','Gift Horse','carrier:1900',3.7,-2.9,.4,['trojan'],['margin','ugly'],{threat:3,what:'A carrier that buys scrap and never checks the crates.'}),
@@ -60,7 +62,7 @@ export const SECTORS=[
     n('knife','Long Knife','knife:3200',8.4,-.1,.2,['franken'],['deep','pit'],{threat:5,flag:true,what:'The sector flagship, with a captain that won’t stay dead.',boss:'The Patchwork'})]},
   {name:'Crown Fleet',hue:2,nodes:[
     n('dog','Guard Dog','platform:1000',-8.4,.3,.4,['capture','wreck'],[],{threat:4,what:'The outer picket of the enemy home fleet.',ship:['Rail turrets','Place railgun turrets in Hold missions']}),
-    n('twin','Bad Twin','frigate:680',-4.5,-3,.2,['capture','wreck'],['dog'],{threat:4,what:'Same class as your first prize, much worse temper.',ship:['Second battery','Call in one more strike per mission'],cut:'escorts'}),
+    n('twin','Bad Twin','frigate:680',-4.5,-3,.2,['ram','capture'],['dog'],{threat:4,base:'Iron Hearth',what:'Same class as your first prize, much worse temper.',ship:['Second battery','Call in one more strike per mission'],cut:'escorts'}),
     n('ember','Ember Gate','ground:0',-5,0,-.6,['drop'],['dog'],{threat:4,biome:'lava',air:'Four fighters, then a gunship',what:'The gun that guards the enemy’s front door stands in a sea of lava.'}),
     n('vault','The Vault','station:1800',-4.5,3.2,-.1,['heist'],['dog'],{threat:4,what:'The richest ship in the fleet keeps one thing in its safe.',gun:7,cut:'shields'}),
     n('bell','Last Bell','gate:2200',-.3,-3.4,.6,['defend'],['twin'],{threat:5,what:'The longest hold in the campaign.',gun:8,cut:'guns'}),
@@ -81,8 +83,11 @@ export const onPlanet=q=>!!q.biome;
 // what state a place on the map is in
 export function status(S,q){
   if(S.raid[q.id])return'raid';if(S.ships[q.id])return'mine';
-  if(S.did[q.id]==='lost')return'open';if(S.did[q.id])return S.did[q.id]==='wreck'?'wrecked':S.did[q.id]==='stand'?'fallen':'done';
+  if(S.did[q.id]==='lost')return'open';if(S.did[q.id])return /wreck|ram/.test(S.did[q.id])?'wrecked':S.did[q.id]==='stand'?'fallen':'done';
   return unlocked(S,q)?'open':'locked';}
+// a starbase you have rammed stays gone, and with it the enemy's counterattacks in that sector
+export const baseUp=(S,q)=>!!q.base&&!S.base?.[q.id];
+export const quiet=(S,i)=>SECTORS[i].nodes.some(q=>S.base?.[q.id]);
 export const typesOf=(S,q)=>S.raid[q.id]?['defend']:q.types;
 export const cuts=(S,i)=>SECTORS[i].nodes.filter(q=>q.cut&&S.seen[q.id]).map(q=>q.cut);
 // experience for a win, before bonuses of up to half as much again
@@ -94,7 +99,8 @@ export function win(S0,q,type,kills=0){const S=structuredClone(S0),msg=[];let go
     if(first&&q.gun&&!S.guns.includes(q.gun)){S.guns.push(q.gun);msg.push(`New gun: ${GUNS[q.gun]}.`);}
     if(first&&q.cut)msg.push(`Flagship loses its ${DEF[q.cut][0].toLowerCase()}.`);
     if(type==='stand'){const b=S.best||(S.best={}),top=kills>(b[q.id]||0);if(top)b[q.id]=kills;got=Math.round(got*(.5+Math.min(1,kills/600)));msg.push(`${q.name} has fallen. ${kills} destroyed${first||!top?'':', your best yet'}.`);for(const i in S.raid)S.raid[i]++;if(Object.keys(S.raid).length)msg.push('You held them up: one more mission before they counterattack.');}
-    if(type==='capture'){S.ships[q.id]=1;if(!q.flag)S.raid[q.id]=RAID+1;else S.safe[q.id]=1;}
+    if(type==='capture'){S.ships[q.id]=1;if(!q.flag&&!quiet(S,q.sec))S.raid[q.id]=RAID+1;else{S.safe[q.id]=1;if(!q.flag)msg.push(`${q.name} joins your fleet, and nobody is left to take it back.`);}}
+    if(type==='ram'&&q.base){(S.base||(S.base={}))[q.id]=1;msg.push(`${q.base} is gone.`);for(const i in S.raid)if(NODE[i].sec===q.sec){delete S.raid[i];S.safe[i]=1;msg.push(`${NODE[i].name} is safe now.`);}}
     if(q.flag)msg.push(q.sec<2?`Sector clear. ${SECTORS[q.sec+1].name} is open.`:'Campaign complete.');}
   for(const id in S.raid){if(id===q.id&&S.raid[id]===RAID+1){S.raid[id]=RAID;msg.push(`${q.name} joins your fleet. They want it back.`);continue;}
     if(--S.raid[id]<=0){delete S.raid[id];delete S.ships[id];S.did[id]='lost';msg.push(`${NODE[id].name} was lost. You can capture it again.`);}}
