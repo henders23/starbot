@@ -1,7 +1,7 @@
 // The in-game display, drawn as the robot's own view of itself: a body scan that loses its armour plates when the robot does,
 // a tracker under its feet, a weapon panel, one aiming mark per gun, and a boss scanner. Mission orders (js/orders.js) keep the top left.
 // It builds itself inside #hud and reads the game; nothing in here changes play.
-import {GUNS} from './actors.js';
+import {GUNS,DIVE} from './actors.js';
 import {SKIN} from './skins.js';
 import {scanBot,scanGun,tint} from './holo.js';
 import {clamp,damp,rnd} from './util.js';
@@ -17,7 +17,7 @@ const CSS=`
 #vit{left:24px;bottom:20px;display:flex;align-items:flex-end;gap:14px;transform-origin:0 100%;transform:translate(var(--sx),var(--sy)) perspective(800px) rotateY(9deg)}
 #stage{position:relative;width:176px;height:204px}#radar{position:absolute;left:0;bottom:0;width:176px;height:76px}#bod{position:absolute;left:26px;bottom:26px;width:124px;height:178px;filter:drop-shadow(0 0 5px #2fb6d880)}
 #vr{width:214px;padding-bottom:10px}#hpR{display:flex;align-items:baseline;gap:9px}#hpN{font:700 60px/0.85 ${F};font-variant-numeric:tabular-nums}#hpG{background:${RED}!important;transition:transform .5s .25s}#hpB.low{background:${RED}}#hpS{height:15px;margin:5px 0 11px}
-#fcS{height:8px;--n:10;margin-top:5px}#fcB{background:#5f8d9a!important}#fcS.on #fcB{background:var(--ice)!important}#edL{margin-top:10px}#edS{height:5px;--n:14;margin-top:4px}#edB{background:#7d8a8c!important}#edS.on #edB{background:#ffd24a!important}#pl{margin-bottom:12px}#pl.bad{color:${AMB}}
+#fcS{height:8px;--n:10;margin-top:5px}#fcB{background:#5f8d9a!important}#fcS.near{filter:brightness(1.9)}#fcS.on #fcB{background:var(--ice)!important}#edL{margin-top:10px}#edS{height:5px;--n:14;margin-top:4px}#edB{background:#7d8a8c!important}#edS.on #edB{background:#ffd24a!important}#pl{margin-bottom:12px}#pl.bad{color:${AMB}}
 #arm{right:24px;bottom:20px;text-align:right;transform-origin:100% 100%;transform:translate(var(--sx),var(--sy)) perspective(800px) rotateY(-9deg)}
 #gunP{display:block;margin-left:auto;width:230px;height:92px}#gunN{font:700 24px/0.99 ${F}}#gunD{font-size:13px;line-height:1.2;color:#c9d6d8}
 #amR{display:flex;justify-content:flex-end;align-items:baseline;gap:10px;margin-top:2px}#mag{font:700 70px/0.85 ${F};font-variant-numeric:tabular-nums}#res{font:700 26px ${F};color:#c9d6d8}#mag.low,#res.low{color:${RED}}
@@ -69,7 +69,7 @@ export class Hud{
       for(let k=0;k<11;k++){const a=-TAU*k/11+rnd(-.2,.2);run(ox,oy,a,rnd(90,380),rnd(1.1,2),2);}for(const r of[16,34,62]){c.beginPath();for(let k=0;k<=11;k++){const a=-TAU*k/11,q=r*rnd(.75,1.2);c.lineTo(ox+Math.cos(a)*q,oy+Math.sin(a)*q);}c.lineWidth=1;c.strokeStyle='#dff3fa70';c.stroke();}c.fillStyle='#e9f8ff30';c.beginPath();c.arc(ox,oy,11,0,TAU);c.fill();e.classList.add('in');}}
   // ---- every frame, in real time ----
   draw(dt){const G=this.G,p=G.player,g=GUNS[p.gun],a=p.ammo[p.gun],mag=p.magOf(p.gun),H=$('hud');this.T+=dt;this.slow+=dt;const tick=this.slow>.05;if(tick)this.slow=0;
-    const k=clamp(p.hp/p.max,0,1);this.set('hpN',String(Math.ceil(p.hp)));this.sc('hpB',k);this.sc('hpG',k);$('hpB').classList.toggle('low',k<.36);this.sc('fcB',p.focus);const sh=p.focus>=.45;$('fcS').classList.toggle('on',sh);this.set('fcL',G.slowOn?'Slowing time':sh?'Focus, shockwave ready':'Focus');
+    const k=clamp(p.hp/p.max,0,1);this.set('hpN',String(Math.ceil(p.hp)));this.sc('hpB',k);this.sc('hpG',k);$('hpB').classList.toggle('low',k<.36);this.sc('fcB',p.focus);const sh=p.focus>=.45;$('fcS').classList.toggle('on',sh);this.near=Math.max(0,(this.near||0)-dt);$('fcS').classList.toggle('near',this.near>0);this.set('fcL',G.slowOn?'Slowing time':sh?'Focus, shockwave ready':p.focus<DIVE?'No focus: dive at full speed':'Focus');
     const E=G.edge;this.set('edL',E.off()?'No spare core here':E.full?'Spare core ready':'Spare core charging');this.sc('edB',E.off()?0:E.level);$('edS').classList.toggle('on',E.full);
     // weapon
     const rel=p.rel>0;this.set('mag',rel?'--':String(a.m));this.set('res',rel?'Reloading':p.mod.inf?'∞':String(a.r));$('mag').classList.toggle('low',!rel&&a.m<mag*.2);$('res').classList.toggle('low',!rel&&a.r<mag&&!p.mod.inf);$('rdS').classList.toggle('low',!rel&&a.m<mag*.2);this.sc('rdB',rel?1-p.rel/g.rel:a.m/mag);

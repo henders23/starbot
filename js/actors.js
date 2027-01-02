@@ -19,6 +19,8 @@ export const GUNS=[
   {n:'Turncoat',d:'Hacking darts',mag:6,rate:.3,dmg:5,spread:0,v:80,rel:1.1,snd:'dart',col:[.2,1,.45],kick:.2,res:24,max:36,len:.9,sp:'hack'},
   {n:'Disco Fever',d:'Party bombs',mag:2,rate:.5,dmg:0,spread:0,v:19,rel:1.4,snd:'pop',col:[1,.4,.9],kick:.8,res:8,max:14,len:.4,sp:'disco',gy:9}];
 
+// what one slow-motion dive takes out of the focus bar. Shots that only just miss you put some back (js/main.js, bullets)
+export const DIVE=.26;
 const v=new THREE.Vector3(),u=new THREE.Vector3();
 export class Player{
   constructor(G,s){this.G=G;this.r=G.bots.make('hero');Object.assign(this,{x:s.x,y:0,z:s.z,yaw:s.yaw,pitch:-.05,vx:0,vy:0,vz:0,hp:100,max:100,focus:1,cap:1,alive:true,rad:.42,h:1.9,gun:0,cd:0,side:0,rel:0,nades:3,ndcd:0,dive:null,tilt:0,tx:0,tz:1,inv:0,step:0,recL:0,recR:0,bloom:0,aim:new THREE.Vector3(0,0,1),aimPt:new THREE.Vector3(),hurtT:9,shock:0});
@@ -28,7 +30,7 @@ export class Player{
   swap(i){if(!this.own[i]||i===this.gun)return;this.gun=i;this.rel=0;this.cd=.16;this.G.sound('reload');const g=GUNS[i];if(g.hint&&!this.hinted){this.hinted=true;this.G.say(g.hint);}}
   reload(){const g=GUNS[this.gun],a=this.ammo[this.gun];if(this.rel>0||a.m>=this.magOf(this.gun)||(!g.inf&&a.r<=0))return;this.rel=g.rel;this.G.sound('reload');}
   startDive(ix,iz){if(this.G.space.on)return this.G.space.boost();if(this.dive||!this.alive)return;let l=Math.hypot(ix,iz);if(l<.2){ix=Math.sin(this.yaw);iz=Math.cos(this.yaw);l=1;}
-    this.tx=ix/l;this.tz=iz/l;const s=8.4*this.mod.speed;this.vx=this.tx*s;this.vz=this.tz*s;this.vy=4.6;this.dive={t:0,land:false};this.G.sound('dive');this.G.stats.dives++;}
+    this.tx=ix/l;this.tz=iz/l;const s=8.4*this.mod.speed;this.vx=this.tx*s;this.vz=this.tz*s;this.vy=4.6;const paid=this.focus>=DIVE||this.mod.inf;if(paid&&!this.mod.inf)this.focus-=DIVE;this.dive={t:0,land:false,paid};/* no focus left: still a dodge, but at full speed */this.G.sound('dive');this.G.stats.dives++;}
   update(dt,rdt,I){
     const G=this.G,W=G.world;this.hurtT+=dt;this.inv=Math.max(0,this.inv-dt);
     const s=Math.sin(this.yaw),c=Math.cos(this.yaw);

@@ -171,7 +171,7 @@ class Game{
     const dx=pl.x-x,dy=pl.y+1-y,dz=pl.z-z,d=Math.hypot(dx,dy,dz)||.01;if(d<r&&!safe){const f=1-d/r;pl.hurt(Math.min(34,dmg*.34)*f+3,x,z);if(pl.alive){pl.vx+=dx/d*6*f;pl.vz+=dz/d*6*f;}}
     for(const D of W.deb)for(const b of D.a){if(!b.on)continue;const ex=b.x-x,ey=b.y-y,ez=b.z-z,q=Math.hypot(ex,ey,ez)||1;if(q<r*1.3){const f=(1-q/(r*1.3))*11;if(D!==W.deb[2]&&!b.impact&&col[2]<.5&&Math.random()<.6)b.hot=Math.max(b.hot,rnd(.5,1.15)*(1-q/(r*1.6)));b.vx+=ex/q*f;b.vy+=f*.7+1;b.vz+=ez/q*f;b.rest=false;}}}
   kill(e,ix,iy,iz,how){if(!e.alive)return;this.worns.from(e);if(e.craft){this.edge.got(e);return e.down(how);}e.alive=false;this.edge.got(e);if(e.gq)e.unhand();this.sq.fallen(e);this.sq.release(e);e.panic=0;e.shots=e.wind=0;e.dash=e.rev=0;const s=this.stats,p=this.player;
-    s.kills++;this.chaos=Math.min(.6,(this.chaos||0)+.06);this.combo++;this.comboT=3.4;s.bestCombo=Math.max(s.bestCombo,this.combo);p.focus=Math.min(1,p.focus+(how==='head'?.18:.1));if(p.mod.leech)p.hp=Math.min(p.max,p.hp+p.mod.leech);if(p.mod.print)GUNS.forEach((g,j)=>{if(p.own[j])p.ammo[j].r=Math.min(g.max,p.ammo[j].r+Math.ceil(g.res*p.mod.print));});
+    s.kills++;this.chaos=Math.min(.6,(this.chaos||0)+.06);this.combo++;this.comboT=3.4;s.bestCombo=Math.max(s.bestCombo,this.combo);p.focus=Math.min(1,p.focus+(how==='head'?.14:.07));if(p.mod.leech)p.hp=Math.min(p.max,p.hp+p.mod.leech);if(p.mod.print)GUNS.forEach((g,j)=>{if(p.own[j])p.ammo[j].r=Math.min(g.max,p.ammo[j].r+Math.ceil(g.res*p.mod.print));});
     if(how==='head')s.heads++;this.hitMark(true);this.ui.kill(e,how);this.sound('kill');if(e.n==='raptor')this.sound('rapDeath',e);{const n=this.time;this.kT=(this.kT||[]).filter(t=>n-t<.4&&t<=n);this.kT.push(n);if(this.kT.length===3){this.freeze(.1);this.shake(.3);}else if(e.t.smash&&!e.boss||e.t.fly){this.freeze(.09);this.shake(.22,e);}else if(how==='head'||e.sq&&e.r.root.scale.x>1.1&&e.n!=='reaper')this.freeze(.05);}const cs={5:'Rampage',12:'Scrapyard',25:'Total carnage',40:'Unstoppable'}[this.combo];if(cs&&!e.boss){this.say(cs);this.sound('comboUp',null,1,this.combo<12?1:this.combo<25?2:3);}
     if(how==='space'){s.space++;e.gone=true;return;}if(how==='well'){e.gone=true;if(Math.random()<.5)this.drop(e.x,e.z,'ammo',.5);return;}if(e.void){this.drop(e.x,e.z,p.hp<50&&Math.random()<.7?'hp':'ammo',.5);e.vx=e.vx+ix*.1;e.vz=e.vz+iz*.1;this.shatter(e);return;}
     const low=GUNS.reduce((n,g,j)=>n+(p.own[j]?p.ammo[j].r/g.res:0),0)/p.own.filter(Boolean).length,big=e.t.smash||e.t.fly;
@@ -221,7 +221,7 @@ class Game{
       for(let g=0;g<5&&!dead&&L>1e-4;g++){const h=W.ray(s.x,s.y,s.z,s.dx,s.dy,s.dz,L);let t=h.t,c=h.c,nx=h.nx,ny=h.ny,nz=h.nz,tgt=null,hd=false,pt=null,pm=1,pj=null;
         if(s.mine){for(const e of this.enemies){if(!e.alive||e.out||e===s.own||e.held||s.saw&&s.saw.has(e))continue;const q=this.segHit(e,s,t);if(q){t=q.k;tgt=e;hd=q.head;pt=q.part;pm=q.m??1;pj=q.j;}}}
         else if(p.alive){const low=p.tilt>.5,px=p.x-(low?p.tx*.3:0),pz=p.z-(low?p.tz*.3:0),q=this.segHit({t:{},x:px,z:pz,y:p.y,h:low?.8:1.95,rad:low?.5:.4},s,t);if(q){t=q.k;tgt=p;}
-          if(!s.near&&!tgt){const ex=p.x-s.x,ez=p.z-s.z;if(ex*ex+ez*ez<2.2){s.near=true;this.sound('bulletBy',s);}}}
+          if(!s.near&&!tgt){const ex=p.x-s.x,ez=p.z-s.z;if(ex*ex+ez*ez<2.2){s.near=true;this.sound('bulletBy',s);if(p.alive&&!this.edge.on){const k=p.dive||this.slowOn?.07:.03;p.focus=Math.min(1,p.focus+k);this.stats.near=(this.stats.near||0)+1;this.fx.streak(s.x,s.y,s.z,s.dx*1.6,s.dy*1.6,s.dz*1.6,.05,1.5,7,10);this.fx.add(P.RING,s.x,s.y,s.z,0,0,0,.25,.08,.5,.6,2.6,3.6,.9);this.ui.near=.3;}}}}
         if(!s.mine&&!tgt&&this.mates.list.length&&this.mates.hit(s,t)){dead=true;break;}
         s.x+=s.dx*t;s.y+=s.dy*t;s.z+=s.dz*t;L-=t;
         if(!tgt&&!c)break;
@@ -273,7 +273,7 @@ class Game{
     const p=this.player,W=this.world,I=this.I,act=this.state==='play'||this.state==='dead'||this.state==='won';
     if(this.state==='pause'||this.state==='perk'||this.state==='over'){this.present(0,rdt);return;}
     // time control
-    let ts=1;if(this.state==='play'){const dv=p.dive&&!(p.dive.land&&p.dive.t>.35);if(this.slowOn){p.focus-=rdt/(6.5*p.mod.focus);if(p.focus<=0){p.focus=0;this.slowOn=false;this.sound('slowoff');}}else p.focus=Math.min(1,p.focus+rdt*.012);if(this.slowOn||dv)ts=.3;if(this.edge.on)ts=.22;this.edge.update(rdt);
+    let ts=1;if(this.state==='play'){const dv=p.dive?.paid&&!(p.dive.land&&p.dive.t>.35);if(this.slowOn){p.focus-=rdt/(6.5*p.mod.focus);if(p.focus<=0){p.focus=0;this.slowOn=false;this.sound('slowoff');}}else p.focus=Math.min(1,p.focus+rdt*.012);if(this.slowOn||dv)ts=.3;if(this.edge.on)ts=.22;this.edge.update(rdt);
       if(this.hitStop>0){this.hitStop-=rdt;ts=.06;}if(this.finalT>0){this.finalT-=rdt;ts=this.fin?.ts||.14;if(this.finalT<=0)this.camP.set(0,0,0);}}
     if(this.slowT>0&&this.state==='play'){this.slowT-=rdt;ts=Math.min(ts,.32);}
     if(this.state==='dead')ts=.25;else if(this.state==='won')ts=.4;
