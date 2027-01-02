@@ -231,7 +231,8 @@ export function sky(scene){const g=new THREE.Group();
   const st=new THREE.Mesh(new THREE.SphereGeometry(600,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec3 d;float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
       float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1)),f.x),f.y),f.z);}
-      void main(){vec3 v=normalize(d);vec3 c=vec3(.004,.006,.012);float a=n(v*3.)*.6+n(v*7.)*.3+n(v*15.)*.1;float bd=exp(-pow(dot(v,normalize(vec3(.35,.86,.38)))*3.2,2.));c=vec3(.0015,.002,.003)+vec3(.05,.045,.042)*bd*(.25+pow(a,2.)*1.6)*smoothstep(.75,.35,n(v*9.+3.)*bd);
+      void main(){vec3 v=normalize(d);float w=n(v*2.1+4.),a=n(v*3.+w*1.6)*.5+n(v*6.7+w*2.)*.25+n(v*14.)*.14+n(v*31.)*.08;float bd=exp(-pow((dot(v,normalize(vec3(.35,.86,.38)))+(w-.5)*.35)*2.6,2.)),dk=smoothstep(.42,.66,n(v*5.+w*2.)*.65+n(v*13.)*.35);
+      vec3 c=vec3(.0012,.0018,.0032)+mix(vec3(.006,.022,.034),vec3(.085,.032,.014),smoothstep(.3,.72,w+a*.3-.1))*bd*pow(a*1.5,2.6)*2.1*(1.-.85*dk);c+=vec3(.1,.07,.05)*bd*pow(a,5.)*3.;
       vec3 q=v*140.;vec3 i=floor(q);float s=h(i);if(s>.965){vec3 o=fract(q)-.5;c+=vec3(1.,.95,.9)*smoothstep(.22,.0,length(o))*(s-.965)*70.;}
       float u=max(dot(v,normalize(vec3(.75,.32,-.55))),0.);c+=vec3(1.,.8,.55)*(pow(u,1800.)*40.+pow(u,60.)*.12);gl_FragColor=vec4(c,1.);}`}));
   const pl=new THREE.Mesh(new THREE.SphereGeometry(150,48,32),new THREE.ShaderMaterial({depthWrite:false,vertexShader:'varying vec3 n,p,w;void main(){n=normalize(normal);p=position;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
