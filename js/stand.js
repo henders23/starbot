@@ -5,6 +5,7 @@ import {Geo} from './geo.js';
 import {rnd,pick,clamp,damp,smooth,seeded} from './util.js';
 import {P} from './fx.js';
 import {Works} from './turrets.js';
+import {Crowd} from './crowd.js';
 import {Horde} from './horde.js';
 import {Progress} from './upgrades.js';
 import {Spot} from './places/rooms.js';
@@ -42,7 +43,7 @@ export function standMap(w,op){const C=w.cfg=conf(op),lite=w.gfx.qn==='low',R=se
       if(q!==18&&(C===PLACE.light||q===26)){g.cyl(X,3.3,Z,.07,.1,3.6,0x2a2e31,DK,{s:8}).box(X,5.1,Z,.9,.4,.3,BK,DK,{ry:sx*sz>0?-HP/2:HP/2,b:.05}).box(X-sx*.1,5.08,Z-sz*.1,.74,.26,.2,0xfff0d0,GL(5),{ry:sx*sz>0?-HP/2:HP/2,b:.03});}
       if(C===PLACE.light||!C.biome)w.light(X-sx*3,Z-sz*3,C===PLACE.light?13:10,C===PLACE.light?0xffc890:0xd8ecff,C===PLACE.light?2.6:1.4);}
     if(C===PLACE.light)w.light(x,z,8,C.col,1.6);}
-  if(!C.biome)for(let x=-27;x<28;x+=18)for(let z=-27;z<28;z+=18)w.lampAt(x,z,10,0xe8f2ff,2.2,14);w.light(0,0,C===PLACE.light?15:10,C.col,C===PLACE.light?2.2:1.4);
+  if(!C.biome)for(let x=-27;x<28;x+=18)for(let z=-27;z<28;z+=18)w.lampAt(x,z,10,0xf4f2ea,3.9,17);w.light(0,0,C===PLACE.light?15:10,C.col,C===PLACE.light?2.2:1.4);
   // things to hide behind and things to set off, kept off the straight ways in
   for(let i=0;i<4;i++){const at=(o,a)=>side(i,o,a),ry=i%2?HP:0,one=(t,o,a,b=0,q)=>{const[x,z]=at(o,a);return s.one(t,x,z,ry+b,q);},pl=(o,a,n,t)=>{const[x,z]=at(o,a);s.pile(x,z,n,t);};
     one('ammobox',8.2,-4);pl(6.4,6.4,1);one('ammobox',15.6,6.6);pl(15.2,-6.8,2);pl(14,-6.4,1);one('barrel',11.4,4.6);one('tank',22.2,i%2?8:-9,HP);one('barrel',20.4,4.4);one('barrel',21,5);one('gas',20.2,-3.9);pl(22,-20,2);pl(23.3,-20.4,1);one('cell',20.4,15);pl(21.8,14,1);
@@ -94,6 +95,11 @@ export function stand(G,op){const W=G.world,C=W.cfg,F=W.F,lite=G.g.qn==='low',D=
   const bossIn=()=>{if(boss||S.fin)return;const[x,z]=side(pick([0,1,2,3]),C.biome?33:28,0);boss=G.boss=G.spawn(C.boss,x,z,{drop:13,hp:(op.bossHp||1)*(C.boss==='tyrant'?1:1.5)});if(C.boss!=='tyrant')D.recruit(boss,.5);G.intro(boss);later(2.6,()=>boss.alive&&!S.fin&&give({urgent:true,text:'Destroy the '+boss.t.boss.replace('The ',''),sub:C.hint,at:boss}));};
   // a shell from beyond the hills, aimed at the wall
   const shell=b=>{const x=b.x,z=b.z;G.fx.add(P.RING,x,.15,z,0,0,0,1.3,3.4,.4,5,1,.3,1);G.sound('flak',b,.8);later(1.3,()=>{if(S.fin)return;for(let i=0;i<5;i++)G.fx.streak(x+i*.9,2+i*3,z+i*.4,.9,3,.4,.16,7,3,1);G.explode(x,.7,z,3.2,45,undefined,null,false);if(b.alive)D.hit(b,b.max*.8/G.diff.taken);});};
+  // ---- the people you are doing this for: they wait under the tower, and run for the ramp of the next transport ----
+  const folk=new Crowd(G,{friend:true,max:28,mix:{trooper:1}}),per=lite?4:6;folk.eye=.2;for(const s of W.ships)for(let i=0;i<per;i++){const a=Math.atan2(s.x,s.z)+rnd(-.5,.5),r=rnd(2.7,4.6);folk.add(Math.sin(a)*r,Math.cos(a)*r,{yaw:a+rnd(-.8,.8),ship:s,tone:rnd(1.5,2.2)});}
+  const board=s=>{s.brd=1;let i=0;const l=Math.hypot(s.x,s.z),k=1-3.6/l;for(const m of folk.a)if(m.ship===s)later(i++*.55,()=>{m.fast=rnd(4,5);m.to=[s.x*k+rnd(-.5,.5),s.z*k+rnd(-.5,.5)];m.go=1;});if(!S.brd){S.brd=1;G.say('They are boarding. Cover them');}};
+  const boarding=dt=>{folk.update(dt);const s=W.ships.find(s=>s.st==='wait');if(s&&!s.brd&&S.next<11&&!S.back)board(s);if(s?.brd&&(s.pt=(s.pt||0)-dt)<0){s.pt=.9;G.fx.add(P.RING,s.x,.16,s.z,0,0,0,.9,3.3,1.4,.6,4,1.3,.7);}
+    for(const m of[...folk.a])if(m.go&&(!m.to||m.ship.st!=='wait'&&m.ship.st!=='warm'||m.ship.t>1))folk.remove(m);};
   // ---- transports ----
   const launch=s=>{s.st='warm';s.t=0;S.away++;G.sound('transportGo',s,1.4);G.say(S.away<4?`Transport ${S.away} away`:'The last transport is away');if(W.cityU)S.city=Math.min(S.city??1,1-S.away*.12);};
   const ships=dt=>{for(const s of W.ships){if(s.st!=='warm')continue;s.t+=dt;const k=s.t-1.3,m=s.m;for(let i=0;i<(lite?1:3);i++){const a=rnd(TAU);if(m.position.y<7)G.fx.add(P.SMOKE,s.x+Math.cos(a)*2,.3,s.z+Math.sin(a)*2,Math.cos(a)*rnd(5,9),rnd(.3,1),Math.sin(a)*rnd(5,9),rnd(.8,1.6),.7,3,...C.dust,.35,0,1.4);}
@@ -102,7 +108,7 @@ export function stand(G,op){const W=G.world,C=W.cfg,F=W.F,lite=G.g.qn==='low',D=
   // ---- the end: the camera pulls out, they pour over the wall, and the tower goes up ----
   const end=()=>{const p=G.player;S.fin=.001;G.dly=G.dly.filter(q=>q!==S.perk);S.ph='end';S.c0=kills();G.orders.clear();document.body.classList.add('cin');G.alarm=false;G.boss=null;G.slowT=1.4;G.sound('playerDie');p.alive=false;p.hp=Math.max(p.hp,0);p.tx??=0;p.tz??=1;H.eyes=1;H.back=-(F-8);for(const e of G.enemies)e.hunter=false;let t=0;const a0=Math.atan2(p.x,p.z);
     G.cin=(c,rdt)=>{t+=rdt;const k=smooth(0,5,t),a=a0+.3+k*1.1,r=6+k*(C.biome?34:20);c.fov=60;c.position.set(Math.sin(a)*r+p.x*(1-k),2.2+k*(C.biome?21:11),Math.cos(a)*r+p.z*(1-k));c.lookAt(p.x*(1-k),1+k*3,p.z*(1-k));};};
-  const finale=dt=>{const f=S.fin+=dt;if(f>3.6&&!S.bang){S.bang=true;G.slowT=1.2;G.sound('boomBig',null,1.8);G.shake(1);G.g.flash?.(1);S.boom=.1;W.towerM.visible=false;for(let i=0;i<60;i++){const a=rnd(TAU),v=rnd(3,16);W.chunk(Math.sin(a),rnd(.5,10),Math.cos(a),Math.sin(a)*v,rnd(4,16),Math.cos(a)*v,rnd(.2,.9),pick([0x5c6368,BK,YL,AR]),i%2);}G.fx.fire(0,.6,0,3,12,2);if(D.core.alive)D.gone(D.core);for(let i=0;i<14;i++)G.dly.push({t:i*.05,f:()=>{const a=rnd(TAU),r=rnd(0,3+i*1.5);G.fx.blast(Math.sin(a)*r,rnd(.5,7),Math.cos(a)*r,rnd(4,8));}});for(let i=0;i<4;i++)G.dly.push({t:i*.1,f:()=>G.fx.add(P.RING,0,.6+i,0,0,0,0,1.5,2,70,6,3,1.2,1)});}
+  const finale=dt=>{const f=S.fin+=dt;if(f>3.6&&!S.bang){S.bang=true;folk.clear();G.slowT=1.2;G.sound('boomBig',null,1.8);G.shake(1);G.g.flash?.(1);S.boom=.1;W.towerM.visible=false;for(let i=0;i<60;i++){const a=rnd(TAU),v=rnd(3,16);W.chunk(Math.sin(a),rnd(.5,10),Math.cos(a),Math.sin(a)*v,rnd(4,16),Math.cos(a)*v,rnd(.2,.9),pick([0x5c6368,BK,YL,AR]),i%2);}G.fx.fire(0,.6,0,3,12,2);if(D.core.alive)D.gone(D.core);for(let i=0;i<14;i++)G.dly.push({t:i*.05,f:()=>{const a=rnd(TAU),r=rnd(0,3+i*1.5);G.fx.blast(Math.sin(a)*r,rnd(.5,7),Math.cos(a)*r,rnd(4,8));}});for(let i=0;i<4;i++)G.dly.push({t:i*.1,f:()=>G.fx.add(P.RING,0,.6+i,0,0,0,0,1.5,2,70,6,3,1.2,1)});}
     if(S.boom){S.boom+=dt*46;H.boom=S.boom;for(const e of[...G.enemies])if(e.alive&&!e.craft&&Math.hypot(e.x,e.z)<S.boom){const l=Math.hypot(e.x,e.z)||1;G.kill(e,e.x/l*40,14,e.z/l*40,'boom');}for(let i=0;i<(lite?2:5);i++){const a=rnd(TAU);G.fx.fire(Math.sin(a)*S.boom,rnd(.3,2),Math.cos(a)*S.boom,1.6,3,2);}}
     if(f>6&&G.state==='play'){const n=kills();S.count=n;if(!op.free)G.op={...G.op,pay0:op.pay0??op.pay,pay:Math.round((op.pay0??op.pay)*(.5+Math.min(1,n/600)))};G.sound('countUp');G.win();}};
   // the player going down is not a failure here, once somebody has got away
@@ -111,7 +117,7 @@ export function stand(G,op){const W=G.world,C=W.cfg,F=W.F,lite=G.g.qn==='low',D=
   const M=new THREE.Matrix4(),O=new THREE.Object3D(),col=new THREE.Color();
   return{S,D,end,skip(k){while(S.ring<k){if(!S.back)fallBack();blow();}},
     start(){const p=G.player;p.give(2);p.swap(2);if(!op.free)G.arrive({outdoor:!!C.biome,dust:C.dust});wave();supply(3);},
-    update(dt){S.t+=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();S.warn=(S.warn||0)-dt;D.update(dt);ships(dt);if(S.fin){finale(dt);return;}if(G.cin)return;
+    update(dt){S.t+=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();S.warn=(S.warn||0)-dt;D.update(dt);ships(dt);boarding(dt);if(S.fin){finale(dt);return;}if(G.cin)return;
       const foes=G.enemies.reduce((n,e)=>n+(e.gone||e.craft?0:1),0),cap=(lite?17:24)+S.ring*2;S.ringT+=dt;S.raidT-=dt;
       if((S.lull-=dt)<0){S.sp-=dt;if(S.q.length&&S.sp<0&&foes<cap){const g=Math.min(S.q.length,cap-foes,3+(S.wave>3)+(Math.random()*2|0));for(let i=0;i<g;i++)spawn(S.q.pop());S.sp=rnd(.9,2)/G.diff.agg;}
         // no long waits: the next wave starts while the last few are still walking in
@@ -125,7 +131,7 @@ export function stand(G,op){const W=G.world,C=W.cfg,F=W.F,lite=G.g.qn==='low',D=
       if(boss?.alive&&boss.n==='tyrant')for(const b of[...D.T])if(b.soft&&Math.hypot(b.x-boss.x,b.z-boss.z)<4.2)D.hit(b,1e5);
       const k=kills();if(k>=S.mile){G.say(`${S.mile} scrapped`);G.sound('countUp');S.mile+=50;}
       const L=S.away+S.lost<4?`${k} scrapped, next away ${Math.max(0,Math.ceil(S.next))} s`:`${k} scrapped`;if(L!==S.txt){S.txt=L;G.orders.cur?.set({count:S.back?Math.ceil(S.back.t)+' s':L});}},
-    present(dt){D.present(dt);const m=W.segM;let n=0;for(const L of rings)if(L)for(const b of L){if(!b.alive)continue;b.up=Math.min(1,b.up+dt*2.5);b.hot=Math.max(0,(b.hot||0)-dt*5);O.position.set(b.x,(b.up-1)*1.2,b.z);O.rotation.set(0,b.i%2?HP:0,b.hp<b.max*.5?((b.j%2)*2-1)*.05:0);O.updateMatrix();m.setMatrixAt(n,O.matrix);const w=(1-.55*(1-b.hp/b.max))*(1+b.hot*1.4);m.setColorAt(n,col.setRGB(w,w,w));n++;}m.count=n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;
+    present(dt){D.present(dt);folk.present();const m=W.segM;let n=0;for(const L of rings)if(L)for(const b of L){if(!b.alive)continue;b.up=Math.min(1,b.up+dt*2.5);b.hot=Math.max(0,(b.hot||0)-dt*5);O.position.set(b.x,(b.up-1)*1.2,b.z);O.rotation.set(0,b.i%2?HP:0,b.hp<b.max*.5?((b.j%2)*2-1)*.05:0);O.updateMatrix();m.setMatrixAt(n,O.matrix);const w=(1-.55*(1-b.hp/b.max))*(1+b.hot*1.4);m.setColorAt(n,col.setRGB(w,w,w));n++;}m.count=n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;
       H.step(dt,S.fin?15:S.awe&&H.at>32?8:5);if(W.cityU)W.cityU.on.value=damp(W.cityU.on.value,S.fin?0:S.city??1,.7,dt);
       if(!loop&&S.awe){loop=G.snd.ctx&&G.snd.bank.play('hordeLoop',0,0)||null;}loop?.set(G.state==='play'?.35+.2*S.ring:0);},
-    dispose(){delete G.die;document.body.classList.remove('cin');D.dispose();loop?.stop(.2);G.cin=null;G.alarm=false;}};}
+    dispose(){delete G.die;document.body.classList.remove('cin');D.dispose();folk.dispose();loop?.stop(.2);G.cin=null;G.alarm=false;}};}

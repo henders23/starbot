@@ -8,6 +8,7 @@
 //   C.mob=true             they run at the player, hit, shoot, and become real enemies when near (up to C.cap enemies at once)
 //   C.cheer=0..1           arms in the air, for the stands of an arena or a street running from a monster (C.flee={x,z} runs them away from a spot)
 //   C.blast(x,y,z,r,dmg)   hurts them. G.explode, the shockwave and the punch already do this while a crowd exists; so do the player's bullets
+//   new Crowd(G,{friend:true})   your own side: nothing hurts them and your bullets pass. m.fast=4.5 makes one run to its .to
 //   C.suck={x,y,z}         out of the airlock: everyone is dragged to that spot, and past it
 //   C.live, C.dead         how many stand, how many fell.   C.onKill(member)   called for each
 // Cost on this machine's counter: 200 standing robots are about 300,000 triangles, in 2 draw calls per kind. Floor reflections (medium and up) leave them out.
@@ -47,22 +48,22 @@ function bake(G,n,cell){
 // models are baked once and kept
 const BAKED={};
 function baked(G,n){return BAKED[n]??=(()=>{const a=bake(G,n,.045),b=bake(G,n,.13);return{near:a.g,far:b.g,J:a.J};})();}
-function skin(n,J){const s=SKIN[n].mat,m=uber({map:s.map,rough:s.roughnessMap,normal:s.normalMap},{rim:true,skin:7,u:{uDmg:{value:0},uPl:{value:new Float32Array(8)},uRim:{value:new THREE.Vector4(...RIM.foe)},uJ:{value:J}},mat:{vertexColors:false,color:s.color}}),f=m.onBeforeCompile;
+function skin(n,J,rim=RIM.foe){const s=SKIN[n].mat,m=uber({map:s.map,rough:s.roughnessMap,normal:s.normalMap},{rim:true,skin:7,u:{uDmg:{value:0},uPl:{value:new Float32Array(8)},uRim:{value:new THREE.Vector4(...rim)},uJ:{value:J}},mat:{vertexColors:false,color:s.color}}),f=m.onBeforeCompile;
   m.onBeforeCompile=q=>{f(q);q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\n'+JOINTS).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvec3 cP=position;crowd(cP,objectNormal);vEy=iB.x;').replace('#include <begin_vertex>','vec3 transformed=cP;');
     q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying float vEy;').replace('mrp.r*7.0*','mrp.r*7.0*vEy*');};
   m.customProgramCacheKey=()=>'crowd'+(m.normalMap?1:0);return m;}
 
 let R=null;const DISC=()=>new THREE.CircleGeometry(.55,14).rotateX(-Math.PI/2);
 export class Crowd{
-  constructor(G,o={}){this.G=G;this.W=G.world;this.max=o.max||200;this.mix=o.mix||{trooper:1};this.hp=o.hp||38;this.cap=o.cap??14;this.reach=o.reach??13;this.a=[];this.cheer=0;this.eye=.35;this.live=this.dead=0;this.k={};this.t=0;this.shT=1;this.wkT=0;this.grid=new Map();
-    for(const n in this.mix){const b=baked(G,n),m=skin(n,b.J),L=['near','far'].map(l=>{const g=new THREE.InstancedBufferGeometry();g.index=b[l].index;for(const k in b[l].attributes)g.setAttribute(k,b[l].attributes[k]);const q=new THREE.InstancedMesh(g,m,this.max);g.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array(this.max*4),4).setUsage(THREE.DynamicDrawUsage));g.setAttribute('iB',new THREE.InstancedBufferAttribute(new Float32Array(this.max*4),4).setUsage(THREE.DynamicDrawUsage));
+  constructor(G,o={}){this.G=G;this.friend=!!o.friend;this.W=G.world;this.max=o.max||200;this.mix=o.mix||{trooper:1};this.hp=o.hp||38;this.cap=o.cap??14;this.reach=o.reach??13;this.a=[];this.cheer=0;this.eye=.35;this.live=this.dead=0;this.k={};this.t=0;this.shT=1;this.wkT=0;this.grid=new Map();
+    for(const n in this.mix){const b=baked(G,n),m=skin(n,b.J,o.friend?[.05,.2,.12,.08]:RIM.foe),L=['near','far'].map(l=>{const g=new THREE.InstancedBufferGeometry();g.index=b[l].index;for(const k in b[l].attributes)g.setAttribute(k,b[l].attributes[k]);const q=new THREE.InstancedMesh(g,m,this.max);g.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array(this.max*4),4).setUsage(THREE.DynamicDrawUsage));g.setAttribute('iB',new THREE.InstancedBufferAttribute(new Float32Array(this.max*4),4).setUsage(THREE.DynamicDrawUsage));
         q.setColorAt(0,new THREE.Color(1,1,1));q.instanceMatrix.setUsage(THREE.DynamicDrawUsage);q.frustumCulled=false;q.receiveShadow=true;q.layers.set(2);q.count=0;this.W.scene.add(q);return q;});this.k[n]=L;}
     const d=this.disc=new THREE.InstancedMesh(DISC(),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),this.max);d.frustumCulled=false;d.count=0;d.renderOrder=1;this.W.scene.add(d);
     // a point of light on every face, so that two hundred eyes read from across a hall
     const e=this.eyes=new THREE.Points(new THREE.BufferGeometry(),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{h:{value:500}},vertexShader:'uniform float h;attribute float k;varying float a;void main(){a=k;vec4 m=modelViewMatrix*vec4(position,1.);m.z+=.16;gl_Position=projectionMatrix*m;gl_PointSize=clamp(h*.2*(.7+k*.3)/-m.z,2.,46.);}',fragmentShader:'varying float a;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;float s=(1.-r);gl_FragColor=vec4((vec3(3.,.22,.06)*s*s*s+vec3(4.,2.6,1.6)*smoothstep(.1,0.,r))*a,1.);}'}));
     for(const[n,k]of[['position',3],['k',1]])e.geometry.setAttribute(n,new THREE.BufferAttribute(new Float32Array(this.max*k),k).setUsage(THREE.DynamicDrawUsage));e.frustumCulled=false;e.renderOrder=7;this.W.scene.add(e);
     G.cam.layers.enable(2);// floor reflections have their own camera, which leaves the bodies out and keeps the eyes
-    this.hook();}
+    if(!this.friend)this.hook();}
   get enemies(){let n=0;for(const e of this.G.enemies)if(e.alive)n++;return n;}
   kind(){let s=0;for(const k in this.mix)s+=this.mix[k];s*=Math.random();for(const k in this.mix)if((s-=this.mix[k])<=0)return k;return Object.keys(this.mix)[0];}
   add(x,z,o={}){if(this.a.length>=this.max)return null;const m={x,z,y:o.y||0,yaw:o.yaw??rnd(6.28),kind:o.kind||this.kind(),vx:0,vy:0,vz:0,ph:rnd(6.28),run:0,look:0,lookTo:0,lt:rnd(3),eye:null,s:rnd(.97,1.06),tone:rnd(.95,1.5),hp:this.hp*this.G.diff.hp,n:Math.random()*8|0,cd:rnd(1,2),sp:rnd(4.3,5.9),ch:rnd(.6,1.1),stag:0,...o};this.a.push(m);this.live++;return m;}
@@ -75,7 +76,7 @@ export class Crowd{
   dispose(){this.unhook();}
   clear(){this.a.length=0;this.live=0;}
   // ---- damage ----
-  hurt(m,d,ix=0,iy=0,iz=0,how){if(m.gone)return;m.hp-=d;m.hit=1;if(m.hp<=0)return this.kill(m,ix,iy,iz,how);m.vx+=ix*.05;m.vz+=iz*.05;m.stag=.25;}
+  hurt(m,d,ix=0,iy=0,iz=0,how){if(m.gone||this.friend)return;m.hp-=d;m.hit=1;if(m.hp<=0)return this.kill(m,ix,iy,iz,how);m.vx+=ix*.05;m.vz+=iz*.05;m.stag=.25;}
   blast(x,y,z,r,dmg){for(const m of[...this.a]){const dx=m.x-x,dy=m.y+1-y,dz=m.z-z,d=Math.hypot(dx,dy,dz)||.01;if(d<r+.4){const f=clamp(1.15-d/(r+.4),0,1);this.hurt(m,dmg*f,dx/d*42*f,9*f,dz/d*42*f);}}}
   remove(m){m.gone=true;const i=this.a.indexOf(m);if(i>=0){this.a[i]=this.a[this.a.length-1];this.a.pop();}this.live--;}
   // hand one over to the game as a real enemy
@@ -94,7 +95,7 @@ export class Crowd{
     if(G.ars.rail!==this.railF){const f=G.ars.rail,C=this;if(!Object.hasOwn(G.ars,'rail'))G.ars.rail=this.railF=function(p,o,d,dmg){const q=G.world.ray(o.x,o.y,o.z,d.x,d.y,d.z,70,c=>c.prop).t;f.call(G.ars,p,o,d,dmg);let n=0;for(const m of[...C.a]){const X=m.x-o.x,Z=m.z-o.z,t=X*d.x+Z*d.z;if(t<0||t>q||Math.hypot(X-d.x*t,Z-d.z*t)>.55||Math.abs(o.y+d.y*t-m.y-1)>1.1)continue;C.hurt(m,dmg,d.x*80,14,d.z*80);n++;}if(n)G.hitMark();if(n>2)G.say(n+' with one shot');};}}
   // everyone looks at a spot, in a wave spreading out from it
   turn(x,z,speed=26){for(const m of this.a){m.to=null;m.snap={t:Math.hypot(m.x-x,m.z-z)/speed+rnd(.12),x,z};}}
-  update(dt){const G=this.G,W=this.W,p=G.player,D=G.diff;this.t+=dt;this.full=0;this.tick=(this.tick||0)+1;this.shots(dt);
+  update(dt){const G=this.G,W=this.W,p=G.player,D=G.diff;this.t+=dt;this.full=0;this.tick=(this.tick||0)+1;if(!this.friend)this.shots(dt);
     const g=this.grid;g.clear();for(const m of this.a){const k=(m.x/1.5|0)*4096+(m.z/1.5|0);m.nx=g.get(k);g.set(k,m);}
     for(const w of G.ars.wells)for(const m of[...this.a]){const dx=w.x-m.x,dz=w.z-m.z,d=Math.hypot(dx,dz);if(d<11){m.vx+=dx/d*dt*60/(1+d*.2);m.vz+=dz/d*dt*60/(1+d*.2);m.stag=.3;if(d<1.3){this.remove(m);this.dead++;this.onKill?.(m);G.stats.kills++;G.combo++;G.comboT=3.4;}}}
     if(this.tick%12===0)for(const h of G.hz.a)if(h.k==='fire')for(const m of[...this.a])if(Math.hypot(m.x-h.x,m.z-h.z)<h.r)this.hurt(m,16,0,0,0);
@@ -111,7 +112,7 @@ export class Crowd{
         if(d<5.2&&++ring>4){const k=d<4?-1:d<4.8?.15:1,t=m.n%2?.5:-.5;wx=dx/d*k-dz/d*t;wz=dz/d*k+dx/d*t;sp=m.sp*.7;if(d<4.8&&Math.hypot(m.vx,m.vz)<1.5)m.yaw+=clamp(angDiff(Math.atan2(dx,dz),m.yaw),-dt*6,dt*6);}
         if(d<this.reach)near++;}
       else if(this.flee){const ex=m.x-this.flee.x,ez=m.z-this.flee.z,e=Math.hypot(ex,ez)||1;wx=ex/e;wz=ez/e;sp=m.sp;}
-      else if(m.to){const ex=m.to[0]-m.x,ez=m.to[1]-m.z,e=Math.hypot(ex,ez);if(e<.5){m.to=null;}else{wx=ex/e;wz=ez/e;sp=Math.min(1.9*m.ch,e*2);}}
+      else if(m.to){const ex=m.to[0]-m.x,ez=m.to[1]-m.z,e=Math.hypot(ex,ez);if(e<.5){m.to=null;}else{wx=ex/e;wz=ez/e;sp=Math.min((m.fast||1.9)*m.ch,e*2);}}
       else if(m.face!==undefined)m.yaw+=clamp(angDiff(m.face,m.yaw),-dt*3,dt*3);
       if(sp||Math.abs(m.vx)+Math.abs(m.vz)>.05||m.stag>0){
         // keep apart
@@ -129,7 +130,7 @@ export class Crowd{
       const m=this.who;if(m&&this.burst>0){this.burst--;const d=Math.hypot(p.x-m.x,p.z-m.z),s=.05*D.spread,X=(p.x-m.x)/d+rnd(-s,s),Y=(p.y+1.1-m.y-1.4)/d+rnd(-s,s),Z=(p.z-m.z)/d+rnd(-s,s),l=Math.hypot(X,Y,Z);G.shot({x:m.x+X*.7,y:m.y+1.4,z:m.z+Z*.7,dx:X/l,dy:Y/l,dz:Z/l,v:30,dmg:4,mine:false,col:[1,.28,.1],len:1.1,push:1});G.fx.muzzle(m.x+X*.7,m.y+1.4,m.z+Z*.7,X/l,Y/l,Z/l,.3);G.sound('eshot',m);}}}
   // after the camera has moved: aim at robots in the crowd, then write out the ones in view
   present(){const G=this.G,c=G.cam,p=G.player,low=G.g.qn==='low',near=low?4.5:7.5,W=this.W;
-    if(!G.cin&&p.alive&&this.a.length){const o=c.position,f=V.set(0,0,-1).applyQuaternion(c.quaternion),T=p.aimPt.distanceTo(o);let b=null,bt=T;for(const m of this.a){const X=m.x-o.x,Z=m.z-o.z,k=X*f.x+Z*f.z;if(k<1)continue;const h=f.x*f.x+f.z*f.z,t=k/h;if(t>bt||Math.hypot(X-f.x*t,Z-f.z*t)>.45)continue;const y=o.y+f.y*t-m.y;if(y<.05||y>2)continue;bt=t;b=m;}if(b){p.aimPt.set(o.x+f.x*bt,o.y+f.y*bt,o.z+f.z*bt);p.aim.set(p.aimPt.x-p.x,p.aimPt.y-p.y-1.45,p.aimPt.z-p.z).normalize();}}
+    if(!G.cin&&p.alive&&!this.friend&&this.a.length){const o=c.position,f=V.set(0,0,-1).applyQuaternion(c.quaternion),T=p.aimPt.distanceTo(o);let b=null,bt=T;for(const m of this.a){const X=m.x-o.x,Z=m.z-o.z,k=X*f.x+Z*f.z;if(k<1)continue;const h=f.x*f.x+f.z*f.z,t=k/h;if(t>bt||Math.hypot(X-f.x*t,Z-f.z*t)>.45)continue;const y=o.y+f.y*t-m.y;if(y<.05||y>2)continue;bt=t;b=m;}if(b){p.aimPt.set(o.x+f.x*bt,o.y+f.y*bt,o.z+f.z*bt);p.aim.set(p.aimPt.x-p.x,p.aimPt.y-p.y-1.45,p.aimPt.z-p.z).normalize();}}
     R??=new THREE.Frustum();c.updateMatrixWorld();R.setFromProjectionMatrix(M.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));const sph=(this.sph??=new THREE.Sphere(new THREE.Vector3(),1.5));for(const k in this.k)for(const q of this.k[k])q.count=0;let dn=0,en=0;const ep=this.eyes.geometry.attributes.position.array,ek=this.eyes.geometry.attributes.k.array,D=this.disc,t=G.time,suck=this.suck;
     for(const m of this.a){sph.center.set(m.x,m.y+1,m.z);if(!R.intersectsSphere(sph))continue;const d=sph.center.distanceTo(c.position);if(d<2.6&&!G.cin)continue;const q=this.k[m.kind][d<near?0:1],i=q.count++;
       Q.setFromEuler(E.set(0,m.yaw,0));if(m.roll){Q2.setFromEuler(E.set(m.roll,m.roll*.6,m.roll*.3));Q.multiply(Q2);}M.compose(V.set(m.x,m.y,m.z),Q,S.setScalar(m.s*(m.out&&suck?clamp((250-(m.x-suck.x))/60,.01,1):1)));q.setMatrixAt(i,M);
