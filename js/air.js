@@ -346,11 +346,10 @@ export class Air{
     let n=0;const c=new THREE.Color();for(const e of this.list){if(n>=14||e.y>45||e.hulk||e.slide)continue;const k=e.big?12:7,s=k*(1+e.y*.012);eu.set(0,e.yaw,0);m4.compose(v.set(e.x,(e.floor||0)+e.land()+.03,e.z),q4.setFromEuler(eu),u.set(s*.95,1,s));this.sh.setMatrixAt(n,m4);this.sh.setColorAt(n++,c.setRGB(.62*clamp(1.25-e.y/42,.2,1),0,0));}
     this.sh.count=n;this.sh.visible=n>0;this.sh.instanceMatrix.needsUpdate=this.sh.instanceColor.needsUpdate=true;}
   // called once the crosshair is known: with an aircraft in the sights, aim far enough ahead to hit it
-  aim(p,touch,rdt){this.lockP=null;if(!this.used||!this.left)return;const G=this.G,c=G.cam.position;u.copy(p.aimPt).sub(c);const far=u.length();u.normalize();G.cam.getWorldDirection(u);
-    const on=G.aimOn?.craft?G.aimOn:null;if(G.aimOn&&!on)return;let b=null,bs=touch?.17:.06;for(const e of this.list){if(!e.alive)continue;for(const h of e.hs){if(!h.r)continue;const x=h.p.x-c.x,y=h.p.y-c.y,z=h.p.z-c.z,d=Math.hypot(x,y,z);if(d>110||far<d-12&&far<60)continue;const a=Math.acos(clamp((x*u.x+y*u.y+z*u.z)/d,-1,1))-h.r/d*.8+(h.part?.eng?-.012:0);if(a<bs){bs=a;b=h;b.e=e;}}}
+  aim(p){this.lockP=null;if(!this.used||!this.left)return;const G=this.G,c=G.cam.position;u.copy(p.aimPt).sub(c);const far=u.length();u.normalize();G.cam.getWorldDirection(u);
+    const on=G.aimOn?.craft?G.aimOn:null;if(G.aimOn&&!on)return;let b=null,bs=.06;for(const e of this.list){if(!e.alive)continue;for(const h of e.hs){if(!h.r)continue;const x=h.p.x-c.x,y=h.p.y-c.y,z=h.p.z-c.z,d=Math.hypot(x,y,z);if(d>110||far<d-12&&far<60)continue;const a=Math.acos(clamp((x*u.x+y*u.y+z*u.z)/d,-1,1))-h.r/d*.8+(h.part?.eng?-.012:0);if(a<bs){bs=a;b=h;b.e=e;}}}
     if(!b)return;const e=b.e,g=GUNS[p.gun],s=(g.v||1e5)*(g.rocket?1.7:1);if(g.yoink)return;this.lockP=b.part;if(b.part)b.part.e=e;
     w.copy(b.p);for(let i=0;i<3;i++){const t=Math.hypot(w.x-p.x,w.y-p.y-1.4,w.z-p.z)/s;w.set(b.p.x+e.vx*t,b.p.y+e.vy*t,b.p.z+e.vz*t);}
-    p.aimPt.copy(w);p.aim.set(w.x-p.x,w.y-p.y-1.45,w.z-p.z).normalize();G.aimOn=e;
-    if(touch&&rdt){p.yaw+=angDiff(Math.atan2(b.p.x-c.x,b.p.z-c.z),p.yaw)*Math.min(1,rdt*(G.I.fire?4:1.5));p.pitch+=(Math.asin(clamp((b.p.y-c.y)/b.p.distanceTo(c),-1,1))-p.pitch)*Math.min(1,rdt*(G.I.fire?4:1.5));}}
+    p.aimPt.copy(w);p.aim.set(w.x-p.x,w.y-p.y-1.45,w.z-p.z).normalize();G.aimOn=e;}
   dispose(){if(this.sh){this.sh.removeFromParent();this.sh.geometry.dispose();this.sh.material.dispose();}}
 }

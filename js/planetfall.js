@@ -20,11 +20,11 @@ const MT=[.4,.5,0],DK=[.7,.5,0],CH=[.95,.25,0],RB=[.05,.85,0],GL=g=>[0,.5,g],BK=
 const ss=k=>{k=clamp(k,0,1);return k*k*(3-2*k);};
 
 export const PLACE={
-  ugly:{name:'Big Ugly',biome:'scrap',foes:[['raider',300,[215,128,-120]]],hits:3,mix:['trooper','trooper','hunter','trooper','crusher','hunter','trooper','reaper'],boss:'foreman',rain:9,
+  ugly:{name:'Big Ugly',biome:'scrap',foes:[['raider',300,[215,128,-120]]],hits:7,mix:['trooper','trooper','hunter','trooper','crusher','hunter','trooper','reaper'],boss:'foreman',rain:9,
     paint:[0x7a6a52,0x3a342e,0x9a5a22],flak:[[-25,-21],[-25,18],[-5,-4],[13,-24],[13,21]]},
-  comfort:{name:'Cold Comfort',biome:'ice',foes:[['machine',330,[225,140,110]]],hits:4,mix:['trooper','hunter','trooper','trooper','heavy','hunter','reaper','trooper'],
+  comfort:{name:'Cold Comfort',biome:'ice',foes:[['machine',330,[225,140,110]]],hits:8,mix:['trooper','hunter','trooper','trooper','heavy','hunter','reaper','trooper'],
     paint:[0x77838a,0x2b3034,0x8a6a1c],flak:[[-25,-20],[-25,17],[-5,-2],[13,-23],[13,20]]},
-  ember:{name:'Ember Gate',biome:'lava',foes:[['raider',270,[215,125,-125]],['machine',300,[235,150,105]]],hits:2,mix:['trooper','hunter','reaper','trooper','crusher','hunter','trooper','grinder'],boss:'marauder',rain:7,
+  ember:{name:'Ember Gate',biome:'lava',foes:[['raider',270,[215,125,-125]],['machine',300,[235,150,105]]],hits:5,mix:['trooper','hunter','reaper','trooper','crusher','hunter','trooper','grinder'],boss:'marauder',rain:7,
     paint:[0x4a4442,0x1e1c1c,0x9a3418],flak:[[-27,-20],[-27,21],[-5,-9],[12,-23],[12,21]]}};
 let turn=0;const KEYS=Object.keys(PLACE);
 // from the title screen the three planets take turns: win one to see the next
@@ -299,7 +299,7 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
   // ---- 6: it is coming down ----
   const brk=f=>{S.ph='break';S.t=0;S.last=f;f.S.snap('reactor',{speed:10,keep:'fore'});bodyFall(f);G.sound('warshipFall');dropOn(f);body.remove('pfgun');const e=eye(V());S.cl=null;cine((c,rdt)=>{const q=f.g.position;S.cl=S.cl||V().copy(q);S.cl.lerp(q,1-Math.exp(-4*rdt));c.fov=damp(c.fov,50,2,rdt);c.position.set(e.x,e.y+3,e.z);c.lookAt(S.cl.x,S.cl.y,S.cl.z);});};
   const RUN=21;
-  const dropOn=f=>{const a=f.pos.clone(),b=V(GX+3,T2+9,0),y0=f.yaw,y1=Math.atan2(-(b.z-a.z),b.x-a.x),p0=f.pitch;S.ft=0;f.mv=dt=>{S.ft+=dt;const k=clamp(S.ft/RUN,0,1),m=Math.pow(k,1.9);f.pos.lerpVectors(a,b,m);f.pos.y+=Math.sin(k*Math.PI)*46;f.yaw=y0+angDiff(y1,y0)*ss(k*1.3);f.pitch=lerp(p0,-.62,ss(k));f.roll=k*.5;
+  const dropOn=f=>{const a=f.pos.clone(),y0=f.yaw,y1=Math.atan2(a.z,GX-a.x),p0=f.pitch,N=f.len*.4,b=V(GX+4-Math.cos(y1)*Math.cos(.72)*N,T2+6+Math.sin(.72)*N,Math.sin(y1)*Math.cos(.72)*N);S.ft=0;f.mv=dt=>{S.ft+=dt;const k=clamp(S.ft/RUN,0,1),m=Math.pow(k,1.9);f.pos.lerpVectors(a,b,m);f.pos.y+=Math.sin(k*Math.PI)*46;f.yaw=y0+angDiff(y1,y0)*ss(k*1.3);f.pitch=lerp(p0,-.72,ss(k));f.roll=k*.5;
       if(Math.random()<dt*(lowQ?30:60)){const q=f.at(rnd(-.1,.42),rnd(-.03,.03),0,v),s=rnd(.7,1.3);fx.add(P.FIRE,q.x,q.y,q.z,0,9,0,1.1,13*s,24*s,3,3,3);fx.add(P.SMOKE,q.x,q.y+6,q.z,rnd(-4,4),12,rnd(-4,4),3.6,13*s,38*s,.05,.045,.04,.7,0,0);}
       if(k>=1)impact(f);};};
   const run=()=>{S.ph='run';S.t=0;G.checkpoint(3);put(58.6,8.6,-HP);cine(null);const q=p();q.hp=Math.max(q.hp,80);S.n=4;S.sp=1;G.orders.gauge();G.alarm=true;G.sound('alarm');G.say('It is coming down on you');ord({icon:'escape',urgent:true,head:C.name,text:'Get off the gun',sub:'Jump down and run west',at:[6,1,0],label:'Clear',trail:true,time:RUN-S.ft-.3});};
@@ -311,7 +311,7 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
     for(let i=0;i<70;i++){const a=rnd(6.28),s=rnd(10,34);fx.add(P.SMOKE,GX+Math.cos(a)*12,rnd(1,8),Math.sin(a)*12,Math.cos(a)*s,rnd(0,7),Math.sin(a)*s,rnd(2.4,5),4,15,.3,.26,.22,.55,0,.7);}for(let i=0;i<60;i++)W.chunk(GX+rnd(-16,16),rnd(3,16),rnd(-14,14),rnd(-22,10),rnd(6,20),rnd(-16,16),rnd(.4,1.5),pick([0x2a2623,0x5a5048,0x6a7074]),1);
     (S.col||=[]).push({x:GX+6,y:16,z:0});for(const e of G.enemies)if(e.alive&&Math.hypot(e.x-GX,e.z)<40)G.kill(e,rnd(-5,5),8,rnd(-5,5),'hack');
     if(!out){q.inv=0;q.dive=null;q.hurt(9999,GX,0);S.ph='lost';return;}
-    G.orders.cur?.done?.();q.held=true;q.yaw=-HP;const X=q.x,Z=q.z;cine((c,rdt)=>{const t=S.t,k=ss(t/6);c.fov=lerp(62,54,k);c.position.set(X-lerp(4.6,8,k),lerp(1.5,2.4,k),Z+lerp(2.6,4.5,k));c.lookAt(lerp(X+6,GX,ss(t*1.2)),lerp(4,15,ss(t/2)),lerp(Z,0,ss(t*1.2)));});later(1.2,()=>G.say('Gun destroyed'));};
+    G.orders.cur?.done?.();q.held=true;q.yaw=-HP;const X=q.x,Z=q.z;cine((c,rdt)=>{const t=S.t,k=ss(t/6);c.fov=lerp(62,66,k);c.position.set(X-lerp(4.6,9,k),lerp(1.5,2,k),Z+lerp(2.6,4.5,k));c.lookAt(lerp(X+6,GX,ss(t*1.2)),lerp(4,34,ss(t/2.2)),lerp(Z,0,ss(t*1.2)));});later(1.2,()=>G.say('Gun destroyed'));};
 
   G.air.ready();
   return S.M={S,
