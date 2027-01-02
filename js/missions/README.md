@@ -59,7 +59,17 @@ A Capture at any place without its own mission plays `remix` (places.js): three 
 - Aircraft: `G.air.raid({...})`, options at the top of js/air.js. A planet level can use `js/places/planets.js` or the desert in js/airfield.js.
 - Rooms: js/places/rooms.js and `join()`. Ships that break apart: README, "Ships that break apart".
 - The arena: `build(w)` in js/places/arena.js gives a pit with gates, blades, lava, screens and spotlights (`w.arena`). `new Crowd(w, seats)` in the same file draws thousands of robots that cheer and do the wave in a few draw calls; any level can use it. js/missions/gladiator.js shows timed waves through the gates and guns thrown to the player.
+- Crowds that fight: `Crowd` in js/crowd.js (not the seated one in arena.js) draws a couple of hundred robots that walk, stare, cheer, flee, charge the player and turn into real enemies when they get close. Explosions, bullets and the railgun hit them. Options at the top of the file; js/trojan.js uses most of them.
 - Camera moves: set `G.cin = (camera, rdt) => {...}` and set it back to null.
 - Robot allies, turrets and giant set pieces: keep them in your own file and say so at its top, so other missions can use them.
 - The captured star and melting walls: js/star.js (`Star`, `Melt`; how to use them is at the top of the file). js/missions/heist.js uses both. Test: `node test/heist.mjs normal 0 600` plays the heist by itself; the second number is the checkpoint.
-- A mission's own looping sounds: set `S.loops=[[name,position,volume,speed]]` on its state.
+
+## Robots that get back up, and walls that blow out
+
+`js/undead.js` is a virus any mission can use: `const U=new Undead(G,{rise:[4,7],max:22,onFall,onRise,onWreck})`. A robot that is shot dead falls whole, twitches and stands up again as a zombie, missing what was shot off. Crushing, burning, melting, freezing, space, a big enough blast, or shooting the body while it lies there wrecks it for good. Call `U.update(dt)`, `U.draw()` and `U.dispose()` from the script. `U.lay()` puts a dead robot on the floor, `U.wake(e,t)` raises it, `U.zombie()` drops in one that is already up, `U.hold=true` keeps bodies down, `U.collapse(x,z)` ends them all in a wave. Bosses are left alone; `relapse` in zombie.js shows one that dies twice.
+
+`Blowout` in `js/deadship.js` is a stretch of hull plates that blows out and takes the crowd with it before a shutter closes. Its wall edges must be `'open'`.
+
+A script may have `loops()` returning `[[name,position,amount,rate]]` for looping sounds to hear this frame.
+
+Tests: `node test/zbot.mjs [easy|normal|hard] [checkpoint] [seconds]` plays the zombie ship, `node test/zshot.mjs high bay,burn` takes pictures.

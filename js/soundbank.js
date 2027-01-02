@@ -168,8 +168,8 @@ export class SoundBank{
       if(space&&G.space.thrust)want('thrustLoop');
       // a mission can bring its own music: a looping sound name in mission.music, which the usual score makes way for
       if(G.mission.music)want(G.mission.music);
+      for(const q of G.mission.loops?.()||[])want(...q);
       const m=G.mission.S;
-      for(const l of m.loops||[])want(...l); // a mission's own loops: S.loops=[[name,position,volume,speed]]
       if(G.mode==='wreck'&&m.ph==='run')want('reactorLoop',null,1,1.65-.65*m.left/55);
     }
     for(const [n,h] of this.loops)if(!desired.has(n)){h.stop(n.startsWith('amb')?.6:.16);this.loops.delete(n);}

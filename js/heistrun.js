@@ -24,7 +24,7 @@ class Plant{constructor(G,x,z,dead){this.G=G;this.x=x;this.y=1.7;this.z=z;this.h
 
 // how far you got since the last checkpoint, kept when you retry: locks opened, in the mint, boss beaten
 let locksOpen=0,inMint=false,bossDown=false;
-export function heist(G,op){const W=G.world,S={ph:'hall',t:0,q:[],sp:0,cut:0,loops:[]},p=()=>G.player,Q=[],later=(t,f)=>Q.push({t,f}),O=G.orders,foes=op.foes||1,star=new Star(G,{onTake,onSlip:()=>say('It burned out of your hands')}),near=i=>W.drops[i];G.stats.star=0;
+export function heist(G,op){const W=G.world,S={ph:'hall',t:0,q:[],sp:0,cut:0},p=()=>G.player,Q=[],later=(t,f)=>Q.push({t,f}),O=G.orders,foes=op.foes||1,star=new Star(G,{onTake,onSlip:()=>say('It burned out of your hands')}),near=i=>W.drops[i];G.stats.star=0;
   const melt={};for(const k in WALLS)melt[k]=new Melt(G,{...WALLS[k],onHit:()=>hitWall(k),onOpen:()=>opened(k),onWarm:()=>{say('Hotter');O.cur?.set?.({sub:'Carry it longer. It gets hotter'});}});
   Object.assign(melt.hall.o,{chilled:true,room:W.areas[3],side:1,onCold:()=>{if(S.ph==='mint'&&S.cold!==1){S.cold=1;say('The wall is frozen');}}});melt.mid.o.need=1.15;melt.out.o.need=1.5;
   const live=()=>G.enemies.filter(e=>!e.gone).length,fit=()=>G.enemies.filter(e=>e.alive).length,say=t=>G.say(t);
@@ -120,10 +120,11 @@ export function heist(G,op){const W=G.world,S={ph:'hall',t:0,q:[],sp:0,cut:0,loo
       else if(cp===2){q.x=86;q.z=2.5;q.yaw=HP;S.leak=1;if(!inMint)toVault();else{star.take();star.glow=undefined;W.ringK=0;shutQuiet();W.grid.set(W.starLight,.25);melt.mint.hit(true);G.calm=false;O.gauge('Star cage',()=>1-clamp(star.heat,0,1));q.x=112;q.z=13;q.yaw=0;mint();}}
       else if(cp===3){q.x=91.5;q.z=34;q.yaw=-HP;G.calm=false;lane();}
       else{q.x=52.5;q.z=34;q.yaw=-HP;G.calm=false;melt.mid.hit(true);if(bossDown){melt.bay.hit(true);q.x=42;toOut();}else bossIn();}},
+    loops(){return star.mode==='off'?[]:[['starLoop',star,star.mode==='rig'?.9:1,1+star.heat*.35]];},
     key(c){if(S.film&&(c==='Space'||c==='Enter')){S.skip?.();return true;}if(c==='Space'&&star.mode==='held'&&!G.cin){if(star.throw())S.taught=true;return true;}return false;},
     update(dt){S.t+=dt;S.sp-=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();const q=p(),n=live(),D=W.vdoor;presses(dt);star.update(dt);for(const k in melt)melt[k].update(dt);
       S.spinV=damp(S.spinV||0,0,1.2,dt);D.spin+=S.spinV*dt;if(!S.film&&!D.open&&S.leak!==undefined&&star.mode==='rig')D.leak=damp(D.leak,S.leak*(.75+.25*Math.sin(S.t*3)),2,dt);S.wa=(S.wa||0)+dt*(S.ph==='lock1'?.42:0);wheel[0].rotation.z=S.wa;pins.forEach((k,i)=>{k.move(S.wa+i*1.047);k.m.scale.setScalar(damp(k.m.scale.x,1,10,dt));});
-      const mv=star.mode;S.loops=mv==='off'?[]:[['starLoop',star,mv==='rig'?.9:1,1+star.heat*.35]];
+      const mv=star.mode;
       // walking up to the wall with it works too
       if(mv==='held'&&S.wall&&!S.film&&!melt[S.wall].on){const o=WALLS[S.wall];if(Math.abs(o.ax?q.x-o.x:q.z-o.z)<1.25&&Math.abs(o.ax?q.z-o.z:q.x-o.x)<o.rx){S.press=(S.press||0)+dt;if(S.press>.7)melt[S.wall].hit();}else S.press=0;}
       if(mv==='held'&&star.heat>.85&&!S.hot&&S.ph!=='end'){S.hot=1;say('It is burning through. Throw it');G.sound('late');}if(star.heat<.4)S.hot=0;
