@@ -160,7 +160,9 @@ export class SoundBank{
     const track=active&&(G.mission.music||(boss?'musPit':null));
     const duck=a.ctx.currentTime<this.impactUntil ? .74 : 1;
     const entrance=a.ctx.currentTime<this.entranceUntil;
-    if(map){
+    const film=G.movie?.on;
+    if(film)for(const [n,k] of G.movie.loops)want(n,null,k);
+    else if(map){
       const state=G.war.map.state;
       want('musMap',null,state.fly||state.jump!=null||state.act ? .22 : 1);
     }else if(garage){
@@ -212,7 +214,7 @@ export class SoundBank{
       const suspend=n===track&&a.calm;
       h.set(suspend?0:gain,pan,rate*this.speed(),suspend ? .06 : n.startsWith('mus')||n.startsWith('amb') ? .22 : .055);
     }
-    this.quiet=this.loops.has('musYard')||this.loops.has('musMap')||['dead','won','over'].includes(G.state);
+    this.quiet=film||this.loops.has('musYard')||this.loops.has('musMap')||['dead','won','over'].includes(G.state);
     this.bed=this.loops.has(track) ? 0 : entrance ? .35 : duck;
     this.paused=G.state==='pause'||G.state==='perk';
   }

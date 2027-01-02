@@ -69,7 +69,7 @@ export const KIND={
     b.box(0,1.3,-.1,.62,.3,.66,A,PT,{b:.06,t:[.74,.74]}).box(0,1.2,.2,.5,.16,.2,K,DK,{b:.02}).box(0,1.43,.12,.5,.05,.24,A,PT,{b:.012,rx:.3}).box(-.13,1.47,-.15,.18,.05,.3,Y,PT,{b:.01}).cyl(0,1.27,.28,.085,.1,.1,K,DK,{rx:HP,s:20}).cyl(0,1.27,.333,.055,.055,.006,0xff3414,GL(3),{rx:HP,s:18});for(const s of[-1,1])b.cyl(s*.17,1.27,.28,.045,.055,.08,K,DK,{rx:HP,s:16}).cyl(s*.17,1.27,.322,.03,.03,.005,0x3a1008,[.2,.1,0],{rx:HP,s:14}).cyl(s*.2,1.5,-.34,.05,.06,.3,C.gm,GM,{rx:-.35,s:14}).cyl(s*.2,1.64,-.392,.04,.04,.01,0x050505,PL,{rx:-.35,s:12}).cyl(s*.26,1.6,-.02,.005,.008,.42,C.bk,PL,{s:5});for(let i=0;i<5;i++)b.box(0,1.2+i*.05,-.45,.4,.018,.05,K,DK,{b:.003,rx:.4});
     return{p,J:{body:['',0,0,0],wheel:['body',0,0,0]},kind:'wheel',spin:{}};}};
 export const SCALE={hero:1.08,trooper:1,hunter:1.05,reaper:1.14,heavy:1.42,crusher:1.5,foreman:2.25,marauder:2.5,dread:1.35,grinder:1,wasp:1};
-export const CAP={hero:14,foreman:2,marauder:2,dread:2,crusher:10,grinder:10,wasp:10,heavy:14};
+export const CAP={hero:16,foreman:2,marauder:2,dread:2,crusher:10,grinder:10,wasp:10,heavy:14};
 // other modules add their own machines; kind:'craft' is posed by its owner
 export const addKind=(n,build,cap,scale=1)=>{KIND[n]=build;CAP[n]=cap;SCALE[n]=scale;};
 
