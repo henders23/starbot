@@ -7,6 +7,8 @@ const b64=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;
 // fetched as a blob so the picture counts as the page's own, even inside a sandboxed frame
 export const img=async(src,max)=>{const q=await fetch(src);if(!q.ok)throw new Error(src+' '+q.status);const url=URL.createObjectURL(await q.blob()),i=new Image();i.src=url;await i.decode();
   const c=document.createElement('canvas');c.width=c.height=Math.min(i.width,max);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(url);return c;};
+// light round the edge of each robot [red, green, blue, fill]: hot for enemies, cool for the player. Weapons and the like get none
+export const RIM={foe:[1.05,.21,.05,.15],hero:[.16,.36,.52,.1]};
 const LIST={hero:{big:1},dread:{big:1,tone:0xb4b4b4},marauder:{big:1},foreman:{big:1},trooper:{},hunter:{},reaper:{},heavy:{},crusher:{},wasp:{},smg:{glow:0}};
 async function load(n,hi){
   const o=LIST[n],max=hi&&o.big?2048:1024,base=new URL('../models/',import.meta.url).href;
@@ -18,7 +20,7 @@ async function load(n,hi){
     const add=(s,k)=>{const r=new THREE.BufferGeometry();for(const a in q.attributes)r.setAttribute(a,q.attributes[a]);r.setIndex(new THREE.BufferAttribute(I.slice(s,s+k),1));return r;};
     geo[j]=add(i0,ni);far[j]=n1?add(i1,n1):geo[j];}
   const tex=(i,s)=>{const t=new THREE.Texture(i);t.flipY=false;t.anisotropy=4;if(s)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t;};
-  const T={map:tex(c,true),rough:tex(m),normal:tex(nr)},mk=()=>{const u={uDmg:{value:0},uPl:{value:new Float32Array(8)}};return[uber(T,{rim:true,skin:o.glow??7,u,mat:{vertexColors:false,color:o.tone||0xffffff}}),u];};
+  const T={map:tex(c,true),rough:tex(m),normal:tex(nr)},mk=()=>{const u={uDmg:{value:0},uPl:{value:new Float32Array(8)},uRim:{value:new THREE.Vector4(...n==='hero'?RIM.hero:n==='smg'?[0,0,0,0]:RIM.foe)}};return[uber(T,{rim:true,skin:o.glow??7,u,mat:{vertexColors:false,color:o.tone||0xffffff,userData:{u}}}),u];};
   const[mat,u]=mk();u.uPl.value[1]=n==='dread'?1:0;
   // parts that become the player's weapons never show the robot's own damage
   for(const j in geo)if(j.startsWith('x_')){const w=SKIN[n]?.w||(SKIN[n]={w:mk()[0]}).w;geo[j].userData.mat=far[j].userData.mat=w;}

@@ -5,7 +5,7 @@ import {pose,muzzle,SCALE,jointPos} from './robots.js';
 import {SKIN} from './skins.js';
 import {comedy,runGag} from './comedy.js';
 import {P} from './fx.js';
-import {initLimbs,hitLimb,jolt,react,sever} from './combat.js';
+import {initLimbs,hitLimb,jolt,react,sever,knock} from './combat.js';
 
 export const GUNS=[
   {n:'Twin Hornets',d:'Machine pistols',mag:48,rate:.066,dmg:18,spread:.016,v:85,rel:1.0,snd:'smg',col:[1,.75,.3],kick:.25,res:240,max:336,len:1.6},
@@ -19,6 +19,8 @@ export const GUNS=[
   {n:'Turncoat',d:'Hacking darts',mag:6,rate:.3,dmg:5,spread:0,v:80,rel:1.1,snd:'dart',col:[.2,1,.45],kick:.2,res:24,max:36,len:.9,sp:'hack'},
   {n:'Disco Fever',d:'Party bombs',mag:2,rate:.5,dmg:0,spread:0,v:19,rel:1.4,snd:'pop',col:[1,.4,.9],kick:.8,res:8,max:14,len:.4,sp:'disco',gy:9}];
 
+// what one slow-motion dive takes out of the focus bar. Shots that only just miss you put some back (js/main.js, bullets)
+export const DIVE=.26;
 const v=new THREE.Vector3(),u=new THREE.Vector3();
 export class Player{
   constructor(G,s){this.G=G;this.r=G.bots.make('hero');Object.assign(this,{x:s.x,y:0,z:s.z,yaw:s.yaw,pitch:-.05,vx:0,vy:0,vz:0,hp:100,max:100,focus:1,cap:1,alive:true,rad:.42,h:1.9,gun:0,cd:0,side:0,rel:0,nades:3,ndcd:0,dive:null,tilt:0,tx:0,tz:1,inv:0,step:0,recL:0,recR:0,bloom:0,aim:new THREE.Vector3(0,0,1),aimPt:new THREE.Vector3(),hurtT:9,shock:0});
@@ -28,7 +30,7 @@ export class Player{
   swap(i){if(!this.own[i]||i===this.gun)return;this.gun=i;this.rel=0;this.cd=.16;this.G.sound('reload');const g=GUNS[i];if(g.hint&&!this.hinted){this.hinted=true;this.G.say(g.hint);}}
   reload(){const g=GUNS[this.gun],a=this.ammo[this.gun];if(this.rel>0||a.m>=this.magOf(this.gun)||(!g.inf&&a.r<=0))return;this.rel=g.rel;this.G.sound('reload');}
   startDive(ix,iz){if(this.G.space.on)return this.G.space.boost();if(this.dive||!this.alive)return;let l=Math.hypot(ix,iz);if(l<.2){ix=Math.sin(this.yaw);iz=Math.cos(this.yaw);l=1;}
-    this.tx=ix/l;this.tz=iz/l;const s=8.4*this.mod.speed;this.vx=this.tx*s;this.vz=this.tz*s;this.vy=4.6;this.dive={t:0,land:false};this.G.sound('dive');this.G.stats.dives++;}
+    this.tx=ix/l;this.tz=iz/l;const s=8.4*this.mod.speed;this.vx=this.tx*s;this.vz=this.tz*s;this.vy=4.6;const paid=this.focus>=DIVE||this.mod.inf;if(paid&&!this.mod.inf)this.focus-=DIVE;this.dive={t:0,land:false,paid};/* no focus left: still a dodge, but at full speed */this.G.sound('dive');this.G.stats.dives++;}
   update(dt,rdt,I){
     const G=this.G,W=G.world;this.hurtT+=dt;this.inv=Math.max(0,this.inv-dt);
     const s=Math.sin(this.yaw),c=Math.cos(this.yaw);
@@ -38,7 +40,7 @@ export class Player{
     if(this.alive){
       if(this.dive){const d=this.dive;d.t+=dt;this.tilt=damp(this.tilt,d.up?0:1,d.up?9:13,dt);
         if(!d.land){if(this.y<=this.gy+.001&&d.t>.15&&this.vy<=0){d.land=true;d.t=0;G.sound('land');G.sound('slide');G.shake(.22);G.fx.smoke(this.x,.1,this.z,4,.9,.25);}}
-        else{const k=Math.exp(-4.2*dt);this.vx*=k;this.vz*=k;if(!d.up&&(d.t>.5||d.t>.2&&Math.hypot(I.mx,I.mz)>.3))d.up=true;if(d.up&&this.tilt<.12){this.dive=null;}
+        else if(this.slide(d,wx,wz,dt)){}else{const k=Math.exp(-4.2*dt);this.vx*=k;this.vz*=k;if(!d.up&&!d.edge&&(d.t>.5||d.t>.2&&Math.hypot(I.mx,I.mz)>.3))d.up=true;if(d.up&&this.tilt<.12){this.dive=null;}
           if(Math.random()<dt*40&&Math.hypot(this.vx,this.vz)>2)G.fx.sparks(this.x+this.tx*.5,.08,this.z+this.tz*.5,0,.3,0,3);}
       }else{this.tilt=damp(this.tilt,0,12,dt);const sp=(I.aim?3.1:5.7)*this.mod.speed*(I.mz<-.1?.86:1),k=this.y>this.gy+.05?3:13;this.vx=damp(this.vx,wx*sp,k,dt);this.vz=damp(this.vz,wz*sp,k,dt);
         const v2=Math.hypot(this.vx,this.vz);this.step+=v2*dt;if(this.step>1.75){this.step=0;G.sound('step');}}
@@ -58,6 +60,16 @@ export class Player{
     if(this.alive&&this.hurtT>4&&this.hp<35)this.hp=Math.min(35,this.hp+dt*9);
     if(this.alive&&this.y<.3&&W.inPool(this.x,this.z)){this.burn=(this.burn||0)-dt;if(this.burn<0){this.burn=.3;this.hurt(9,this.x,this.z);G.fx.sparks(this.x,.3,this.z,0,1,0,14,[1,.4,.1],5);}}
   }
+  // rocket slide: keep Space held as you land from a dive and the boots light. You steer and shoot on your back, and whoever is in the way goes flying
+  slide(d,wx,wz,dt){const G=this.G,fx=G.fx;if(!G.keys.Space||d.edge||d.up||this.focus<=0||!(d.jet||d.t<.3&&this.focus>.08)){if(d.jet){d.jet=false;d.up=true;}return false;}
+    if(!d.jet){d.jet=true;d.hit=new Set();G.sound('rocket');G.kick=.7;G.shake(.25);fx.add(P.RING,this.x,this.y+.15,this.z,0,0,0,.35,.3,3,3,1.2,.4,.9);}
+    d.t=Math.max(d.t,.36);this.focus=Math.max(0,this.focus-dt*.24);this.tilt=damp(this.tilt,1,13,dt);
+    const l=Math.hypot(wx,wz);if(l>.3){const k=1-Math.exp(-4.5*dt);this.tx+=(wx/l-this.tx)*k;this.tz+=(wz/l-this.tz)*k;const q=Math.hypot(this.tx,this.tz)||1;this.tx/=q;this.tz/=q;}
+    const sp=13*this.mod.speed;this.vx=damp(this.vx,this.tx*sp,9,dt);this.vz=damp(this.vz,this.tz*sp,9,dt);
+    for(let i=0;i<2;i++)fx.add(P.FIRE,this.x-this.tx*(1.1+i*.2),this.y+.2,this.z-this.tz*(1.1+i*.2),-this.tx*3+rnd(-.5,.5),rnd(0,.5),-this.tz*3+rnd(-.5,.5),rnd(.1,.2),.15,.24,2.4,2.4,2.4,.8,-1,2);
+    if(Math.random()<dt*70)fx.sparks(this.x,this.y+.06,this.z,-this.tx,.35,-this.tz,3,[1,.7,.3],8);if(Math.random()<dt*24)fx.smoke(this.x-this.tx,this.y+.2,this.z-this.tz,1,.8,.2);if(Math.random()<dt*12)fx.light(this.x-this.tx,this.y+.4,this.z-this.tz,0xff9a40,40,.16,9);
+    for(const e of G.enemies)if(e.alive&&!e.out&&!e.boss&&!e.t.fly&&!d.hit.has(e)&&e.y<this.y+1.2&&Math.hypot(e.x-this.x,e.z-this.z)<e.rad+.85){d.hit.add(e);const big=e.t.smash;e.hurt(big?70:95,this.tx*58,20,this.tz*58);if(e.alive)knock(e,this.tx,this.tz,46);G.sound('punchHit');G.sound('clank',e);G.shake(.3);G.freeze(.045,true);fx.sparks(e.x,e.y+.5,e.z,this.tx,.8,this.tz,16,[1,.8,.4],9);if(big){this.vx*=.6;this.vz*=.6;}}
+    return true;}
   move(dt){const W=this.G.world,n=Math.max(1,Math.ceil(Math.hypot(this.vx,this.vz)*dt/.3)),low=this.tilt>.5;
     const smash=c=>{const p=c.prop;if(!p||!this.dive)return false;const sp=Math.hypot(this.vx,this.vz);if(sp<4)return false;if(p.t==='glass'||p.t==='crate'||p.t==='small'||p.t==='console'||p.t==='block'||p.t==='ammobox'||p.t==='pipe'){W.hurt(p,999,this.vx*.9,2,this.vz*.9);this.G.shake(.18);if(p.t!=='glass'){this.vx*=.93;this.vz*=.93;}return true;}return false;};
     for(let i=0;i<n;i++){this.x+=this.vx*dt/n;this.z+=this.vz*dt/n;W.push(this,this.rad,low?.9:this.h,this.dive?.35:.66,smash);}
@@ -73,7 +85,7 @@ export class Player{
     G.fx.muzzle(v.x,v.y,v.z,u.x,u.y,u.z,.3+g.kick*.3,g.col);
     G.fx.light(v.x,v.y+.2,v.z,new THREE.Color(...g.col),10+g.kick*16,.07,9);G.sound(g.sp==='well'?'holeFire':g.snd);G.shake(g.kick*.13);G.recoil(g.kick);if(g.kick>.45){const q=g.kick*(this.dive?.5:1.25);this.vx-=u.x*q;this.vz-=u.z*q;}
     if(!g.rocket&&!g.rail&&!g.sp&&!g.saw)G.casing(v.x-u.x*.4,v.y,v.z-u.z*.4,this.yaw);if(a.m<=0)this.reload();}
-  hurt(d,x,z){if(!this.alive||this.inv>0||this.G.state!=='play')return;const G=this.G;d*=this.mod.armor*G.diff.taken*(this.calm>0?Math.max(.08,1-this.calm/4):1)*(this.dive&&!this.dive.land?.45:1);this.hp-=d;this.hurtT=0;G.hurtFx(d,x,z);if(this.mod.god&&this.hp<1)this.hp=1;if(this.hp<=0){this.hp=0;this.alive=false;G.ars.drop();this.vx+=(this.x-x)*.5;this.tx=this.x-x;this.tz=this.z-z;G.die();}}
+  hurt(d,x,z){if(!this.alive||this.inv>0||this.G.state!=='play')return;const G=this.G;d*=this.mod.armor*G.diff.taken*(this.calm>0?Math.max(.08,1-this.calm/4):1)*(this.dive&&!this.dive.land?.45:1);this.hp-=d;this.hurtT=0;G.hurtFx(d,x,z);if(this.mod.god&&this.hp<1)this.hp=1;if(this.hp<=0&&!G.edge.try(x,z)){this.hp=0;this.alive=false;G.ars.drop();this.vx+=(this.x-x)*.5;this.tx=this.x-x;this.tz=this.z-z;G.die();}}
   pose(dt){const H=this.r.hide;this.r.gun=this.gun;for(let i=0;i<GUNS.length;i++)for(const n of['L','R']){H['g'+i+n]=H['x'+i+n]=i!==this.gun;const b=this.r.o['b'+i+n];if(b){H['b'+i+n]=i!==this.gun;b.rotation[i===5?'z':'y']=this.spinA||0;}}const q=this.st||(this.st={aim:this.aim});Object.assign(q,{x:this.x,y:this.y,z:this.z,yaw:this.yaw,vx:this.vx,vz:this.vz,tilt:this.tilt,tx:this.tx,tz:this.tz,air:this.y>(this.gy||0)+.1,recL:this.recL,recR:this.recR,recoil:this.bloom*.4+(this.recL+this.recR)*.7,prone:this.dive?.land,relaxed:!!this.relaxed,crouch:this.fold>0?this.fold*1.55:this.rel>0?.12:0});pose(this.r,q,dt);if(this.fold>0){const o=this.r.o,f=this.fold;o.torso.rotation.x+=f*.55;if(o.head)o.head.rotation.x+=f*.45;}this.r.root.updateMatrixWorld(true);if(dt>0)this.barrels(dt);}
   // barrels glow after long bursts and smoke as they cool
   barrels(dt){const G=this.G;this.heat=Math.max(0,(this.heat||0)-dt*(this.heat>1?.3:.22));if(this.gun>2||this.heat<.28||!this.alive)return;const k=clamp((this.heat-.28)/.72,0,1),L=[.3,.34,.52][this.gun],o=this.r.o;
@@ -238,7 +250,7 @@ export class Enemy{
   blastHurt(d,x,y,z,ix,iy,iz){ // explosions also tear at the nearest part
     let b=null,bd=1e9;if(this.hs&&this.hsOk)for(const h of this.hs){if(!h.part?.j||h.part.hp<=0)continue;const q=Math.hypot(h.p.x-x,h.p.y-y,h.p.z-z)-h.r;if(q<bd){bd=q;b=h.part;}}
     if(b&&bd<3&&(this.boss||Math.random()<.7)){b.hp-=d*.9;if(b.hp<=0)this.lose(b,ix,iy,iz);}this.hurt(d*(this.n==='dread'?.28:this.boss?.55:1),ix,iy,iz);}
-  lose(pt,ix,iy,iz){const G=this.G,r=this.r;pt.hp=0;const q=pt.j.find(j=>!r.hide[j])||'body';const o=r.o[pt.j[0]]||r.o.torso||r.o.body;v.setFromMatrixPosition(o.matrixWorld);const x=v.x,y=v.y,z=v.z;
+  lose(pt,ix,iy,iz){const G=this.G,r=this.r;pt.hp=0;if(this.boss&&G.edge.on)G.edge.got(this);const q=pt.j.find(j=>!r.hide[j])||'body';const o=r.o[pt.j[0]]||r.o.torso||r.o.body;v.setFromMatrixPosition(o.matrixWorld);const x=v.x,y=v.y,z=v.z;
     G.pieces(this,pt.j,ix*.12+rnd(-3,3),rnd(4,7),iz*.12+rnd(-3,3));for(const j of pt.j)r.hide[j]=true;if(pt.k==='leg')r.lost=(r.lost||0)+1;
     G.fx.blast(x,y,z,this.boss?2.4:1.1);G.sound(this.boss?'bossPart':'limbOff',this,this.boss?1.4:.7);G.shake(this.boss?.35:.12,this);this.hp-=this.max*(this.boss?.05:.08);
     if(this.n==='heavy'){this.disarmed=true;G.worns.from(this,true);}else if(this.t.fly){G.kill(this,0,0,0,'spin');return;}

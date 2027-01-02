@@ -15,7 +15,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {clamp,damp,rnd,pick,angDiff} from './util.js';
 import {uber} from './gfx.js';
 import {pose} from './robots.js';
-import {SKIN} from './skins.js';
+import {SKIN,RIM} from './skins.js';
 import {P} from './fx.js';
 
 const ID={thL:1,shL:2,ftL:2,thR:3,shR:4,ftR:4,uaL:5,faL:5,uaR:6,faR:6,head:7,torso:8},V=new THREE.Vector3(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Q2=new THREE.Quaternion(),S=new THREE.Vector3(),E=new THREE.Euler(),A={x:0,z:0,d:0};
@@ -47,7 +47,7 @@ function bake(G,n,cell){
 // models are baked once and kept
 const BAKED={};
 function baked(G,n){return BAKED[n]??=(()=>{const a=bake(G,n,.045),b=bake(G,n,.13);return{near:a.g,far:b.g,J:a.J};})();}
-function skin(n,J){const s=SKIN[n].mat,m=uber({map:s.map,rough:s.roughnessMap,normal:s.normalMap},{rim:true,skin:7,u:{uDmg:{value:0},uPl:{value:new Float32Array(8)},uJ:{value:J}},mat:{vertexColors:false,color:s.color}}),f=m.onBeforeCompile;
+function skin(n,J){const s=SKIN[n].mat,m=uber({map:s.map,rough:s.roughnessMap,normal:s.normalMap},{rim:true,skin:7,u:{uDmg:{value:0},uPl:{value:new Float32Array(8)},uRim:{value:new THREE.Vector4(...RIM.foe)},uJ:{value:J}},mat:{vertexColors:false,color:s.color}}),f=m.onBeforeCompile;
   m.onBeforeCompile=q=>{f(q);q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\n'+JOINTS).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvec3 cP=position;crowd(cP,objectNormal);vEy=iB.x;').replace('#include <begin_vertex>','vec3 transformed=cP;');
     q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying float vEy;').replace('mrp.r*7.0*','mrp.r*7.0*vEy*');};
   m.customProgramCacheKey=()=>'crowd'+(m.normalMap?1:0);return m;}

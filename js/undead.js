@@ -90,7 +90,7 @@ export class Undead{
   loops(){const L=[];for(const e of this.L)if(e.alive&&e.crawl&&e.u.st==='up')L.push(['zomDrag',e,.8]);return L;}
   // the virus is dead: they fall where they stand and lie still
   collapse(x,z,v=26){this.wave={x,z,v,r:0};}
-  drop(e,x,z){const G=this.G;this.L.delete(e);e.u.g=0;if(Math.random()<.3){this.goo(e,.6);this.kill0.call(G,e,x*20,6,z*20,'dead');if(!e.gone&&!e.com)G.shatter(e);return;}this.goo(e,.35);e.ghost=true;e.state='idle';e.hurt=()=>{};if(!(e.down>0)){e.down=0;knock(e,x,z,rnd(12,24));}e.down=1e9;e.crawl=false;e.alive=false;}
+  drop(e,x,z){const G=this.G;G.edge.got(e);this.L.delete(e);e.u.g=0;if(Math.random()<.3){this.goo(e,.6);this.kill0.call(G,e,x*20,6,z*20,'dead');if(!e.gone&&!e.com)G.shatter(e);return;}this.goo(e,.35);e.ghost=true;e.state='idle';e.hurt=()=>{};if(!(e.down>0)){e.down=0;knock(e,x,z,rnd(12,24));}e.down=1e9;e.crawl=false;e.alive=false;}
   // ---- after the robots are drawn: growths and rings ----
   draw(){const G=this.G,c=G.camP;let n=0,h=0,r=0;this.rm.material.uniforms.t.value=G.time;
     for(const e of this.L){if(!e.alive||e.ice>0)continue;const u=e.u,o=e.r.o,d=Math.hypot(e.x-c.x,e.z-c.z);if(d>46)continue;const pu=.55+.45*Math.sin(G.time*(u.st==='down'?3+u.g*9:5)+u.ph),b=(.25+u.g*.95)*(.7+.5*pu),k=(WALK[e.n]?.k||1)*(.55+.45*Math.min(1,u.g+.25));
