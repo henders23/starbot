@@ -20,7 +20,7 @@ function script(G,op){const W=G.world,M=W.maze,fx=G.fx,S={ph:'dark',t:0,stage:0,
     else{cone.visible=false;spot.color.set(0xdfe8ff);spot.intensity=S.lit?16:75;spot.angle=.55;spot.distance=30;spot.position.set(q.x-Math.cos(q.yaw)*.4,q.y+1.9,q.z+Math.sin(q.yaw)*.4);spot.target.position.set(q.x+q.aim.x*9,q.y+1.3+q.aim.y*9,q.z+q.aim.z*9);}}
   const music=on=>{hunt=on?'musHunt':null;};
   // ---- lights on, row by row ----
-  const lights=(fast)=>{S.lit=true;U.uAmb.value.set(.12,.13,.145);const L=[...M.lamps].sort((a,b)=>dist(a,M.cSwitch)-dist(b,M.cSwitch));L.forEach((o,i)=>{if(fast)M.light(o,1);else later(.25+Math.floor(i/3)*.24,()=>{M.light(o,1);if(i%3===0)G.sound('clank',o,1);});});M.beamK=.16;if(!fast)later(1.2,()=>G.sound('reactorLoop',null,.5));};
+  const lights=(fast)=>{S.lit=true;U.uAmb.value.set(.12,.13,.145);const L=[...M.lamps].sort((a,b)=>dist(a,M.cSwitch)-dist(b,M.cSwitch));L.forEach((o,i)=>{if(fast)M.light(o,1);else later(.25+Math.floor(i/3)*.24,()=>{M.light(o,1);if(i%3===0)G.sound('clank',o,1);});});M.beamK=.16;if(fast)S.reactor=true;else later(1.2,()=>{S.reactor=true;});};
   // ---- the spider ----
   const birth=(x,z,o={})=>{boss=G.spawn('widow',x,z,{idle:false,hp:op.bossHp||1,...o});boss.x=x;boss.z=z;G.boss=boss;boss.avoid=[[M.lamp.x,M.lamp.z,6.4]];boss.px=p().x;boss.pz=p().z;return boss;};
   const troop=(k,x,z,o)=>G.spawn(k,x,z,{drop:10,...o});
@@ -112,7 +112,7 @@ function script(G,op){const W=G.world,M=W.maze,fx=G.fx,S={ph:'dark',t:0,stage:0,
     else if(t<3){if(!s.hit){s.hit=1;G.sound('spiderStep',e,2);G.sound('slam',e,1.2);G.shake(.7,e);fx.sparks(e.x,1,e.z,0,1,0,30,[1,.7,.4],9);if(e.alive){e.held=true;e.flail=true;}say('What was that');}const k=clamp((t-.75)/.9,0,1),y=k*k*9;d.leg={0:[lerp(s.x,B.x,k*.5),y+.6,lerp(s.z,B.z,k*.5)]};if(e.alive){const f=B.r.ft?.[0];e.x=f?.sx??e.x;e.z=f?.sz??e.z;e.y=Math.max(0,(f?.sy??0)-1);if(t>1.9){e.held=false;G.kill(e,rnd(-40,40),10,rnd(-40,40),'gun');for(const q of G.enemies)if(q.alive&&!q.boss)q.panic=3;}}}
     else{d.leg=null;if(!s.go){s.go=1;B.hold=false;B.go('leave');}else if(B.hidden){B.gone=true;B.alive=false;boss=null;}}}
   // ---- the wall comes away ----
-  function reveal(){phase('reveal');if(boss){boss.gone=true;boss.alive=false;boss=null;}G.sound('breakerOn',null,1.2);G.sound('shutter',null,1);lights(false);clamps(0xffffff);for(const e of G.enemies)if(!e.boss){e.zap=0;if(dist(e,M.sw)<12)G.kill(e,rnd(-20,20),6,rnd(-20,20),'gun');}
+  function reveal(){phase('reveal');if(boss){boss.gone=true;boss.alive=false;boss=null;}G.sound('gravBack',null,1.2);G.sound('shutter',null,1);lights(false);clamps(0xffffff);for(const e of G.enemies)if(!e.boss){e.zap=0;if(dist(e,M.sw)<12)G.kill(e,rnd(-20,20),6,rnd(-20,20),'gun');}
     let w=null,bd=9;for(const q of W.props)if(q.t==='mwall'&&q.ax&&Math.abs(q.z+15)<.5&&q.x<-15&&q.x>-27){const d=Math.abs(q.x-(M.cSwitch.x-1.35));if(d<bd){bd=d;w=q;}}S.wall=w;const q=p();document.body.classList.add('cin');const wx=w?.x??-17,sx=wx-2.6;let t=0;
     G.cin=(c,rdt)=>{t+=rdt;const k=clamp(t/2.6,0,1),e=k*k*(3-2*k),z=clamp((t-2.7)/1.5,0,1);c.fov=lerp(58,66,z);c.position.set(lerp(-26.3,-24.4,e),lerp(2.7,1.3,z),lerp(-23,-22.2,e));c.lookAt(lerp(wx-1,wx,z),lerp(2.2,4.6,z*z*(3-2*z)),lerp(-15,-12,z));if(S.ph!=='reveal'||t>9){G.cin=null;document.body.classList.remove('cin');G.camP.set(0,0,0);}};
     later(1.5,()=>{q.yaw=Math.atan2(wx-q.x,-8-q.z);birth(clamp(wx,-27,27),-5.6,{yaw:Math.PI});G.boss=null;boss.hold=true;boss.dn.out=true;boss.dn.y=5.2;G.sound('spiderStep',boss,1.4);});
@@ -126,8 +126,8 @@ function script(G,op){const W=G.world,M=W.maze,fx=G.fx,S={ph:'dark',t:0,stage:0,
   // strays keep turning up, and the spider tramples them like everything else
   function prowl(dt){if((S.sp=(S.sp??14)-dt)<0){S.sp=rnd(11,17)/(op.foes||1);if(near()<3){const L=spots(9,19);if(L.length){const[x,z]=pick(L);for(let i=0;i<2;i++)troop(pick(['trooper','trooper','hunter','wasp']),x+rnd(-1,1),z+rnd(-1,1));}}}if((S.sup=(S.sup??28)-dt)<0){S.sup=42;supplies();}
     const c=G.orders.cur;if(c&&c.on&&c.text!=='Run'){const t=T.lamp,l=T.lock,s=t.state==='charge'?'Relay charging '+Math.round(t.k*100)+'%':t.state==='armed'?'Relay armed: shoot a fuse':l.state==='siren'?l.k>0?'Airlock in '+Math.ceil(l.k):'Airlock waiting for it':S.used.length+' of 2 traps';if(c.count!==s)c.set({count:s});}}
-  return{S,start,update,present:torch,dispose(){U.uAmb.value.copy(amb);U.uFog.value.copy(fog);cone.material.dispose();cone.geometry.dispose();if(G.alarm)G.alarm=false;},get boss(){return boss;},get music(){return hunt;},T,M,sprung,reveal,lights,lull};}
+  return{S,start,update,present:torch,loops(){return S.reactor?[['reactorLoop',null,.5]]:[];},dispose(){U.uAmb.value.copy(amb);U.uFog.value.copy(fog);cone.material.dispose();cone.geometry.dispose();if(G.alarm)G.alarm=false;},get boss(){return boss;},get music(){return hunt;},T,M,sprung,reveal,lights,lull};}
 
 // the same layout everywhere: another number gives another maze
-export default {map:(w,op)=>map(w,{...op,seed:7}),same:true,script,load:async G=>{loadSpider(G);},arrive:{},sounds:/^(spider|liftDrop|airlockGo|musHunt|trap|reactorLoop|hullGroan|airRush|breakerOn)/,
+export default {map:(w,op)=>map(w,{...op,seed:7}),same:true,script,load:async G=>{loadSpider(G);},arrive:{},sounds:/^(spider|liftDrop|airlockGo|musHunt|trap|reactorLoop|hullGroan|airRush|furnaceUp)/,
   won:'The spider is scrap',lost:'Caught',pay:['Spider destroyed',1100],feat:G=>['Legs shot off',Math.min(1,(G.stats.legs||0)/3)],opening:'Keep your light on'};

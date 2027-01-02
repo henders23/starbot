@@ -118,7 +118,7 @@ export class Craft{
       if(top>this.y&&!this.big&&G.world.hash.get(Math.floor(this.x/2)*4096+Math.floor(this.z/2))?.some(c=>!c.wall&&c.on!==false&&c.y1>5&&this.y>c.y0&&this.y<c.y1&&this.x>c.x0&&this.x<c.x1&&this.z>c.z0&&this.z<c.z1)){G.kill(this,0,0,0,'mid');G.say('Pilot error');return;}}
     this.trails(dt);
     // the rush of a low pass
-    if(!this.by&&d<15&&this.y-p.y<17&&!this.big){this.by=true;G.sound('dive',this,2);G.sound('rocket',this,1.6);G.shake(.42,this);for(let i=0;i<7;i++)this.dust(this.x+rnd(-5,5),this.z+rnd(-5,5),1.5,.5);}else if(d>32)this.by=false;}
+    if(!this.by&&d<15&&this.y-p.y<17&&!this.big){this.by=true;G.sound('fighterStart',this,2.6);G.shake(.42,this);for(let i=0;i<7;i++)this.dust(this.x+rnd(-5,5),this.z+rnd(-5,5),1.5,.5);}else if(d>32)this.by=false;}
   fighter(dt,p,d){const G=this.G,t=this.t,A=this.A,bad=!p.alive||G.state!=='play'||this.zap>0;this.cd-=dt;
     if(this.state==='in'){this.circle(dt);if(d<this.R+10)this.state='circle';return;}
     if(this.state==='circle'){this.circle(dt);if(this.cd<=0&&!bad&&A.take(this)){this.state='line';this.lt=0;this.la=Math.atan2(this.x-p.x,this.z-p.z)+rnd(-.5,.5);this.bomb=this.o.bombs&&this.runs%2===1;}return;}
@@ -138,7 +138,7 @@ export class Craft{
     const L=this.hp<this.max*.42;if(this.lost&&L&&!this.big&&Math.random()<.45&&this.G.state==='play'){this.state='ram';this.mark=V();this.G.say('It is diving at you');this.G.sound('alarm',this);}}
   // one round from a wing gun to a spot on the ground
   round(X,Z,Y=0){const G=this.G,t=this.t,m=this.at(t.muz[this.sd=(this.sd|0)^1],v),dx=X-m.x,dy=Y-m.y,dz=Z-m.z,l=Math.hypot(dx,dy,dz),s=this.big?62:88;G.shot({x:m.x,y:m.y,z:m.z,dx:dx/l,dy:dy/l,dz:dz/l,v:s,dmg:this.big?5:6,mine:false,own:this,col:t.col,len:3.2,push:2});
-    G.fx.muzzle(m.x,m.y,m.z,dx/l,dy/l,dz/l,1.5,[1,.6,.3]);if((this.sn=(this.sn|0)+1)%3===0)G.sound('eshot',this,1.3);this.A.after(l/s,()=>this.dust(X,Z,1,1));}
+    G.fx.muzzle(m.x,m.y,m.z,dx/l,dy/l,dz/l,1.5,[1,.6,.3]);if((this.sn=(this.sn|0)+1)%3===0)G.sound('fighterFire',this,2);this.A.after(l/s,()=>this.dust(X,Z,1,1));}
   // earth thrown up by a heavy round
   dust(x,z,s,hit){const f=this.G.fx;if(this.G.world.ground(x,z,.1,4)>.1)return;f.add(P.SMOKE,x,.15*s,z,rnd(-.4,.4),rnd(3.5,6)*(hit||1),rnd(-.4,.4),rnd(.5,.9),.16*s,.95*s,.5,.43,.34,.55,7,1.2);if(hit>=1&&Math.random()<.6)f.add(P.SMOKE,x,.1,z,rnd(-1.5,1.5),rnd(.5,1.5),rnd(-1.5,1.5),rnd(.9,1.6),.3*s,1.5*s,.42,.36,.29,.34,0,1.6);}
   bombing(dt){const G=this.G;this.sh-=dt;if(this.sh<=0&&this.bn<(this.big?9:6)){this.sh=this.big?.2:.15;this.bn++;const g=16,t=Math.sqrt(2*this.y/g),q=(this.bn-(this.big?4.5:3.2))*(this.big?4.2:5),X=this.s0.x+this.fx*q+rnd(-1,1)*(this.big?2:.7),Z=this.s0.z+this.fz*q+rnd(-1,1)*(this.big?2:.7);let vx=(X-this.x)/t,vz=(Z-this.z)/t;const s=Math.hypot(vx,vz)||1;if(s>46){vx*=46/s;vz*=46/s;}const S=Math.hypot(vx,vz,.5);
@@ -197,7 +197,7 @@ export class Craft{
     for(const e of this.A.list)if(e!==this&&e.alive&&!e.big&&Math.hypot(e.x-this.x,e.y-this.y,e.z-this.z)<5.5){G.kill(e,0,0,0,'mid');G.say('Two for one');}
     if(this.y<(b?2.2:1.1)+this.floor+this.land()||this.ft>lim+6)this.crash();}
   crash(){const G=this.G,W=G.world,b=this.big,A=this.A,gy=this.land();this.y=this.floor+gy+(b?1.9:.9);const s=Math.hypot(this.vx,this.vz),inside=W.roomAt(this.x,this.z)&&W.roomAt(this.x+this.vx*.3,this.z+this.vz*.3);
-    G.explode(this.x,gy+1,this.z,b?10:this.t.blow,b?150:100,undefined,null);G.fx.fire(this.x,gy+1,this.z,b?5:2.6,b?14:8,3);G.sound('land',this,2);G.sound('boom',this,2);G.shake(b?1:.7,this);A.scrap(this.x,gy+1.5,this.z,this.vx*.5,7,this.vz*.5,b?26:12);
+    G.explode(this.x,gy+1,this.z,b?10:this.t.blow,b?150:100,undefined,null);G.fx.fire(this.x,gy+1,this.z,b?5:2.6,b?14:8,3);G.sound('land',this,2);G.sound('boomBig',this,2);G.shake(b?1:.7,this);A.scrap(this.x,gy+1.5,this.z,this.vx*.5,7,this.vz*.5,b?26:12);
     for(let i=0;i<(b?20:10);i++){const a=rnd(6.28),k=rnd(4,b?15:9);G.fx.add(P.SMOKE,this.x,gy+.5,this.z,Math.cos(a)*k,rnd(1,4),Math.sin(a)*k,rnd(1.4,2.8),1,b?5:3,.45,.38,.3,.55,-.1,1.7);}
     for(const j of this.r.k.names)if(j!=='body'&&!this.r.hide[j]&&!(j[0]==='f')&&Math.random()<(b?.35:.55)){A.fling(this,j,this.vx*.6+rnd(-6,6),rnd(5,11),this.vz*.6+rnd(-6,6),{fire:1,boom:j[0]==='e'?(b?4:2.4):0});this.r.hide[j]=true;if(j[0]==='e'&&b)this.r.hide['f'+j[1]]=true;}
     if(!inside||this.how==='ram'){this.gone=true;A.scrap(this.x,gy+2,this.z,0,8,0,10);if(!this.r.hide.body)A.fling(this,'body',this.vx*.3,7,this.vz*.3,{fire:1,boom:3});return;}

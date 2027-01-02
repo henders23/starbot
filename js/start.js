@@ -156,7 +156,7 @@ export class Start{
     this.view(dt);fx.update(dt,rdt,[]);
     G.sun.position.set(-13.5,8,-9);G.sun.target.position.set(0,.5,0);G.sun.target.updateMatrixWorld();G.skyG.position.copy(G.cam.position);G.skyG.rotation.y=1.565;
     const m=G.g.mOut.uniforms,lt=this.leaving?this.leaving.t/this.leaving.d:0;m.slow.value=0;m.hurt.value=0;m.kick.value=this.sh*.5+lt*2;m.time.value=this.t;m.fade.value=(this.intro?smooth(.1,.8,this.t):1)*(1+Math.max(0,this.glare-1.3)*.5)*(1+Math.max(0,lt-.45)**2*40);
-    G.snd.calm=false;G.snd.heat=damp(G.snd.heat,0,1.5,rdt);G.snd.music();}
+    G.snd.calm=false;G.snd.heat=damp(G.snd.heat,0,1.5,rdt);G.snd.music(G);}
   // idle fire with no pointer: rake across the title
   sweep(){const k=(this.t*.34)%1,L=this.title;return L.at(.5-.47*Math.cos(k*TAU),.5+.36*Math.sin(k*TAU*2));}
   gun(dt,on){const G=this.G,fx=G.fx;this.firing=on&&this.spin>20;if(!this.firing)return;this.cd=(this.cd||0)-dt;let n=0;while(this.cd<=0&&n++<3){this.cd+=.045;const sd=(this.sd^=1)?'L':'R',o=this.r.o['g2'+sd];if(!o)return;const a=v.set(0,-.95,.03).applyMatrix4(o.matrixWorld).clone(),p=this.tgt.clone().add(u.set(rnd(-.18,.18),rnd(-.18,.18),0)),d=p.clone().sub(a),l=d.length();d.multiplyScalar(1/l);

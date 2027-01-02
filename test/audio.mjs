@@ -54,17 +54,46 @@ try{
       const e=G.spawn(name,G.player.x+6,G.player.z,{drop:4});
       tick(42);G.bossHalf(e);e.slam(4,1);tick(2);
     }
+    await b.load('musPit');tick();
+    const boss=b.loops.get('musPit');
+    if(!boss||b.bed!==0)throw Error('Boss score did not take over');
     G.garage.open(()=>{});await b.prepare(['musYard','ambYard','yardTurn','weldLoop']);tick(10);
     const yard=b.loops.has('musYard')&&b.loops.has('ambYard');
+    const yardTrack=b.loops.get('musYard');
+    if(!boss.stopped)throw Error('Boss music persisted in the yard');
     G.garage.close();
     G.begin('survive');tick(174);
+    if(!yardTrack.stopped)throw Error('Yard music persisted in combat');
     await (await import('/js/missions/index.js')).loadMission('wreck',G);G.begin('wreck');
     await b.prepare(['torpHit','torpBurst','botRise','torpLeak','reactorLoop']);
     tick(200);
     const arrived=G.arr.ctl;
     G.space.enter();tick(2);
     G.space.land();tick(2);
-    const future=Object.values(b.entries).filter(v=>v.jobs&&v.batch===3).length;
+    const future=Object.entries(b.entries).filter(([n,v])=>v.jobs&&v.batch===3&&n!=='musPit').length;
+    // Check loop lifetimes against the real mission objects, including
+    // attacks interrupted before their natural end.
+    const {loadMission}=await import('/js/missions/index.js');
+    await loadMission('dinos',G);G.begin('dinos');
+    await b.prepare(['ramRun','furnace','musPit']);
+    for(const [kind,action,track] of [['ram','run','ramRun'],['tyrant','fire','furnace']]){
+      const enemy=G.spawn(kind,G.player.x+6,G.player.z,{});
+      enemy.go(action);a.music(G);
+      const handle=b.loops.get(track);
+      enemy.go('walk');a.music(G);
+      if(!handle?.stopped||b.loops.has(track))throw Error('Attack loop '+track);
+    }
+    await loadMission('gladiator',G);G.begin('gladiator');
+    await b.prepare(['pitLava','pitBlades','crowdRoar']);
+    const arena=G.world.arena;
+    arena.lava(true);arena.blades(true);
+    arena.update(.8,.8);
+    for(const saw of arena.saws){saw.t=3;}
+    G.world.chaos.tick7(.33);
+    a.music(G);
+    const lava=b.loops.get('pitLava'),blades=b.loops.get('pitBlades');
+    G.begin('range');a.music(G);
+    if(!lava?.stopped||!blades?.stopped)throw Error('Arena loop lifetime');
     return {peak,errors,music,stereo,slow,paused,bay,room:room?.name,yard,arrived,future};
   });
   console.log(result);
