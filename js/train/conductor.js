@@ -95,4 +95,4 @@ const HIT=[['torso',0,1.6,0,1.75,0,.22],['torso',0,2.9,0,1.5,0,.22],['torso',1.4
 export function loadConductor(G){if(KIND.conductor)return;addKind('conductor',model,2,1);
   TYPE.conductor={hp:9200,sp:0,rad:2.4,h:8.4,far:30,near:0,dmg:0,cool:[1,2],pts:20000,col:[1,.5,.2],boss:'The Conductor',smash:1};HS.conductor=HIT;
   PART.conductor={hammer:{hp:1350,j:['faL','rod','fist'],nm:'Piston arm'},gun:{hp:1150,j:['faR','gat'],nm:'Rotary cannon'},door:{hp:1150,j:['door'],nm:'Furnace door'}};
-  G.cls.conductor=Conductor;G.bots.kind('conductor');G.ui.bossScan('conductor',G.ui.bossParts(Object.fromEntries(Object.entries(PART.conductor).map(([k,q])=>[k,{...q,k,max:1}]))));}
+  G.cls.conductor=Conductor;G.bots.kind('conductor');for(const n of['conductor','marauder'])G.ui.bossScan(n,G.ui.bossParts(Object.fromEntries(Object.entries(PART[n]).map(([k,q])=>[k,{...q,k,max:1}]))));}
