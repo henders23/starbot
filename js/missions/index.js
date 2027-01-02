@@ -12,6 +12,7 @@ const LIST=[
   {id:'capture',quick:['Capture the bridge', 'Three rooms, two sub-bosses, one Dreadnought'],type:'capture',places:['tin','iron','crown'],def:capture},
   {id:'remix',quick:['Board a new ship', 'Three rooms, laid out differently each time'],type:'capture',def:remix},
   {id:'wreck',quick:['Wreck the warship', 'Tear it apart, piece by piece, then get out'],type:'wreck',file:()=>import('./wreck.js')},
+  {id:'ram',quick:['Ramming Speed','Steal a warship, aim it at a starbase, get off in time'],type:'ram',file:()=>import('./ram.js')},
   {id:'dinos',quick:['Dinosaur pit', 'A raptor pack, the Ram and the Tyrant'],type:'arena',places:['pit'],file:()=>import('./dinos.js')},
   {id:'raid',type:'raid',def:raid},
   {id:'airraid',quick:['Air raid','Fighters and a gunship over a desert outpost'],file:()=>import('./airraid.js')},

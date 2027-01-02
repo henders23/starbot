@@ -70,6 +70,13 @@ js/hud.js is the in-game display (it builds its own elements inside #hud) and js
 - `ships/*_break.js` hold the big break-ups, worked out in advance with Physika: `tools/physika/pieces.mjs` writes the pieces, `bake.py` runs the physics. The game only plays them back.
 - Tests: `wbot.mjs [easy|normal|hard] [checkpoint] [seconds]` plays the mission, `wreck.mjs shots medium 1|2|3` takes pictures of each act, `split.mjs <ship> <break>` shows one break-up.
 
+## Ramming Speed and the starbase
+- `js/missions/ram.js` is the mission (`await game.play('ram')`); the rooms and story are in `js/ram.js`, the crash in `js/impact.js`. The ship you steal is the `machine` hull, or the `raider` where the map says frigate.
+- `js/starbase.js` builds a 2.5 km starbase in code and cuts it into 889 pieces like any ship. `await loadStarbase(gfx)`, then `new Starbase(w,{at:[x,y,z]})`. `far(eye,dir,dist)` draws it as if it were that far away.
+- `ships/starbase_break.js` is the crash, worked out in advance with Physika by `tools/physika/ram.py`.
+- `tools/starbase_lite.mjs` writes a small copy of the starbase for the war map.
+- Tests: `wbot.mjs normal 0 260 ram [frigate:680]` plays it, `rams.mjs` and `ram.mjs` take pictures of the mission and of the crash.
+
 ## Arriving by torpedo
 - `G.arrive({outdoor})` at the top of a mission's `start()`: a torpedo stands where the player starts, leaks light, bursts open, and the robot stands up in control after 3 seconds. Any key skips. `outdoor:true` is for planets. The mission's own `update` begins when the player has control.
 - `js/torpedo.js` is the torpedo by itself and needs only three.js; its first lines show how to use it elsewhere. `ships/torpedo_burst.js` holds the pieces and their motion at 30 frames a second, made by `tools/physika/torpedo.py`. `test/torp.mjs in|out` takes pictures.

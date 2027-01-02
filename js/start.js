@@ -33,6 +33,7 @@ body.start #menu .keys{display:none;position:fixed;right:4vw;bottom:clamp(18px,4
 body.start #menu nav,#sHint{transition:opacity .45s,transform .45s cubic-bezier(.2,.9,.3,1)}body.start.intro #menu nav{opacity:0;transform:translateX(-46px);pointer-events:none}body.start.intro #menu::before{opacity:0}body.start.intro #sHint .m,body.start.going #sHint{opacity:0}#sHint .k{display:none}body.start.intro #sHint .k{display:inline}body.start.intro #sHint .m{display:none}
 body.start.going #menu nav{opacity:0;transform:translateX(-70px);transition-duration:.18s}
 body.start #view{cursor:crosshair}
+body:not(.start) #sHint{display:none}
 @media(pointer:coarse){#sHint{display:none}body.start #menu nav button{min-height:44px}}
 @media(max-height:640px){body.start #menu nav button small{font-size:15px}}
 @media(orientation:portrait){body.start #menu::before{width:100%;height:52vh;background:linear-gradient(0deg,#05070af5 30%,#05070a90 70%,#0000)}#sHint{display:none}}
