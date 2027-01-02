@@ -49,7 +49,7 @@ export function kaiju(G,op={}){
     partGone(){},finish(){finale();}};
   const E=new THREE.Euler(),R=()=>K.rival?.awake&&K.rival.alive&&K.rival.rise<=0;
   const streak=n=>{const a=G.combo;G.combo+=n;G.comboT=3.4;G.stats.bestCombo=Math.max(G.stats.bestCombo,G.combo);for(const[k,t]of[[12,'Rampage'],[30,'Scrapyard'],[60,'Total carnage'],[110,'City killer'],[180,'Unstoppable']])if(a<k&&G.combo>=k){G.say(t);G.sound('comboUp',null,1,k<30?1:k<60?2:3);}};
-  N=K.units=new Units(G,K);T=K.titan=new Titan(G,K);
+  N=K.units=new Units(G,K);T=K.titan=new Titan(G,K);G.orders.metres=150;
   // built now, while the loading screen is up, so nothing stutters when it gets to its feet
   const spare=new Rival(G,K,DK[0],DK[1]-.4);G.ui.bossScan('harbour',G.ui.bossParts(spare.parts));for(const k of['heavy','crusher'])G.bots.kind(k);
   // ---------- the city answers ----------
@@ -119,5 +119,5 @@ export function kaiju(G,op={}){
     // these run in every state, so a wreck keeps falling while the results come up
     draw(B,dt){if(dt>0){sx+=dt;if(cin&&cin.t>=cin.len)stop();S.level?.();city.update(dt);N.update(dt);K.rival?.update(dt);}N.draw(B);K.rival?.draw(B,dt);},
     present(dt){if(cin&&!document.body.classList.contains('cin'))document.body.classList.add('cin');U.uTime.value=G.time;const p=T.p,wet=clamp((QUAY-p.z)/1.5,0,1);S.wake=damp(S.wake||0,.25+Math.hypot(p.vx,p.vz)*.35,2,dt);city.wu.p.value.set(p.x,p.z,S.wake*wet,wet);if(G.state==='play')G.snd.heat=Math.max(G.snd.heat,S.st==='boss'?1:S.st==='land'?.5:.8);panel();},
-    dispose(){T.dispose();delete bank.hum;delete bank.score;delete ui.radar;mus?.stop(.3);mus=null;css.remove();el.remove();ret.remove();document.getElementById('hud').classList.remove('kai');document.body.classList.remove('cin');G.cin=null;G.cinWalk=false;G.space.flash=0;}};
+    dispose(){T.dispose();delete G.orders.metres;delete bank.hum;delete bank.score;delete ui.radar;mus?.stop(.3);mus=null;css.remove();el.remove();ret.remove();document.getElementById('hud').classList.remove('kai');document.body.classList.remove('cin');G.cin=null;G.cinWalk=false;G.space.flash=0;}};
 }
