@@ -9,7 +9,7 @@ const settle=async()=>{for(let i=0;i<60;i++){await E(()=>T(.5));if(await E(()=>W
 const fly=async(id,t)=>{await E(([id,t])=>{W.map.pick(W.map.NODE[id]);T(3);if(t)W.map.root.querySelector(`[data-t=${t}]`)?.click();},[id,t]);await shot(id+'-panel');const go=await E(()=>!!W.map.root.getElementById('bGo'));if(!go)return false;
   await E(()=>W.map.root.getElementById('bGo').click());for(let i=0;i<400&&await E(()=>game.state!=='play');i++){await E(()=>T(.2));await p.waitForTimeout(15);}return E(()=>game.state==='play');};
 const end=async won=>{await E(won=>{if(won){game.stats.kills=40;game.win();}else{game.player.mod.god=false;game.player.hp=0;game.player.alive=false;game.die();}for(let i=0;i<200&&game.state!=='over';i++)game.tick(1/30);},won);};
-const S=()=>E(()=>W.S),btn=i=>E(i=>document.getElementById(i).click(),i);
+const S=()=>E(()=>W.S),btn=i=>E(i=>{if(game.start.intro)game.start.skip();document.getElementById(i).click();if(game.start.on)T(1);},i);
 
 await shot('1-title');await btn('bWar');await wait(()=>game.war.on);await E(()=>T(1));await shot('2-map');
 let m=await E(()=>({left:getComputedStyle(W.map.root.host).display,l:W.map.root.querySelectorAll('#labels .open').length,tone:game.g.r.toneMapping}));ok('map opens with one place ready and leaves the renderer alone',m.l===1&&m.tone===0,m);

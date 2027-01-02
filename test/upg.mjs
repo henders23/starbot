@@ -2,14 +2,14 @@
 import {open} from './h.mjs';const p=await open({q:'low',ctx:{viewport:{width:1280,height:720}}});let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,x);};const E=f=>p.evaluate(f);
 await E(async()=>{window.M=await import('./js/upgrades.js');window.PR=M.Progress;window.T=(n,d=1/30)=>{for(let i=0;i<n;i++)game.tick(d);};game.pause=()=>{};game.lock=()=>{};});
 ok('new robot has one point',await E(()=>PR.points===1&&PR.rank===1));
-await p.click('#menu .upg');ok('yard opens from the title',await E(()=>{T(5);game.draw();return game.state==='garage'&&!document.getElementById('yard').hidden;}));
+await E(()=>{game.start.skip();document.querySelector('#menu .upg').click();T(60);});ok('yard opens from the title',await E(()=>{T(5);game.draw();return game.state==='garage'&&!document.getElementById('yard').hidden;}));
 await p.click('#yard .tabs button:nth-child(5)');await E(()=>T(40));await p.click('#yard li .hot');ok('bought with a click',await E(()=>PR.up.pods===1&&PR.points===0&&game.garage.job?.k==='pods1'));
 ok('next one is out of reach',await p.$eval('#yard li .hot',b=>b.disabled&&b.textContent==='Needs 2 points'));
 await E(()=>T(130));ok('weld finishes',await E(()=>!game.garage.job));
 const y0=await E(()=>game.garage.dy);await p.mouse.move(380,400);await p.mouse.down();await p.mouse.move(520,400,{steps:4});await p.mouse.up();ok('drag turns the robot',await E(()=>game.garage.dy)>y0+.5);
 ok('saved',await E(()=>JSON.parse(localStorage.getItem('sb5_bot')).up.pods===1));
 await p.click('#yard li .undo');ok('refund',await E(()=>PR.up.pods===0&&PR.points===1));
-await p.click('#yard .foot .hot');ok('Done returns to the title',await E(()=>game.state==='menu'&&!document.getElementById('menu').hidden&&game.bots.k.hero.list[0].parent===game.scene&&document.getElementById('yard').hidden));
+await p.click('#yard .foot .hot');ok('Done returns to the title',await E(()=>game.state==='menu'&&!document.getElementById('menu').hidden&&game.bots.k.hero.list[0].parent===game.start.scene&&document.getElementById('yard').hidden));
 ok('title draws',await E(()=>{T(3);game.draw();return true;}));
 await E(()=>{PR.xp=200000;for(const k in PR.up)PR.up[k]=3;PR.save();game.begin('capture');T(3);game.enemies=[];game.mission.update=()=>{};window.P=game.player;window.near=(n,d=3)=>{game.enemies=[];const a=[];for(let i=0;i<n;i++){const e=game.spawn('trooper',P.x+d,P.z+i*.8);e.cd=99;e.state='fight';e.update=function(){};a.push(e);}return a;};});
 ok('stats applied',await E(()=>P.max===130&&P.hp===130&&Math.abs(P.mod.dmg-1.3225)<1e-6&&P.magOf(0)===62&&P.ammo[0].m===62&&P.mod.bounce===1),await E(()=>JSON.stringify(P.mod)));

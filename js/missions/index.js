@@ -2,22 +2,25 @@
 // How to write the file is in js/missions/README.md. capture.js is the shortest full example.
 //   id      name used in code and tests:  game.play('wreck')
 //   type    the mission type it plays on the war map (TYPES in starmap/data.js). Leave it out to keep it off the map
+//   quick   optional: [name, one line] puts it in the Quick battle list on the start screen
 //   places  optional: only these places on the map (ids in starmap/data.js, such as ['pit']). Without it, every place of that type
 //   file    loads the mission's code the first time someone plays it, so a new mission does not slow the game's start
 import capture from './capture.js';
 import {remix,tour} from './places.js';
 import {waves,raid,range} from './arena.js';
 const LIST=[
-  {id:'capture',type:'capture',places:['tin','iron','crown'],def:capture},
-  {id:'remix',type:'capture',def:remix},
-  {id:'wreck',type:'wreck',file:()=>import('./wreck.js')},
-  {id:'ram',type:'ram',file:()=>import('./ram.js')},
-  {id:'dinos',type:'arena',places:['pit'],file:()=>import('./dinos.js')},
+  {id:'capture',quick:['Capture the bridge', 'Three rooms, two sub-bosses, one Dreadnought'],type:'capture',places:['tin','iron','crown'],def:capture},
+  {id:'remix',quick:['Board a new ship', 'Three rooms, laid out differently each time'],type:'capture',def:remix},
+  {id:'wreck',quick:['Wreck the warship', 'Tear it apart, piece by piece, then get out'],type:'wreck',file:()=>import('./wreck.js')},
+  {id:'ram',quick:['Ramming Speed','Steal a warship, aim it at a starbase, get off in time'],type:'ram',file:()=>import('./ram.js')},
+  {id:'dinos',quick:['Dinosaur pit', 'A raptor pack, the Ram and the Tyrant'],type:'arena',places:['pit'],file:()=>import('./dinos.js')},
   {id:'raid',type:'raid',def:raid},
-  {id:'survive',def:waves},
-  {id:'range',def:range},
-  {id:'tour',def:tour},
+  {id:'airraid',quick:['Air raid','Fighters and a gunship over a desert outpost'],file:()=>import('./airraid.js')},
+  {id:'survive',quick:['Survive the waves', 'Hold the arena and pick upgrades'],def:waves},
+  {id:'range',quick:['Weapons playground', 'All ten guns, endless ammo, no dying'],def:range},
+  {id:'tour',quick:['Walk the new places', 'Visit all nine and wreck them'],def:tour},
 ];
+export const QUICK=LIST.filter(m=>m.quick);
 const BY=new Map(LIST.map(m=>[m.id,m]));
 // a loaded mission; throws if nobody has loaded it yet
 export function mission(id){const m=BY.get(id);if(!m)throw new Error('No mission called '+id);if(!m.def)throw new Error(`Mission ${id} is not loaded yet: use await game.play('${id}')`);return m.def;}

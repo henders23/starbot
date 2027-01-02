@@ -21,8 +21,8 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 - js/skins.js, models/: the player, eight enemy robots, the Dreadnought and the machine pistols (made in Tripo, cut into rigid parts on the game's joints, with a lighter far version of each)
 - tex/: scanned metal and floor surfaces, loaded by `loadSurfaces` in js/gfx.js before the game starts
 - js/kit.js, js/geo.js: scenery and geometry builders
-- js/robots.js: weapons, the wheel enemy, robot parts and animation. js/fx.js: particles. js/audio.js: synthesised sound
-- docs/sound-list.md: every sound the game needs, and how to plug recorded files in
+- js/robots.js: weapons, the wheel enemy, robot parts and animation. js/fx.js: particles. js/audio.js and js/soundbank.js: spatial effects, looping ambience, adaptive music and the synthesis fallback
+- [audio/CREDITS.md](audio/CREDITS.md) and [audio/sounds.json](audio/sounds.json): sources, playback settings and files for [the sound list](docs/sound-list.md). Publish the audio folder with the game. Run `node audio.mjs` in test/ to check playback in Chrome.
 
 `test/bot.mjs` plays a mode automatically. In `test/`, run `npm install`, then `node bot.mjs capture 300 normal`. Needs Chrome.
 
@@ -33,6 +33,20 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 `tools/` holds the scripts that turned the Tripo models (`tools/tripo`, `packr.mjs` with the cutting rules in `cfg2.mjs`) and the scanned textures (`tex.cjs`, `hero.cjs`) into game files. Paths inside them point at the machine they were written on.
 
 Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; metal_plate_02 and rusty_metal_04 from Poly Haven. For the planets: gravelly_sand, rock_face_03 and snow_02 from Poly Haven and Ice001 from ambientCG, colour-balanced so the game can tint them.
+
+## Air attacks
+
+`js/air.js` holds a light fighter and a 22 m gunship that circle and strafe the player on planet missions. They come down when their engines are shot off; fighters also lose wings, burst, ram and hit each other. Wrecks plough through whatever is on the ground and stay as cover. The "Air raid" menu entry (`js/airfield.js`) is a worked example on its own desert map.
+
+```js
+const r=G.air.raid({fighters:3,bombs:true,onDone(){...}});
+G.orders.give({icon:'kill',text:'Shoot down the fighters',kill:r.marks});      // r.engines marks the engines instead
+G.air.raid({gunship:1,around:{x,z},drops:true,crashAt:{x,z}});                  // circles a place, lands troopers, falls where you say
+```
+
+Every option is listed above `raid()`. Call `G.air.ready()` when the map loads so the first raid does not stutter. The map needs open sky: a room with a ceiling well above 30 m. Craft climb over or turn past colliders in their path, so give masts and towers a `solid` of their full height; a fighter that fails to clear one crashes into it. If a room has `hgt(x,z)`, craft stay above the hills outside the fighting ground. Aiming at an aircraft leads the shot, and rockets fired with one in the sights home in on an engine. A map may set `w.present(game)` to place the sun each frame.
+
+`node test/air.mjs low 100 0` plays the raid by itself (quality, seconds, starting attack 0 to 2).
 
 ## Robot upgrades
 - js/upgrades.js: experience, ranks, points, the 18 upgrades and what they do in play. Missions call `Progress.award(xp, [[label, xp]])`; `Progress.rank` and `Progress.points` are readable. Saved in localStorage as `sb5_bot`.
@@ -68,3 +82,9 @@ js/hud.js is the in-game display (it builds its own elements inside #hud) and js
 - `js/torpedo.js` is the torpedo by itself and needs only three.js; its first lines show how to use it elsewhere. `ships/torpedo_burst.js` holds the pieces and their motion at 30 frames a second, made by `tools/physika/torpedo.py`. `test/torp.mjs in|out` takes pictures.
 
 Robot dinosaurs: js/dinos.js holds the Tyrant, the Ram and the raptors (how to spawn them, how much room they need and how the player beats them is at the top of the file), js/dinopose.js moves them, js/dinopit.js is the Dinosaur pit mode. Nothing loads until `loadDinos(game)` is called. The models were made in code by `tools/dino` (`node tyrant.mjs` rewrites models/tyrant.js; js/dinomodel.js unpacks it), with no outside assets. `test/dino.mjs <quality> 'name,name'` takes pictures of every move, and `test/bot.mjs dinos 120 normal 2` plays from round 3.
+
+## Start screen
+- `js/start.js` is the screen, `js/title3d.js` the steel title. The top of start.js says how they join the game: `game.start.open()` (called by `title()`), `close()`, `leave(fn)`.
+- The menu is whatever buttons are in `#menu nav`, in order; a `<small>` inside a button is its description and class `hot` marks the first choice. Anything that takes over the screen without going through `begin()` or the repair yard must call `game.start.close()` first.
+- The title's letters come from Rajdhani Bold: `python3 tools/title_glyphs.py font.woff2 "LETTERS"`, pasted into title3d.js.
+- `test/start.mjs <quality> <seconds,...> <width> <height>` takes pictures, `test/start_use.mjs` works the menu with the keyboard.

@@ -58,7 +58,7 @@ export function loadDinos(G){return loading??=(async()=>{const mat=uber(SURF.arm
     mat.onBeforeCompile=s=>{old(s);s.vertexShader=s.vertexShader.replace('varying vec3 vWP;','varying vec3 vWP;varying vec3 vLP;').replace('#include <project_vertex>','vLP=position*1.7;\n#include <project_vertex>');s.fragmentShader=s.fragmentShader.replace('varying vec3 vWP;','varying vec3 vWP;varying vec3 vLP;').replaceAll('vWP.xz*.083+vWP.y*.061','vLP.xz*.083+vLP.y*.061').replaceAll('vWP.zx*.31+vWP.y*.27','vLP.zx*.31+vLP.y*.27');};mat.customProgramCacheKey=()=>key()+'dino';
     await Promise.all(['tyrant','ram','raptor'].map(async n=>{const D=await unpack(await import('../models/'+n+'.js'));for(const L of D)for(const q in L.geo)L.geo[q].userData.mat=mat;let i=0;
       KIND[n]=()=>({p:D[i++%2].geo,J:D[0].J,links:D[0].links,kind:'dino',pose:POSE[n],turn:n==='raptor'?-.3:-1.15});G.bots.kind(n);}));
-    G.cls={raptor:Raptor,tyrant:Tyrant,ram:Ram};G.snd.extra=SND;
+    Object.assign(G.cls,{raptor:Raptor,tyrant:Tyrant,ram:Ram});G.snd.extra={...G.snd.extra,...SND};
     // done now so that nothing hitches when one arrives
     for(const n of['tyrant','ram'])G.ui.bossScan(n,G.ui.bossParts(Object.fromEntries(Object.entries(PART[n]).map(([k,q])=>[k,{...q,k,max:1}]))));G.g.r.compile(G.scene,G.cam);})();}
 
