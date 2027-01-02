@@ -12,7 +12,7 @@ const path=(P,k)=>{let L=0;const D=P.slice(1).map((p,i)=>{const d=Math.hypot(p[0
 const HULL=[[22,70],[44,46],[262,40],[318,70],[338,95],[318,120],[262,150],[44,144],[22,120]];
 const rooms=(f=C.floor)=>{for(const[x,w]of[[48,78],[136,82],[228,72]]){g.fillStyle=f;g.fillRect(x,56,w,78);g.strokeStyle=C.line;g.lineWidth=1.5;g.strokeRect(x,56,w,78);}for(const x of[126,218]){g.fillStyle=f;g.fillRect(x-1,87,12,16);}};
 const stars=(off=0)=>{for(let i=0;i<46;i++){const x=(R(i)*380-off*(.3+R(i+90))*400)%380;g.fillStyle=i%5?'#3d535a':'#9fb4b9';g.fillRect((x+380)%380-10,R(i+50)*190,1.6,1.6);}};
-const tag=(s,x,y,c=C.bone,a='left')=>{g.fillStyle=c;g.font='700 12px Tektur,sans-serif';g.textAlign=a;g.fillText(s,x,y);};
+const tag=(s,x,y,c=C.bone,a='left')=>{g.fillStyle=c;g.font='700 16px Rajdhani,sans-serif';g.textAlign=a;g.fillText(s,x,y);};
 const P={
   stand(t){const gr=g.createLinearGradient(0,0,0,190);gr.addColorStop(0,'#2a1c18');gr.addColorStop(1,'#17110f');g.fillStyle=gr;g.fillRect(0,0,360,190);const r=t<.5?62:t<.74?40:22,cx=180,cy=98;let n=0;
     for(const[q,a,b]of[[62,0,.5],[40,.5,.74],[22,.74,1.1]]){g.globalAlpha=t<a?.35:t>b?.15:1;for(let i=0;i<16;i++){const w=i*.3927;if(i%5!==2)ring(cx,cy,q,t>b?C.dim:C.bone,4,w,w+.3);}g.globalAlpha=1;}

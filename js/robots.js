@@ -51,7 +51,7 @@ const GUNY=-.04,GUNZ=.06;
 
 // ---------- robots ----------
 const skinned=(n,kind,o={})=>()=>({p:{...(Geo.lod?SKIN[n].far:SKIN[n].geo)},J:{...SKIN[n].J},kind,rig:SKIN[n].rig,spin:SKIN[n].spin||{},...o});
-const KIND={
+export const KIND={
   hero(){const d=skinned('hero','biped')();d.rig={hip:1.08,w:.209,th:.45,sh:.56,ank:.2,ua:.24,fa:.42,st:.03};guns(d.p,d.J);return d;},
   trooper(){const d=skinned('trooper','biped',{two:1})();d.p.gun=(Geo.lod?SKIN.smg.far:SKIN.smg.geo).x_smg;d.J.gun=['faR',0,0,.05];return d;},
   hunter(){const d=skinned('hunter','biped',{two:1})();d.p.gun=guns({},{})[1];d.J.gun=['faR',0,-.04,.06];return d;},
@@ -69,7 +69,7 @@ const KIND={
     b.box(0,1.3,-.1,.62,.3,.66,A,PT,{b:.06,t:[.74,.74]}).box(0,1.2,.2,.5,.16,.2,K,DK,{b:.02}).box(0,1.43,.12,.5,.05,.24,A,PT,{b:.012,rx:.3}).box(-.13,1.47,-.15,.18,.05,.3,Y,PT,{b:.01}).cyl(0,1.27,.28,.085,.1,.1,K,DK,{rx:HP,s:20}).cyl(0,1.27,.333,.055,.055,.006,0xff3414,GL(3),{rx:HP,s:18});for(const s of[-1,1])b.cyl(s*.17,1.27,.28,.045,.055,.08,K,DK,{rx:HP,s:16}).cyl(s*.17,1.27,.322,.03,.03,.005,0x3a1008,[.2,.1,0],{rx:HP,s:14}).cyl(s*.2,1.5,-.34,.05,.06,.3,C.gm,GM,{rx:-.35,s:14}).cyl(s*.2,1.64,-.392,.04,.04,.01,0x050505,PL,{rx:-.35,s:12}).cyl(s*.26,1.6,-.02,.005,.008,.42,C.bk,PL,{s:5});for(let i=0;i<5;i++)b.box(0,1.2+i*.05,-.45,.4,.018,.05,K,DK,{b:.003,rx:.4});
     return{p,J:{body:['',0,0,0],wheel:['body',0,0,0]},kind:'wheel',spin:{}};}};
 export const SCALE={hero:1.08,trooper:1,hunter:1.05,reaper:1.14,heavy:1.42,crusher:1.5,foreman:2.25,marauder:2.5,dread:1.35,grinder:1,wasp:1};
-const CAP={hero:14,foreman:2,marauder:2,dread:2,crusher:10,grinder:10,wasp:10,heavy:14};
+export const CAP={hero:14,foreman:2,marauder:2,dread:2,crusher:10,grinder:10,wasp:10,heavy:14};
 
 // One InstancedMesh per body part, shared by every robot of that kind and by blown-off parts.
 export class Bots{
@@ -84,7 +84,7 @@ export class Bots{
     return r;}
   begin(){for(const n in this.k)for(const m of this.k[n].list)m.count=0;}
   put(n,q,mat,f=1,g=f,b=f,l=1){const m=this.k[n].mesh[l][q];if(!m)return;if(m.count>=m.instanceMatrix.count)return;m.setMatrixAt(m.count,mat);const c=m.instanceColor.array,i=m.count*3;c[i]=f;c[i+1]=g;c[i+2]=b;m.count++;}
-  draw(r){r.root.updateMatrixWorld(true);const f=1+r.flash*4,t=r.tint;for(const q of r.k.names)if(!r.hide[q])this.put(r.n,q,r.o[q].matrixWorld,f*(t?t[0]:1),f*(t?t[1]:1),f*(t?t[2]:1),r.far?1:0);}
+  draw(r){r.root.updateMatrixWorld(true);const f=1+r.flash*4,t=r.tint,H=r.hot;for(const q of r.k.names)if(!r.hide[q]){const g=H&&H[q]!==undefined?f*H[q]:f;this.put(r.n,q,r.o[q].matrixWorld,g*(t?t[0]:1),g*(t?t[1]:1),g*(t?t[2]:1),r.far?1:0);}}
   end(){for(const n in this.k)for(const m of this.k[n].list){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}}}
 }
 
@@ -102,7 +102,7 @@ const s1=new THREE.Vector3(),t1=new THREE.Vector3(),p1=new THREE.Vector3(),z1=ne
 
 /* st: {x,y,z,yaw,vx,vz,aim,tilt 0..1,tx,tz (tilt direction),air,recoil,crouch,flail,swing,spin,roll,curl,sink} */
 export function pose(r,st,dt){
-  r.flash=Math.max(0,r.flash-dt*9);const k=r.k.kind;
+  if(r.k.d.pose)return r.k.d.pose(r,st,dt);r.flash=Math.max(0,r.flash-dt*9);const k=r.k.kind;
   if(k==='walker')return poseWalker(r,st,dt);if(k==='wheel')return poseWheel(r,st,dt);if(k==='drone')return poseDrone(r,st,dt);
   const o=r.o,sc=SCALE[r.n],d=r.k.d,hero=r.n==='hero',big=d.big,reap=d.blades,mech=d.mech;
   const sy=Math.sin(st.yaw),cy=Math.cos(st.yaw),lf=(st.vx*sy+st.vz*cy)/sc,ls=(st.vx*cy-st.vz*sy)/sc,sp=Math.hypot(lf,ls),tilt=st.tilt||0;
