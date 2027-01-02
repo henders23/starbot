@@ -122,15 +122,15 @@ export class World{
   // wall of destructible blocks from (x,z) along x or z
   blocks(x,z,len,rows,ax,tint=0xffffff){const w={id:this.walls.length,m:new Map()};this.walls.push(w);for(let b=0;b<rows;b++)for(let a=0;a<len*2;a++){const q=a*.5+.25;const p=this.prop('block',ax?x:x+q,.25+b*.5,ax?z+q:z,{ry:ax?Math.PI/2:0,tint,wallId:w.id,bx:a,by:b,fixed:true});if(p)w.m.set(a+','+b,p);}
     const e=ax?[x-.16,z,x+.16,z+len]:[x,z-.16,x+len,z+.16];if(rows>=5)this.grid.fill(...e.map((v,i)=>v+(i<2?-.05:.05)),1);return w;}
-  hurt(p,dmg,ix=0,iy=0,iz=0,src){if(!p.alive||p.armor)return;if(p.hurt)return p.hurt(dmg,ix,iy,iz);p.hp-=dmg;if(p.hang&&dmg>0){p.hang=false;this.falling.add(p);this.game.sound('clank',p);}
+  hurt(p,dmg,ix=0,iy=0,iz=0,src){if(!p.alive||p.armor)return;if(p.hurt)return p.hurt(dmg,ix,iy,iz);p.hp-=dmg;if(p.hang&&dmg>0){p.hang=false;this.falling.add(p);this.game.sound(p.t==='walk'?'walkFall':'clank',p);}
     if(p.hp<=0)this.kill(p,ix,iy,iz);else if(p.def.hp>80){p.tint.multiplyScalar(.985);this.place(p);if(p.hp<p.def.hp*.55)this.smokers.add(p);}}
   kill(p,ix,iy,iz){if(!p.alive)return;p.alive=false;this.remove(p.c);this.place(p);p.set.free.push(p.i);this.smokers.delete(p);this.props.splice(this.props.indexOf(p),1);this.falling.delete(p);
     const d=p.def,G=this.game,fx=this.fx;this.damage+=d.pts;G.onBreak(p);
-    if(d.glass){G.sound('glass',p);for(let i=0;i<26;i++){const a=rnd(-1,1)*p.h[0],b=rnd(-1,1)*p.h[1],c=rnd(-1,1)*p.h[2];this.chunk(p.x+a,p.y+b,p.z+c,ix*rnd(.2,1)+rnd(-1,1),rnd(-.5,2.5),iz*rnd(.2,1)+rnd(-1,1),rnd(.04,.17),0xbfefff,2);}fx.sparks(p.x,p.y,p.z,ix*.1,0,iz*.1,10,[.5,.9,1],5);
+    if(d.glass){G.sound(p.win?'windowGo':'glass',p);for(let i=0;i<26;i++){const a=rnd(-1,1)*p.h[0],b=rnd(-1,1)*p.h[1],c=rnd(-1,1)*p.h[2];this.chunk(p.x+a,p.y+b,p.z+c,ix*rnd(.2,1)+rnd(-1,1),rnd(-.5,2.5),iz*rnd(.2,1)+rnd(-1,1),rnd(.04,.17),0xbfefff,2);}fx.sparks(p.x,p.y,p.z,ix*.1,0,iz*.1,10,[.5,.9,1],5);
       if(p.win)this.breach(p);return;}
     for(let i=0;i<d.deb;i++){const c=p.t==='block'?0x6e6b64:i%3?(p.tint===0xffffff||p.tint===undefined||p.t==='lamp'?0x5c6062:p.tint):0x2a2c2f;this.chunk(p.x+rnd(-.8,.8)*p.h[0],p.y+rnd(-.8,.8)*p.h[1],p.z+rnd(-.8,.8)*p.h[2],ix*rnd(.3,1)+rnd(-2.2,2.2),iy*.5+rnd(.5,4.5),iz*rnd(.3,1)+rnd(-2.2,2.2),rnd(.1,.28)*(d.big?rnd(1,3.4):p.t==='container'?1.9:d.stone?1.6:p.t==='block'?.9:1.1),d.stone?0x6e6b64:c,i%2);}
     if(d.fx)G.hazard(d.fx,p);
-    if(d.boom){this.boomQ.push({t:rnd(.04,.13),x:p.x,y:p.y,z:p.z,r:d.boom,d:d.dmg,cy:d.cy});}
+    if(d.boom){if(d.big)G.sound('boomBig',p,1.55);this.boomQ.push({t:rnd(.04,.13),x:p.x,y:p.y,z:p.z,r:d.boom,d:d.dmg,cy:d.cy});}
     else{G.sound(p.t==='block'?'block':'break',p);fx.smoke(p.x,p.y,p.z,p.t==='block'?2:d.stone?9:5,p.h[0]*1.3,p.t==='block'||d.stone?.3:.16);if(d.spark)fx.sparks(p.x,p.y,p.z,0,.5,0,22,[.5,.8,1],6);}
     if(p.light){this.grid.set(p.light,0);if(this.coneM)this.coneOff(p.x,p.z);}
     if(p.wallId!==undefined)this.settle(this.walls[p.wallId],p);
@@ -148,7 +148,7 @@ export class World{
   initDebris(n){const g=[bevelBox(1,.55,.8,.06),bevelBox(1,.25,.6,.05,[.5,.6]),new THREE.TetrahedronGeometry(.75)];
     this.deb=g.map((q,k)=>{const G=new Geo(1.5);G.add(q,0,0,0,0xffffff,k===2?[0,.1,.25]:[.35,.6,0]);const im=new THREE.InstancedMesh(G.build(),this.mProp,n);im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.setColorAt(0,new THREE.Color());this.scene.add(im);return{im,a:[],at:0,n:k===2?Math.round(n*.7):n};});}
   chunk(x,y,z,vx,vy,vz,s,col,k=0){const D=this.deb[k];let b=D.a[D.at];if(!b)D.a[D.at]=b={q:new THREE.Quaternion(),c:new THREE.Color()};D.at=(D.at+1)%D.n;
-    b.x=x;b.y=y;b.z=z;b.vx=vx;b.vy=vy;b.vz=vz;b.s=s;b.c.set(col);b.l=rnd(12,22);b.w=new THREE.Vector3(rnd(-9,9),rnd(-9,9),rnd(-9,9));b.q.set(rnd(-1,1),rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize();b.rest=false;b.on=true;return b;}
+    b.x=x;b.y=y;b.z=z;b.vx=vx;b.vy=vy;b.vz=vz;b.s=s;b.c.set(col);b.l=rnd(12,22);b.w=new THREE.Vector3(rnd(-9,9),rnd(-9,9),rnd(-9,9));b.q.set(rnd(-1,1),rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize();b.impact=null;b.rest=false;b.on=true;return b;}
   // shared integrator for debris and robot parts
   body(b,dt,r){if(this.ship&&this.game.space.free(b.x,b.y,b.z)){b.rest=false;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;World.spin(b,dt);return;}if(b.rest&&!this.vents.length&&!this.zones?.length){if(b.chk===undefined||(b.chk-=dt)<0){b.chk=.4;if(this.ground(b.x,b.z,.02,b.y)<b.y-r-.12)b.rest=false;}return;}
     for(const v of this.vents){const dx=v.x-b.x,dy=v.y-b.y,dz=v.z-b.z,q=Math.hypot(dx,dy,dz);if(q<15){const f=dt*190/(q+1.5);b.vx+=dx/q*f;b.vy+=dy/q*f+dt*6;b.vz+=dz/q*f;b.rest=false;if(q<1.3){b.out=true;}}}
@@ -158,7 +158,7 @@ export class World{
     const ox=b.x,oz=b.z,oy=b.y;b.x+=b.vx*dt;b.z+=b.vz*dt;
     let hx=false;this.near(b.x,b.z,r,c=>{if(hx||b.y+r*.5<c.y0||b.y-r*.5>c.y1)return;if(b.x+r>c.x0&&b.x-r<c.x1&&b.z+r>c.z0&&b.z-r<c.z1){hx=true;if(ox+r<=c.x0+.01||ox-r>=c.x1-.01)b.vx*=-.35;else if(oz+r<=c.z0+.01||oz-r>=c.z1-.01)b.vz*=-.35;else{b.vx+=(b.x-(c.x0+c.x1)/2)*.5;b.vz+=(b.z-(c.z0+c.z1)/2)*.5;}b.x=ox;b.z=oz;}});
     b.y+=b.vy*dt;const g=this.ground(b.x,b.z,.02,Math.max(oy,b.y)+.05)+r*.6;
-    if(b.y<g){b.y=g;if(b.vy<-3&&b.clk)this.game.sound('clank',b,.5);b.vy=b.vy<-1.2?-b.vy*.34:0;b.vx*=.68;b.vz*=.68;b.w.multiplyScalar(.55);if(Math.abs(b.vx)+Math.abs(b.vz)<.25&&b.vy===0)b.rest=true;}
+    if(b.y<g){b.y=g;if(b.vy<-3&&(b.impact||b.clk))this.game.sound(b.impact||'clank',b,.8);b.vy=b.vy<-1.2?-b.vy*.34:0;b.vx*=.68;b.vz*=.68;b.w.multiplyScalar(.55);if(Math.abs(b.vx)+Math.abs(b.vz)<.25&&b.vy===0)b.rest=true;}
     World.spin(b,dt);}
   static QT=new THREE.Quaternion();
   static spin(b,dt){const w=b.w,l=w.length();if(l>.05){World.QT.setFromAxisAngle(w.clone().multiplyScalar(1/l),l*dt);b.q.premultiply(World.QT);}}
@@ -171,7 +171,7 @@ export class World{
       else{p.y=y;this.relink(p);this.place(p);}}
     for(let i=this.vents.length-1;i>=0;i--){const v=this.vents[i];v.t-=dt;const k=clamp(v.t/.35,0,1);v.sh.visible=v.t<.5;v.sh.position.y=v.y+k*1.9;
       if(Math.random()<dt*50)this.fx.add(P.SMOKE,v.x-v.nx*rnd(1,8)+rnd(-3,3),rnd(.3,2.6),v.z-v.nz*rnd(1,8)+rnd(-3,3),0,0,0,.8,.3,.15,.5,.55,.6,.25);
-      if(v.t<=0){this.vents.splice(i,1);v.sh.position.y=v.y;this.solid(v.wx-.9,v.y-.9,v.wz-.9*(v.nx?1:.1),v.wx+.9*(v.nx?.1:1),v.y+.9,v.wz+.9*(v.nx?1:.1),{wall:1});this.game.sound('land',{x:v.wx,z:v.wz},1.5);this.game.shake(.35,{x:v.wx,z:v.wz});}}
+      if(v.t<=0){this.vents.splice(i,1);v.sh.position.y=v.y;this.solid(v.wx-.9,v.y-.9,v.wz-.9*(v.nx?1:.1),v.wx+.9*(v.nx?.1:1),v.y+.9,v.wz+.9*(v.nx?1:.1),{wall:1});this.game.sound('shutter',{x:v.wx,z:v.wz},1.5);this.game.shake(.35,{x:v.wx,z:v.wz});}}
     for(const p of this.smokers)if(Math.random()<dt*9){this.fx.smoke(p.x+rnd(-.5,.5)*p.h[0],p.y+p.h[1]*.7,p.z+rnd(-.5,.5)*p.h[2],1,1.1,.06);if(Math.random()<.4)this.fx.add(P.FIRE,p.x+rnd(-.6,.6)*p.h[0],p.y+p.h[1]*.6,p.z+rnd(-.6,.6)*p.h[2],0,1.5,0,.6,.3,.55,3.2,3.2,3.2,1,-.6);}
     for(const f of this.anim)f(dt,t);
     const o=World.O;

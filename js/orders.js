@@ -31,7 +31,7 @@ class Order{
   constructor(S,o){this.S=S;this.state='on';Object.assign(this,o);this.left=o.time;if(o.kill){this.kill=list(o.kill);this.at??=this.kill;}}
   get on(){return this.state==='on';}
   set(o){Object.assign(this,o);if('time'in o)this.left=o.time;this.S.dirty=true;return this;}
-  end(state,f){if(!this.on)return this;this.state=state;const S=this.S;S.dirty=true;if(S.cur===this){S.doneT=1.6;S.path=0;}else if(S.side===this){S.sideT=3.5;S.G.sound(state==='done'?'goal':'late');}f?.(this);return this;}
+  end(state,f){if(!this.on)return this;this.state=state;const S=this.S;S.dirty=true;if(S.cur===this){S.doneT=1.6;S.path=0;S.G.sound(state==='done'?'orderDone':'orderFail');}else if(S.side===this){S.sideT=3.5;S.G.sound(state==='done'?'goal':'late');}f?.(this);return this;}
   done(){return this.end('done',this.onDone);}
   fail(){return this.end('failed',this.onFail);}
 }
