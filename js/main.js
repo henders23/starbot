@@ -22,6 +22,7 @@ import {comedy,gagFor} from './comedy.js';
 import {zoneOf,sever,knock} from './combat.js';
 import {Squads} from './squad.js';
 import {Edge} from './edge.js';
+import {Photos} from './photos.js';
 import {Hud} from './hud.js';
 import {Orders} from './orders.js';
 import {PERKS} from './missions.js';
@@ -51,7 +52,7 @@ class Game{
     this.pickGeo();
     this.I={mx:0,mz:0,fire:false,aim:false,nade:false,shock:false};this.keys={};this.time=0;this.ts=1;this.state='menu';this.mode='capture';this.op=FREE;this.cp=0;this.best=store.get('best',{});
     this.shakeV=0;this.kick=0;this.camD=3.4;this.camP=new THREE.Vector3();this.cin=null;this.hurtA=0;this.slowA=0;this.stats={};this.diff=DIFF[this.opt.diff]||DIFF.normal;
-    this.cls={};this.orders=new Orders(this);this.ui=new Hud(this);this.load('capture');this.garage=new Garage(this);this.war=new War(this);this.start=new Start(this);this.title();this.input();this.menus();
+    this.cls={};this.orders=new Orders(this);this.ui=new Hud(this);this.photos=new Photos(this);this.load('capture');this.garage=new Garage(this);this.war=new War(this);this.start=new Start(this);this.title();this.input();this.menus();
     addEventListener('resize',()=>{this.g.resize();});
     this.last=performance.now();this.ft=16;this.ftN=0;
     this.g.r.compile(s,this.cam);requestAnimationFrame(t=>this.loop(t));$('boot').remove();
@@ -76,7 +77,7 @@ class Game{
     const b=this.best;$('best').textContent=[b.time&&`Best capture: ${fmt(b.time)}`,b.wave&&`Best survival: wave ${b.wave}`].filter(Boolean).join('. ');document.exitPointerLock?.();this.start.open();}
   // start a mission whose code is already loaded. op says where on the war map it is; see js/missions/README.md
   begin(mode,cp=0,op=cp?this.op:FREE){this.start.close();this.snd.start();this.cp=cp;this.op=op;this.setDiff();const keep=cp&&this.player?this.player:null,dmg=cp?this.world.damage:0,st=cp?this.stats:null;
-    this.load(mode);if(st){this.stats=st;this.world.damage=dmg;}this.state='play';if(!op.free)this.war.equip(this.player,op,cp);this.mission.start(cp);if(!cp&&!op.free&&this.def.arrive&&!this.arr)this.arrive(this.def.arrive);if(keep)this.player.ammo=keep.ammo.map((a,i)=>({m:GUNS[i].mag,r:Math.max(a.r,GUNS[i].res||0)}));
+    this.load(mode);if(!cp)this.photos.clear();if(st){this.stats=st;this.world.damage=dmg;}this.state='play';if(!op.free)this.war.equip(this.player,op,cp);this.mission.start(cp);if(!cp&&!op.free&&this.def.arrive&&!this.arr)this.arrive(this.def.arrive);if(keep)this.player.ammo=keep.ammo.map((a,i)=>({m:GUNS[i].mag,r:Math.max(a.r,GUNS[i].res||0)}));
     for(const i of['menu','over','pause','perks'])$(i).hidden=true;$('hud').hidden=false;document.body.className='play';this.lock();this.ui.start();this.camP.set(0,0,0);
     if(!cp&&this.def.opening)this.say(this.def.opening);}
   // load a mission's code and models if needed, then start it
@@ -96,7 +97,7 @@ class Game{
     $('again').textContent=won?'Play again':this.cp?'Retry from checkpoint':'Try again';$('again').hidden=war&&won;$('bHome').textContent=war?'Back to the war map':'Title screen';$('bHome').className=war&&won?'hot':'thin';
     const acc=s.shots?Math.round(Math.min(1,s.hits/s.shots)*100):0;
     this.sound('billTick');$('tally').replaceChildren(...[['Damage bill',money(this.world.damage)],['Robots scrapped',s.kills],['Blown into space',s.space],['Best combo','×'+s.bestCombo],['Accuracy',acc+'%'],['Time',fmt(s.t)]].map(([a,b])=>{const d=document.createElement('div'),x=document.createElement('dt'),y=document.createElement('dd');x.textContent=a;y.textContent=b;d.append(x,y);return d;}));
-    $('over').hidden=false;this.won=won;const pay=Progress.award(...missionXp(this));this.garage.paid(pay);if(war)this.war.settle(won,pay.xp);}
+    this.photos.show();$('over').hidden=false;this.won=won;const pay=Progress.award(...missionXp(this));this.garage.paid(pay);if(war)this.war.settle(won,pay.xp);}
   offerPerk(){const own=[...PERKS].sort(()=>Math.random()-.5).slice(0,3);this.dly.push({t:1.6,f:()=>{if(this.state!=='play')return;this.state='perk';this.I.fire=false;document.exitPointerLock?.();this.offer=own;$('cards').replaceChildren(...own.map((p,i)=>{const b=document.createElement('button'),h=document.createElement('b'),s=document.createElement('span'),k=document.createElement('kbd');h.textContent=p[0];s.textContent=p[1];k.textContent=i+1;b.append(h,s,k);b.onclick=()=>this.take(i);return b;}));$('perks').hidden=false;}});}
   take(i){if(this.state!=='perk')return;const p=this.offer[i];p[2](this.player.mod);this.sound('goal');$('perks').hidden=true;this.state='play';this.lock();this.say(p[0]+' installed');}
   menus(){
@@ -156,7 +157,7 @@ class Game{
   alertAll(){if(this.calm)this.sound('alarm',null,.5);this.calm=false;for(const e of this.enemies)if(e.alive)e.alert();}
   anyNear(x,z,r){const p=this.player;if(Math.abs(p.x-x)<r&&Math.abs(p.z-z)<r)return true;for(const e of this.enemies)if(e.alive&&!e.out&&Math.abs(e.x-x)<r&&Math.abs(e.z-z)<r&&e.state!=='idle')return true;return false;}
   onBreak(p){if(p.t==='regulator')this.say('Regulator destroyed');}
-  onBreach(){this.say('Hull breach');this.shake(.6);for(const e of this.enemies)e.alert();}
+  onBreach(){this.photos.want(5,'Fresh air',.5);this.say('Hull breach');this.shake(.6);for(const e of this.enemies)e.alert();}
   crush(p){for(const e of this.enemies)if(e.alive&&Math.abs(e.x-p.x)<p.h[0]+e.rad*.5&&Math.abs(e.z-p.z)<p.h[2]+e.rad*.5&&e.y+e.h>p.y-p.h[1]&&e.y<p.y)p.vy<-3&&(e.boss?e.hit!==p&&(e.hit=p,e.blastHurt(260,p.x,p.y,p.z,0,-4,0),this.world.hurt(p,999,0,3,0)):e.hurt(400,0,0,0));const q=this.player;if(p.vy<-5&&!p.drop&&Math.abs(q.x-p.x)<p.h[0]&&Math.abs(q.z-p.z)<p.h[2]&&q.y+1.8>p.y-p.h[1]){q.hurt(25,p.x,p.z);q.inv=.6;}}
   casing(x,y,z,yaw){if(Math.random()<.5){const b=this.world.chunk(x,y,z,-Math.cos(yaw)*rnd(1,2.5),rnd(1.5,3),Math.sin(yaw)*rnd(1,2.5),.06,0xd9a441,1);b.impact='casing';b.l=3;}}
   shot(s){s.t=0;this.shots.push(s);if(this.shots.length>400)this.shots.shift();}
@@ -172,11 +173,11 @@ class Game{
     for(const D of W.deb)for(const b of D.a){if(!b.on)continue;const ex=b.x-x,ey=b.y-y,ez=b.z-z,q=Math.hypot(ex,ey,ez)||1;if(q<r*1.3){const f=(1-q/(r*1.3))*11;if(D!==W.deb[2]&&!b.impact&&col[2]<.5&&Math.random()<.6)b.hot=Math.max(b.hot,rnd(.5,1.15)*(1-q/(r*1.6)));b.vx+=ex/q*f;b.vy+=f*.7+1;b.vz+=ez/q*f;b.rest=false;}}}
   kill(e,ix,iy,iz,how){if(!e.alive)return;this.worns.from(e);if(e.craft){this.edge.got(e);return e.down(how);}e.alive=false;this.edge.got(e);if(e.gq)e.unhand();this.sq.fallen(e);this.sq.release(e);e.panic=0;e.shots=e.wind=0;e.dash=e.rev=0;const s=this.stats,p=this.player;
     s.kills++;this.chaos=Math.min(.6,(this.chaos||0)+.06);this.combo++;this.comboT=3.4;s.bestCombo=Math.max(s.bestCombo,this.combo);if(!p.dive?.jet)p.focus=Math.min(1,p.focus+(how==='head'?.14:.07));/* a rocket slide does not pay for itself */if(p.mod.leech)p.hp=Math.min(p.max,p.hp+p.mod.leech);if(p.mod.print)GUNS.forEach((g,j)=>{if(p.own[j])p.ammo[j].r=Math.min(g.max,p.ammo[j].r+Math.ceil(g.res*p.mod.print));});
-    if(how==='head')s.heads++;this.hitMark(true);this.ui.kill(e,how);this.sound('kill');if(e.n==='raptor')this.sound('rapDeath',e);{const n=this.time;this.kT=(this.kT||[]).filter(t=>n-t<.4&&t<=n);this.kT.push(n);if(this.kT.length===3){this.freeze(.1);this.shake(.3);}else if(e.t.smash&&!e.boss||e.t.fly){this.freeze(.09);this.shake(.22,e);}else if(how==='head'||e.sq&&e.r.root.scale.x>1.1&&e.n!=='reaper')this.freeze(.05);}const cs={5:'Rampage',12:'Scrapyard',25:'Total carnage',40:'Unstoppable'}[this.combo];if(cs&&!e.boss){this.say(cs);this.sound('comboUp',null,1,this.combo<12?1:this.combo<25?2:3);}
+    if(how==='head')s.heads++;this.hitMark(true);this.ui.kill(e,how);this.sound('kill');if(e.n==='raptor')this.sound('rapDeath',e);{const n=this.time;this.kT=(this.kT||[]).filter(t=>n-t<.4&&t<=n);this.kT.push(n);if(this.kT.length>=3)this.photos.want(3+this.kT.length,this.kT.length>4?this.kT.length+' at once':['','','','Three at once','Four at once'][this.kT.length],.14);else if(how==='head'&&p.dive)this.photos.want(3,'Head shot, mid-dive',.08);else if(p.dive?.jet)this.photos.want(4,'Coming through',.06);if(this.kT.length===3){this.freeze(.1);this.shake(.3);}else if(e.t.smash&&!e.boss||e.t.fly){this.freeze(.09);this.shake(.22,e);}else if(how==='head'||e.sq&&e.r.root.scale.x>1.1&&e.n!=='reaper')this.freeze(.05);}const cs={5:'Rampage',12:'Scrapyard',25:'Total carnage',40:'Unstoppable'}[this.combo];if(cs&&!e.boss){this.photos.want(this.combo>20?9:4,cs,.1);this.say(cs);this.sound('comboUp',null,1,this.combo<12?1:this.combo<25?2:3);}
     if(how==='space'){s.space++;e.gone=true;return;}if(how==='well'){e.gone=true;if(Math.random()<.5)this.drop(e.x,e.z,'ammo',.5);return;}if(e.void){this.drop(e.x,e.z,p.hp<50&&Math.random()<.7?'hp':'ammo',.5);e.vx=e.vx+ix*.1;e.vz=e.vz+iz*.1;this.shatter(e);return;}
     const low=GUNS.reduce((n,g,j)=>n+(p.own[j]?p.ammo[j].r/g.res:0),0)/p.own.filter(Boolean).length,big=e.t.smash||e.t.fly;
     for(let i=0;i<(big?2:1);i++)if(Math.random()<(big?.9:low<.5?.75:.5))this.drop(e.x+rnd(-.6,.6),e.z+rnd(-.6,.6),Math.random()<(p.hp<45?.5:low<.5?.15:.3)?'hp':'ammo',.5);
-    if(e.boss){this.sound(e.n==='tyrant'?'rexDeath':e.n==='ram'?'ramDeath':'bossDie');e.tilt=0;comedy(e,'boss');if(this.state==='play'){this.fin={x:e.x,y:e.y+e.h*.45,z:e.z,r:e.h*1.35+4,a:Math.atan2(p.x-e.x,p.z-e.z)+.4,ts:.42,spin:.9};this.finalT=3.1;this.slowOn=false;this.sound('slowon');this.shake(.8);}this.say(e.t.boss+' destroyed');return;}
+    if(e.boss){this.sound(e.n==='tyrant'?'rexDeath':e.n==='ram'?'ramDeath':'bossDie');e.tilt=0;comedy(e,'boss');if(this.state==='play'){this.fin={x:e.x,y:e.y+e.h*.45,z:e.z,r:e.h*1.35+4,a:Math.atan2(p.x-e.x,p.z-e.z)+.4,ts:.42,spin:.9};this.finalT=3.1;this.slowOn=false;this.sound('slowon');this.shake(.8);}this.say(e.t.boss+' destroyed');this.photos.want(20,e.t.boss+', retired',1.1);return;}
     if(how==='ice'){e.vx=ix*.1;e.vz=iz*.1;e.vy=2;this.shatter(e);return;}
     const imp=Math.hypot(ix,iz),gag=e.low?null:gagFor(e,how,imp);if(e.limb&&/arm|leg/.test(e.zone||'')&&how!=='ice')sever(e,e.zone,ix,iy,iz);if(gag){e.vx=ix*.05;e.vz=iz*.05;comedy(e,gag);return;}
     if(!e.t.fly&&e.n!=='heavy'&&(imp<30||Math.random()<.6)){const l=imp||1,k=clamp(imp*.17,1.5,10);e.ice=e.zap=e.float=0;e.flail=false;e.air=false;e.tx=ix/l;e.tz=iz/l;e.vx=ix/l*k;e.vz=iz/l*k;e.vy=clamp(imp*.11,1.2,7);e.topple=rnd(.55,1.2);if(how==='head'){e.r.hide.head=true;this.fx.sparks(e.x,e.y+1.7,e.z,0,1,0,18,[1,.7,.3],6);}}
@@ -268,7 +269,7 @@ class Game{
     if(this.opt.fps){$('fps').hidden=false;set('fps',`${Math.round(1000/this.ft)} fps, ${this.g.W}×${this.g.H}, ${this.g.qn}`);}else $('fps').hidden=true;}
   // ---- frame ----
   loop(t){requestAnimationFrame(x=>this.loop(x));const raw=t-this.last;this.last=t;if(raw<=0)return;this.ft=lerp(this.ft,Math.min(raw,100),.06);this.tune(raw);this.tick(Math.min(raw/1000,.05));this.draw();}
-  draw(){if(this.garage.on)return this.garage.draw();if(this.war.on)return this.war.draw();if(this.start.on)return this.start.draw();this.g.render(this.scene,this.space.on||this.cin?[]:this.world.floors?.filter(f=>f.visible));}
+  draw(){if(this.garage.on)return this.garage.draw();if(this.war.on)return this.war.draw();if(this.start.on)return this.start.draw();this.g.render(this.scene,this.space.on||this.cin?[]:this.world.floors?.filter(f=>f.visible));if(this.photos.w)this.photos.frame();}
   // drop resolution, then quality, until the frame rate holds
   tune(raw){if(this.state!=='play'&&this.state!=='garage'&&!this.start.on||document.hidden||raw>250)return;this.ftN+=raw;if(this.ftN<1600)return;this.ftN=0;const g=this.g;
     if(this.ft>20.5){if(g.dyn>.62){g.dyn=Math.max(.6,g.dyn-.12);this.capD=g.dyn;g.resize();}else if(this.auto&&g.qn!=='low'){this.setQ(g.qn==='high'?'medium':'low');this.capD=1;}}
