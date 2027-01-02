@@ -49,7 +49,7 @@ export function kaiju(G,op={}){
     partGone(){},finish(){finale();}};
   const E=new THREE.Euler(),R=()=>K.rival?.awake&&K.rival.alive&&K.rival.rise<=0;
   const streak=n=>{const a=G.combo;G.combo+=n;G.comboT=3.4;G.stats.bestCombo=Math.max(G.stats.bestCombo,G.combo);for(const[k,t]of[[12,'Rampage'],[30,'Scrapyard'],[60,'Total carnage'],[110,'City killer'],[180,'Unstoppable']])if(a<k&&G.combo>=k){G.say(t);G.sound('comboUp',null,1,k<30?1:k<60?2:3);}};
-  N=K.units=new Units(G,K);T=K.titan=new Titan(G,K);
+  N=K.units=new Units(G,K);T=K.titan=new Titan(G,K);G.orders.metres=150;
   // built now, while the loading screen is up, so nothing stutters when it gets to its feet
   const spare=new Rival(G,K,DK[0],DK[1]-.4);G.ui.bossScan('harbour',G.ui.bossParts(spare.parts));for(const k of['heavy','crusher'])G.bots.kind(k);
   // ---------- the city answers ----------
@@ -91,7 +91,7 @@ export function kaiju(G,op={}){
     },()=>{T.held=null;G.space.flash=0;city.raze(()=>true);if(G.state==='play')G.win();},{keep:1});S.level=()=>{if(ring<0)return;if(ring<75)city.char(S.bx,S.bz,ring);const L=[];for(const t of city.things){if(Math.hypot(t.x-S.bx,t.z-S.bz)<ring)L.push(t);}for(const t of L){const dx=t.x-S.bx,dz=t.z-S.bz;if(t===city.hq||t.h>.9&&Math.random()<(low?.25:.5)&&city.falls.length<70){t.boom=0;city.fell(t,CITY+t.h*rnd(.1,.45),dx,dz);}else{t.boom=0;if(Math.random()<.45&&city.falls.length<160)city.sink(t);else{city.rubble(t.x,t.z,t.w,t.d,.3);city.gone(t);if(Math.random()<.4)city.dust(t.x,.2,t.z,t.w*.6,2);}}}N.wave(S.bx,S.bz,ring,9999);};}
   // ---------- stages ----------
   function stage(n){S.ph=n;const O=G.orders;
-    if(n===0){S.st='land';const L=city.cranes.filter(t=>t.alive);O.run([{icon:'go',text:'Wade ashore',sub:'W to walk, left mouse to punch',at:[0,0,-13],label:'Shipyard',reach:3.4,trail:false},
+    if(n===0){S.st='land';const L=city.cranes.filter(t=>t.alive);O.run([{icon:'go',head:'Flatten the shipyards',text:'Wade ashore',sub:'W to walk, left mouse to punch',at:[0,0,-13],label:'Shipyard',reach:3.4,trail:false},
         {icon:'break',text:'Knock down the cranes',sub:'Space to lunge through anything. E to stomp',kill:L,label:'Crane',trail:false}],()=>{G.checkpoint(1);stage(1);});for(let i=0;i<7;i++)N.tank(rnd(-9,9),QUAY+1.4+rnd(1.5));}
     if(n===1){S.st='fleet';const a=[S1('escort',-.6),S1('escort',0),S1('escort',.6)];G.sound('alarm',null,.6);O.run([{icon:'grab',head:'The fleet is here',text:'Swat the warships',sub:'F to grab one, then click to throw it at another',kill:a,label:'Warship',trail:false,onDone:()=>{S.b=[S1('raider',-.7),S1('escort',-.25),S1('escort',.25),S1('raider',.7)];}},
         {icon:'kill',text:'Finish the fleet',sub:'Hold right mouse for the core beam. Lunge when one lights up',at:()=>S.b?.find(q=>q.alive),label:'Warship',until:()=>S.b&&S.b.every(q=>!q.alive),trail:false}],()=>{G.checkpoint(2);stage(2);});}
@@ -119,5 +119,5 @@ export function kaiju(G,op={}){
     // these run in every state, so a wreck keeps falling while the results come up
     draw(B,dt){if(dt>0){sx+=dt;if(cin&&cin.t>=cin.len)stop();S.level?.();city.update(dt);N.update(dt);K.rival?.update(dt);}N.draw(B);K.rival?.draw(B,dt);},
     present(dt){if(cin&&!document.body.classList.contains('cin'))document.body.classList.add('cin');U.uTime.value=G.time;const p=T.p,wet=clamp((QUAY-p.z)/1.5,0,1);S.wake=damp(S.wake||0,.25+Math.hypot(p.vx,p.vz)*.35,2,dt);city.wu.p.value.set(p.x,p.z,S.wake*wet,wet);if(G.state==='play')G.snd.heat=Math.max(G.snd.heat,S.st==='boss'?1:S.st==='land'?.5:.8);panel();},
-    dispose(){T.dispose();delete bank.hum;delete bank.score;delete ui.radar;mus?.stop(.3);mus=null;css.remove();el.remove();ret.remove();document.getElementById('hud').classList.remove('kai');document.body.classList.remove('cin');G.cin=null;G.cinWalk=false;G.space.flash=0;}};
+    dispose(){T.dispose();delete G.orders.metres;delete bank.hum;delete bank.score;delete ui.radar;mus?.stop(.3);mus=null;css.remove();el.remove();ret.remove();document.getElementById('hud').classList.remove('kai');document.body.classList.remove('cin');G.cin=null;G.cinWalk=false;G.space.flash=0;}};
 }
