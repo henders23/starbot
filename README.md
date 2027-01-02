@@ -34,6 +34,12 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 
 Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; metal_plate_02 and rusty_metal_04 from Poly Haven. For the planets: gravelly_sand, rock_face_03 and snow_02 from Poly Haven and Ice001 from ambientCG, colour-balanced so the game can tint them.
 
+## Tower defence and last stands
+- Hold (`await game.play('hold')`, js/hold.js): keep a control core running. B opens the building menu, 1 to 7 pick, a click places or upgrades, X salvages, N starts the next wave early for scrap. At set waves the robots cut through a wall and one corridor is sealed. Three layouts: `depot`, `gate` and `bell` in `PLACE`.
+- Last stand (`await game.play('stand')`, js/stand.js): three rings of wall, four transports and no way to win. Once a transport is away the end counts as a win, and pay goes from half to one and a half times the base as the count goes up to 600. Three places: `ridge` and `light` are outdoors, `bye` is a station.
+- js/turrets.js has the turrets, barricades and charges, and the robots' way to the core; its numbers are in `WORKS`. js/horde.js is the army on the horizon.
+- `node test/bot.mjs hold 600 normal 0 gate` plays one with a simple robot player (`stand` with `ridge`, `bye` or `light` too). `node test/shots.mjs` takes staged pictures.
+
 ## Air attacks
 
 `js/air.js` holds a light fighter and a 22 m gunship that circle and strafe the player on planet missions. They come down when their engines are shot off; fighters also lose wings, burst, ram and hit each other. Wrecks plough through whatever is on the ground and stay as cover. The "Air raid" menu entry (`js/airfield.js`) is a worked example on its own desert map.
@@ -65,10 +71,24 @@ js/hud.js is the in-game display (it builds its own elements inside #hud) and js
   - In the map function, `w.ready = game => { w.ship = new Ship(w,'raider',{len:620,keep:'aft'}) }`. The bow points along +x.
   - `ship.snap('guns'|'reactor'|'engine',{keep,thrust})` breaks the ship across. `ship.breakOff(name)` takes one side part: `wingL`, `wingR` on the raider, `podL`, `podR` on the escort; the `SIDE` table lists the rest. `ship.punch(x,y,z,r)` opens a hole. `ship.blow(x,y,z)` destroys everything.
   - `shatterRoom(w,room,ship.root)` and `ship.addRoom(room,pieces,section)` make a room you can walk in tear open and drift away with its section.
+  - `ship.grip(points, radius, depth)` bends the plating under something that squeezes the ship, such as a tentacle. `points` is its centre line in the world, close to the hull. Call it again with the same array and a new depth whenever you like. Call `ship.gripPrep([[points, radius], ...])` while loading: eleven paths take about half a second. `test/grip.mjs` takes pictures.
 - `js/space.js` is flight outside the ship and `Target`, a ship part that can be shot. It does nothing in missions without `w.ship`.
 - `js/wreck.js` is the worked example, the "Wreck the warship" mission.
 - `ships/*_break.js` hold the big break-ups, worked out in advance with Physika: `tools/physika/pieces.mjs` writes the pieces, `bake.py` runs the physics. The game only plays them back.
 - Tests: `wbot.mjs [easy|normal|hard] [checkpoint] [seconds]` plays the mission, `wreck.mjs shots medium 1|2|3` takes pictures of each act, `split.mjs <ship> <break>` shows one break-up.
+
+## Break-in
+`js/missions/breakin.js` is the mission, `js/breakin.js` the map and script, `js/chase.js` the flight. You chase a ship through wreckage, clamp on and cut a hole; each of the three places to cut drops you into a different room (stores, robot hall, guard room). Creep past 384 sleeping robots, crack the vault, wake all of them, then leave by your own hole or cut a new one before the ship jumps. An alarm turns it into a fight and only costs the bonus. The hull is picked from the place on the war map (`hullOf`).
+- `new Chase(G, {from, to, y, z, seed, threat, range})`: carries the player toward a far point through rings, debris and flak. `update(dt)`, then `done` (0 to 1) and `over`.
+- `new Racks(G, bays)`: hundreds of sleeping robots as light copies, with the nearest few drawn as real ones. `wake(b)` turns one into an enemy, `rouse(x, z)` lights their eyes outward.
+- `new Cutter(G, at, normal, radius)`: a glowing cut in any surface. `set(0 to 1, dt)`, then `open()`.
+- `node test/breakin.mjs normal store own mule` plays it by itself; the options are at the top of the file.
+
+## Kaiju rampage
+The player is the giant: the robot stays its normal size and the city is a miniature (1 unit is about 150 m), so the camera, shadows and effects all still work. Everything is in `js/kaiju/`; `play.js` is the mission and says what the other files do.
+- `city.js`: every building can be cut at any height and the top falls onto its neighbours. `new City(w)`, then `hurt`, `cut`, `quake`.
+- `titan.js` takes over the player object for one mission and gives it back in `dispose()`. `rival.js` is the boss, `units.js` the fleet, fighters, tanks and mechs.
+- Test: `cd test && node kaiju.mjs low play /tmp "" 0` plays it with a bot from a checkpoint (0 to 3); `node kaiju.mjs high shots <folder>` takes pictures of each moment.
 
 ## Ramming Speed and the starbase
 - `js/missions/ram.js` is the mission (`await game.play('ram')`); the rooms and story are in `js/ram.js`, the crash in `js/impact.js`. The ship you steal is the `machine` hull, or the `raider` where the map says frigate.
@@ -76,6 +96,18 @@ js/hud.js is the in-game display (it builds its own elements inside #hud) and js
 - `ships/starbase_break.js` is the crash, worked out in advance with Physika by `tools/physika/ram.py`.
 - `tools/starbase_lite.mjs` writes a small copy of the starbase for the war map.
 - Tests: `wedge.mjs` checks the player can always fly free of the hull. `wbot.mjs normal 0 260 ram [frigate:680]` plays it, `rams.mjs` and `ram.mjs` take pictures of the mission and of the crash.
+
+
+## The Kraken
+`js/missions/kraken.js` is the mission (`game.play('kraken')`, retry points 1 gun deck, 2 hold, 3 reactor, 4 outside, 5 the eye). `js/kraken.js` is the machine: a body with one great eye, eleven arms made of armoured links, and a body that comes apart in pieces at the end. The top of the file says how to place it, make an arm reach in through a hole or wind one round something, and blow an arm off at its joint. All links share a few instanced meshes, so a screen full of arms is a handful of draw calls.
+`node test/kraken.mjs [quality] [letters]` takes staged pictures of each act. `node test/kbot.mjs [easy|normal|hard] [retry point] [seconds] [1: cannot die]` plays it without drawing.
+
+## David and Goliath, walking machines and the city
+A tower in the enemy capital stands up and walks. You break two of its legs, climb its back while it tries to shake you off, wreck its balance and its heart from inside, and jump as it falls. `js/missions/goliath.js` is the definition, `js/goliath/map.js` the four places, `js/goliath/hull.js` the machine's shapes, `js/goliath/script.js` what happens. It opens the place "Tall Order" on the war map.
+- `js/giants.js`, for any very large walker: `new Giant(world,{...parts})`, then `step(leg,x,z,{T,lift,land})` and `update(dt)`. The legs bend by themselves and are solid. `Weak` is a part you can shoot, with armour plates that fall off first. It goes straight into an order's `kill` list.
+- `js/city.js`: `new City(world,{hole,seed,lit})` is a whole city in one draw call, with streets and traffic. `crush(x,z,r,dx,dz)` knocks towers over and `tilt(pos,quat)` turns it under a place that is meant to be moving.
+- `w.lvl=(x,z)=>height` tells robots and pickups about floors that are not at ground level. A room with `probe=false` takes no reflection picture, for open places.
+- Tests: `gbot.mjs [easy|normal|hard] [checkpoint] [seconds]` plays it, `gagain.mjs` runs it twice and checks nothing is left behind, `gol.mjs <folder> medium street,wake1,fight,climb,heart,ride,out3` takes pictures.
 
 ## Arriving by torpedo
 - `G.arrive({outdoor})` at the top of a mission's `start()`: a torpedo stands where the player starts, leaks light, bursts open, and the robot stands up in control after 3 seconds. Any key skips. `outdoor:true` is for planets. The mission's own `update` begins when the player has control.

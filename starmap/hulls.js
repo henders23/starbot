@@ -13,7 +13,7 @@ export const KINDS={
   gate:[...spin(6,'raider',.29,.46),['machine',0,.08,0,.5,.36]],
   train:[['raider',.43,0,0,0,.16],...Array.from({length:6},(_,i)=>['machine',.275-i*.145,0,0,i%2*Math.PI,.155])],
   ring:Array.from({length:10},(_,i)=>{const a=i*P/5;return['machine',Math.cos(a)*.38,0,-Math.sin(a)*.38,a+P/2,.3];}),
-  kraken:[['machine',0,0,0,0,.8]],
+  kraken:[['escort',0,0,0,0,.8]],
   walker:[['machine',0,.3,0,0,.62],['raider',.1,.38,0,0,.4]],
   crown:[['alien',.06,.05,0,0,1],['machine',-.2,-.06,.24,.1,.7],['machine',-.2,-.06,-.24,-.1,.7],['escort',-.1,-.14,0,0,.95],['raider',-.36,.12,0,0,.4]]};
 export const SRC={};

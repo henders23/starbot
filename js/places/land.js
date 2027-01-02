@@ -10,6 +10,7 @@ import {wake} from './join.js';
 // colours agreed with the galactic war map (its ground.js), so a place looks the same from both sides
 export const BIOME={
   desert:{top:0x2b3340,mid:0xb89a80,sun:[0xffd6a8,6.5,[-.8,.5,.3]],rock:[0x8c6a4c,0x4a3628],ground:[0xc4a07a,0x94745a],fog:.0105,moon:[.3,.3,.13],mat:'sand',amb:.42},
+  harbour:{top:0x243a58,mid:0xb88a6c,sun:[0xffc890,7,[-.66,.36,-.62]],rock:[0x5a564e,0x302e2c],ground:[0x6a6a58,0x484a40],fog:.02,moon:[.36,.44,.11],mat:'rock',amb:.3},
   ice:{top:0x1c3450,mid:0xa9bcc8,sun:[0xffe6c8,5.5,[-.7,.46,-.5]],rock:[0xc8d2d8,0x4c5a64],ground:[0xc6d0d8,0x8fa8b8],fog:.011,moon:[.34,.42,.1],mat:'snow',amb:.5}};
 const H=(a,b)=>{const q=Math.sin(a*127.1+b*311.7)*43758.5453;return q-Math.floor(q);},S3=t=>t*t*(3-2*t);
 const N2=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),u=S3(x-i),v=S3(z-j);return(H(i,j)*(1-u)+H(i+1,j)*u)*(1-v)+(H(i,j+1)*(1-u)+H(i+1,j+1)*u)*v;};
@@ -33,14 +34,14 @@ export function outdoor(w,biome,o){const B=BIOME[biome],[W,D]=o.size,hx=W/2,hz=D
 
 // ---- sky, painted once into a picture ----
 const NOISE='float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1)),f.x),f.y),f.z);}float fb(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*ns(p);p=p*2.03+vec3(17.,9.,5.);a*=.5;}return s;}';
-function dome(w,B,d){const R=w.gfx.r,rt=new THREE.WebGLRenderTarget(2048,1024,{type:THREE.HalfFloatType,depthBuffer:false}),s=new THREE.Scene(),C=x=>({value:new THREE.Color(x)});rt.texture.wrapS=THREE.RepeatWrapping;
+export function dome(w,B,d){const R=w.gfx.r,rt=new THREE.WebGLRenderTarget(2048,1024,{type:THREE.HalfFloatType,depthBuffer:false}),s=new THREE.Scene(),C=x=>({value:new THREE.Color(x)});rt.texture.wrapS=THREE.RepeatWrapping;
   s.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({depthTest:false,uniforms:{top:C(B.top),mid:C(B.mid),sunC:C(B.sun[0]),sunD:{value:d},moon:{value:new THREE.Vector3(...B.moon)}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:NOISE+`varying vec2 u;uniform vec3 top,mid,sunC,sunD,moon;void main(){float t=u.x*6.28318,q=(u.y-.5)*3.14159;vec3 d=vec3(cos(t)*cos(q),sin(q),sin(t)*cos(q));float y=max(d.y,0.);vec3 k=mix(mid,top,pow(smoothstep(0.,.75,y),.6));float s=max(0.,dot(d,sunD));
       k+=sunC*(pow(s,6.)*.2+pow(s,60.)*.5+pow(s,1800.)*9.);
       float a=moon.x*6.28318;vec3 m=vec3(cos(a)*cos(moon.y),sin(moon.y),sin(a)*cos(moon.y));float r=length(d-m)/moon.z;if(r<1.&&dot(d,m)>0.){vec3 nn=normalize((d-m)/moon.z+m*-sqrt(max(0.,1.-r*r)));float l=max(0.,dot(nn,sunD));k=mix(k,k+(sunC*.5+.3)*(.35+.65*fb(d*22.))*l*.8,smoothstep(1.,.97,r));}
       vec2 c=d.xz/(y+.13);float f=fb(vec3(c*.55,2.))*.6+fb(vec3(c*1.7+4.,5.))*.4,n=smoothstep(.46,.74,f)*smoothstep(.0,.12,y);vec3 lit=mix(mid*.7,sunC*1.,smoothstep(.78,.45,f)*.7+pow(s,4.)*.4);k=mix(k,lit,n*.7);if(d.y<0.)k=mix(k,mid*.35,smoothstep(0.,-.15,d.y));gl_FragColor=vec4(k*.85,1.);}`})));
   const o=R.getRenderTarget();R.setRenderTarget(rt);R.render(s,new THREE.Camera());R.setRenderTarget(o);s.children[0].geometry.dispose();s.children[0].material.dispose();(w.off||=[]).push(()=>rt.dispose());
-  const m=new THREE.Mesh(new THREE.SphereGeometry(500,40,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{t:{value:rt.texture}},vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',fragmentShader:'varying vec3 d;uniform sampler2D t;void main(){vec3 v=normalize(d);float a=atan(v.z,v.x)/6.28318;vec2 u=vec2(a,asin(clamp(v.y,-1.,1.))/3.14159+.5);gl_FragColor=vec4(texture2DLodEXT(t,u,0.).rgb,1.);}'.replace('texture2DLodEXT','textureLod')}));m.frustumCulled=false;m.renderOrder=-5;return m;}
+  const m=new THREE.Mesh(new THREE.SphereGeometry(500,40,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{t:{value:rt.texture}},vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*mat3(modelMatrix)*position,1.);gl_Position=p.xyww;}',fragmentShader:'varying vec3 d;uniform sampler2D t;void main(){vec3 v=normalize(d);float a=atan(v.z,v.x)/6.28318;vec2 u=vec2(a,asin(clamp(v.y,-1.,1.))/3.14159+.5);gl_FragColor=vec4(texture2DLodEXT(t,u,0.).rgb,1.);}'.replace('texture2DLodEXT','textureLod')}));m.frustumCulled=false;m.renderOrder=-5;return m;}
 
 // ---- things in the air: n flakes or grains that wrap round the camera, so a few hundred fill any space ----
 export function weather(w,o){const n=w.gfx.qn==='low'?o.n>>1:o.n,a=new Float32Array(n*3);for(let i=0;i<a.length;i++)a[i]=Math.random();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));

@@ -40,7 +40,7 @@ export const WHY={
   vault:{heist:w('The flagship’s shield runs on a captured star, and the spare is in this safe. Steal it, and the shield stays down.','STEAL THE STAR')},
   bell:{defend:w('The Crown’s guns are fed through this gate. Hold it until they run dry, however long that takes.','STARVE THE GUNS')},
   light:{stand:w('It is the last city they haven’t melted, and it is next. Get as many people out as you can.','GET THEM OUT')},
-  wake:{maze:y('They keep what they can’t control locked up below. There is a gun down there too, if you can reach it.','GO DOWN AND GET IT'),
+  wake:{maze:y('They breed hunters down below that smell your ships coming. There is a gun down there too, if you can reach it.','GO DOWN AND GET IT'),
         infiltrate:w('Every alarm in the home fleet starts on this ship. Shut it off and the Crown won’t hear you board.','SHUT OFF THE ALARMS')},
   tall:{goliath:w('It walks in front of the Crown, and your fleet can’t get round it. Somebody has to climb it.','BRING IT DOWN')},
   big:{kaiju:w('They build a warship here every nine days. Today you are bigger than the warships.','FLATTEN THE SHIPYARDS')},
