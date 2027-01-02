@@ -17,7 +17,7 @@ export const THEME={
 
 export class World{
   constructor(gfx,scene,fx){this.gfx=gfx;this.parent=scene;this.fx=fx;this.scene=new THREE.Group();scene.add(this.scene);
-    const d=gfx.q.detail;this.mHull=uber(gfx.hull,{detail:d});this.mFloor=uber(gfx.floor,{detail:true,ns:1.1,refl:!!gfx.q.refl});this.mProp=uber(gfx.armor,{detail:d,ns:.8,chip:'.5'});
+    const d=gfx.q.detail;this.mHull=uber(gfx.hull,{detail:d});this.mFloor=uber(gfx.floor,{detail:true,ns:1.1,refl:true});this.mProp=uber(gfx.armor,{detail:d,ns:.8,chip:'.5'});
     this.mGlass=new THREE.MeshStandardMaterial({color:0x9fd4e8,transparent:true,opacity:.16,roughness:.06,metalness:.2,envMapIntensity:.55,depthWrite:false,side:THREE.DoubleSide});
     this.cols=[];this.hash=new Map();this.props=[];this.rooms=[];this.doors=[];this.vents=[];this.sets={};this.spawns={};this.boomQ=[];this.falling=new Set();this.damage=0;this.R=seeded(11);this.cones=[];this.walls=[];this.signs=[];this.anim=[];this.pools=[];this.smokers=new Set();this.shafts=[];}
   // ---- layout ----
@@ -192,6 +192,9 @@ export class World{
     const k=clamp(d.k+(d.open?dt:-dt)*2.2,0,1);if(k!==d.k){d.k=k;this.doorPose(d);if(k>.5&&d.c.on)this.remove(d.c);else if(k<=.5&&!d.c.on){d.c.on=true;this.link(d.c,1);}}else this.doorPose(d);}
   // ---- finish: bake light, upload geometry, add light cones and sky ----
   finish(cones){
+    // wall lettering sits on a steel board in front of the pillars, so nothing cuts through it
+    for(const q of this.signs){const[,x,y,z,w,h,f]=q,r=typeof f==='number'&&y>3&&this.roomAt(x,z);if(!r)continue;const X=Math.sin(f),Z=Math.cos(f),D=1.15;q[1]=x+X*D;q[3]=z+Z*D;const B=(a,b,d,W,H,T,c,m)=>r.g.box(x+X*d+Z*a,y+b,z+Z*d-X*a,W,H,T,c,m,{b:.04,ry:f});
+      B(0,0,D-.1,w+.7,h+.35,.16,0x23272a,[.5,.55,0]);for(const b of[-1,1])B(0,b*(h/2+.2),D-.06,w+.8,.1,.24,r.th.trim,[.7,.45,0]);for(const a of[-.42,-.14,.14,.42])B(a*w,0,D/2-.1,.2,.3,D,r.th.dark,[.7,.5,0]);}
     if(this.winQ)for(const[x,z,nx,nz]of this.winQ)this.prop('window',x,1.84,z,{ry:nx?Math.PI/2:0,win:[nx,nz],fixed:true});
     // hull-window wall tiles must let bodies through once the glass is gone
     for(const l of this.hash.values())for(const c of l)if(c.win&&!c.split){c.split=true;}
@@ -228,7 +231,8 @@ export function sky(scene){const g=new THREE.Group();
   const st=new THREE.Mesh(new THREE.SphereGeometry(600,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec3 d;float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
       float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1)),f.x),f.y),f.z);}
-      void main(){vec3 v=normalize(d);vec3 c=vec3(.004,.006,.012);float a=n(v*3.)*.6+n(v*7.)*.3+n(v*15.)*.1;float bd=exp(-pow(dot(v,normalize(vec3(.35,.86,.38)))*3.2,2.));c=vec3(.0015,.002,.003)+vec3(.05,.045,.042)*bd*(.25+pow(a,2.)*1.6)*smoothstep(.75,.35,n(v*9.+3.)*bd);
+      void main(){vec3 v=normalize(d);float w=n(v*2.1+4.),a=n(v*3.+w*1.6)*.5+n(v*6.7+w*2.)*.25+n(v*14.)*.14+n(v*31.)*.08;float bd=exp(-pow((dot(v,normalize(vec3(.35,.86,.38)))+(w-.5)*.35)*2.6,2.)),dk=smoothstep(.42,.66,n(v*5.+w*2.)*.65+n(v*13.)*.35);
+      vec3 c=vec3(.0012,.0018,.0032)+mix(vec3(.006,.022,.034),vec3(.085,.032,.014),smoothstep(.3,.72,w+a*.3-.1))*bd*pow(a*1.5,2.6)*2.1*(1.-.85*dk);c+=vec3(.1,.07,.05)*bd*pow(a,5.)*3.;
       vec3 q=v*140.;vec3 i=floor(q);float s=h(i);if(s>.965){vec3 o=fract(q)-.5;c+=vec3(1.,.95,.9)*smoothstep(.22,.0,length(o))*(s-.965)*70.;}
       float u=max(dot(v,normalize(vec3(.75,.32,-.55))),0.);c+=vec3(1.,.8,.55)*(pow(u,1800.)*40.+pow(u,60.)*.12);gl_FragColor=vec4(c,1.);}`}));
   const pl=new THREE.Mesh(new THREE.SphereGeometry(150,48,32),new THREE.ShaderMaterial({depthWrite:false,vertexShader:'varying vec3 n,p,w;void main(){n=normalize(normal);p=position;w=transpose(mat3(modelMatrix))*(cameraPosition-(modelMatrix*vec4(position,1.)).xyz);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',

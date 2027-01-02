@@ -113,7 +113,9 @@ function hullMat(H,gfx){const m=new THREE.MeshStandardMaterial({map:H.map,normal
       uniform float uPow;uniform sampler2D uDt,uDn;uniform vec3 uSunD,uSunC;`)
       .replace('#include <color_fragment>',`#include <color_fragment>
       vec3 dw=abs(normalize(cross(dFdx(vOP),dFdy(vOP))));dw=step(dw.yzx,dw)*step(dw.zxy,dw);vec2 duv=dw.x>.5?vOP.zy:dw.y>.5?vOP.xz:vOP.xy;float dd=1.-smoothstep(60.,260.,length(vViewPosition));
-      vec3 dt=texture2D(uDt,duv*.11).rgb*texture2D(uDt,duv*.023).rgb;diffuseColor.rgb*=mix(vec3(1.),dt*3.2,.75*dd+.15)*vec3(.5,.49,.48);
+      vec3 dt=texture2D(uDt,duv*.11).rgb*texture2D(uDt,duv*.023).rgb;diffuseColor.rgb*=mix(vec3(1.),dt*3.2,.75*dd+.15)*vec3(.3,.305,.315);
+      // plating: staggered panels with dark seams, each a slightly different grey
+      {vec2 pv=duv*vec2(.06,.085);pv.x+=floor(pv.y)*.37;vec2 pi=floor(pv),pf=fract(pv);float ph0=fract(sin(dot(pi,vec2(41.3,17.9)))*9341.7);if(ph0>.6){pf=fract(pf*(ph0>.8?vec2(2.,2.):vec2(3.,1.)));}float ph=fract(sin(dot(pi,vec2(12.7,78.2)))*43758.5),sm=min(min(pf.x,1.-pf.x)*11.8,min(pf.y,1.-pf.y)*5.9),aa=max(fwidth(duv.x)+fwidth(duv.y),.02);diffuseColor.rgb*=(.72+.5*ph)*mix(1.,mix(.28,1.,smoothstep(.06,.06+aa*1.5,sm)),dd);}
       // lit portholes in rows along the decks
       vec2 wc=vec2(dw.x>.5?vOP.z:vOP.x,vOP.y)*vec2(.42,.3)*${((H.win||.42)/.42).toFixed(4)},wi=floor(wc),wf=fract(wc);float wr=fract(sin(dot(wi,vec2(12.99,78.23)))*43758.5),wg=fract(sin(dot(floor(wi/vec2(9.,1.)),vec2(39.3,11.1)))*24634.6);
       float win=dw.y<.5&&wg>.72&&wr>.35?smoothstep(.2,.28,wf.x)*smoothstep(.8,.72,wf.x)*smoothstep(.34,.4,wf.y)*smoothstep(.66,.6,wf.y):0.;`)

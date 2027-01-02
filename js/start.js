@@ -24,19 +24,17 @@ body.start #menu::before{content:'';position:absolute;left:0;bottom:0;width:min(
 body.start #menu nav{position:relative;display:flex;flex-wrap:wrap;gap:0 26px;--r:clamp(27px,calc(45vh/var(--n,9)),44px);width:min(430px,92vw);pointer-events:auto}
 body.start #quick{display:contents}body.start #menu nav.two{width:min(700px,60vw);--r:clamp(25px,calc(90vh/var(--n,9)),38px)}body.start #menu nav.two [data-q]:not(.thin){flex:0 0 calc(50% - 13px)}body.start #menu nav.two small{min-height:2.4em}body.start #menu nav button{position:relative;background:none;color:var(--bone);clip-path:none;flex:0 0 100%;padding:0 18px 0 0;min-height:var(--r);font-size:calc(var(--r)*.72);line-height:1.05;text-shadow:0 1px 3px #000,0 0 14px #000;transition:padding .14s ease-out;outline:0;isolation:isolate}
 body.start #menu nav button::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--red);clip-path:polygon(0 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%);transform:scaleX(0);transform-origin:left;transition:transform .14s ease-out}
-body.start #menu nav button small{display:none;margin-top:2px;font-size:16px;color:#1c0700}
+body.start #menu nav button small{display:none;margin-top:3px;font-size:14px;color:#1c0700}
 body.start #menu nav button.sel{color:#160500;padding:6px 18px 7px 18px;text-shadow:none}body.start #menu nav button.thin:not(.upg){flex:0 0 auto;margin-top:4px;font-size:calc(var(--r)*.6)}body.start #menu nav button.sel::before{transform:none}body.start #menu nav button.sel small{display:block}
 body.start #menu nav button:focus-visible.sel::before{box-shadow:none;background:#ff6a3c}
-body.start #best{margin-top:6px;font-size:15px;color:#d6d2c7;text-shadow:0 1px 3px #000}body.start #best:empty{display:none}
+body.start #best{margin-top:6px;font-size:13px;color:#d6d2c7;text-shadow:0 1px 3px #000}body.start #best:empty{display:none}
 body.start #menu .keys{display:none;position:fixed;right:4vw;bottom:clamp(18px,4vh,44px);width:min(380px,88vw);background:#0b0f11ee;padding:18px 20px;gap:9px;flex-direction:column;z-index:2}body.start #menu.help .keys{display:flex}
-#sHint{position:fixed;right:4vw;bottom:clamp(18px,4vh,44px);z-index:3;font-size:15px;color:#e4dfd2;text-shadow:0 1px 3px #000,0 0 12px #000;display:flex;gap:16px;pointer-events:none}#sHint[hidden],.help~#sHint{display:none}
+body:not(.start) #sHint{display:none!important}
+#sHint{position:fixed;right:4vw;bottom:clamp(18px,4vh,44px);z-index:3;font-size:13px;color:#e4dfd2;text-shadow:0 1px 3px #000,0 0 12px #000;display:flex;gap:16px;pointer-events:none}#sHint[hidden],.help~#sHint{display:none}
 body.start #menu nav,#sHint{transition:opacity .45s,transform .45s cubic-bezier(.2,.9,.3,1)}body.start.intro #menu nav{opacity:0;transform:translateX(-46px);pointer-events:none}body.start.intro #menu::before{opacity:0}body.start.intro #sHint .m,body.start.going #sHint{opacity:0}#sHint .k{display:none}body.start.intro #sHint .k{display:inline}body.start.intro #sHint .m{display:none}
 body.start.going #menu nav{opacity:0;transform:translateX(-70px);transition-duration:.18s}
 body.start #view{cursor:crosshair}
-body:not(.start) #sHint{display:none}
-@media(pointer:coarse){#sHint{display:none}body.start #menu nav button{min-height:44px}}
-@media(max-height:640px){body.start #menu nav button small{font-size:15px}}
-@media(orientation:portrait){body.start #menu::before{width:100%;height:52vh;background:linear-gradient(0deg,#05070af5 30%,#05070a90 70%,#0000)}#sHint{display:none}}
+@media(max-height:640px){body.start #menu nav button small{font-size:13px}}
 @media(prefers-reduced-motion:reduce){body.start #menu *,#sHint{transition:none!important}}`;
 
 const BOT=[0,0,0],DECKY=0,LEN=620,TAU=Math.PI*2;
@@ -93,7 +91,7 @@ export class Start{
   shake(k){if(!calm)this.sh=Math.min(1,(this.sh||0)+k);}
 
   // ---- showing and hiding ----
-  open(){const G=this.G,was=this.on;this.on=true;this.back=[...Object.values(G.bots.k).flatMap(k=>k.list),G.fx.mesh,G.fx.dec,...G.fx.lights,G.sun,G.sun.target,G.skyG];this.scene.add(...this.back);G.garage?.gear.move(this.scene);G.fx.clear();this.grid.use();
+  open(){const G=this.G,was=this.on;this.on=true;G.g.noProbe();this.back=[...Object.values(G.bots.k).flatMap(k=>k.list),G.fx.mesh,G.fx.dec,...G.fx.lights,G.sun,G.sun.target,G.skyG];this.scene.add(...this.back);G.garage?.gear.move(this.scene);G.fx.clear();this.grid.use();
     if(!was){this.keep={tint:U.uTint.value.clone(),amb:U.uAmb.value.clone(),fog:U.uFog.value.clone(),sun:G.sun.intensity,zero:G.fx.zero,far:G.cam.far,sunD:U.uSunD.value.clone(),sunC:U.uSunC.value.clone(),ships:G.skyG.ships?.visible};if(SKIN.hero){this.keep.dmg=SKIN.hero.u.uDmg.value;this.keep.pl=Float32Array.from(SKIN.hero.u.uPl.value);}}
     U.uAmb.value.set(.035,.042,.055);U.uFog.value.set(.004,.005,.008,.0002);SUN.set(-.53,.32,-.78).normalize();U.uSunD.value.copy(SUN);U.uSunC.value.setRGB(3.1,2.6,2.05);G.sun.intensity=10;G.sun.color.setRGB(1,.84,.66);G.fx.zero=true;G.cam.far=3000;if(G.skyG.ships)G.skyG.ships.visible=true;if(SKIN.hero){SKIN.hero.u.uDmg.value=.16;SKIN.hero.u.uPl.value.fill(0);}
     const r=this.r=this.r||G.bots.make('hero');for(const q in r.o){const k=/^([gxb])(\d)[LR]$/.exec(q);r.hide[q]=!!k&&k[2]!=='2';}this.st={x:0,y:DECKY,z:0,yaw:-.28,vx:0,vz:0,aim:new THREE.Vector3(-.3,0,1).normalize(),relaxed:false};
