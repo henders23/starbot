@@ -38,7 +38,7 @@ export function script(G){
   const zone=n=>{S.zone=n;const out=n!=='in',L=out?W.out:INN;U.uAmb.value.copy(L.amb);U.uFog.value.copy(L.fog);U.uDay.value=out?W.out.day:0;G.sun.intensity=out?W.out.sunI:.0001;G.sun.color.set(out?W.out.sunC:0xffffff);W.look.sun=out?W.out.sun:[3.5,20,2.5];
     g.group.visible=g.shade.visible=n==='sq';g.cone.visible=false;city.show(out);city.u.hole.value.set(n==='sq'?84:0,n==='sq'?64:0);if(n==='sq')city.tilt(v.set(0,0,0),qt.identity());S.tilt=S.pit=S.want=0;if(out)g.ghost=n!=='sq';};
   // the sun follows the player up on to the decks
-  const cam=G.sun.shadow.camera;W.present=()=>{if(S.zone==='in')return;const s=G.sun,y=Math.max(0,p.y-2),d=W.out.sun;s.position.set(s.target.position.x+d[0],y+d[1],s.target.position.z+d[2]);s.target.position.y=y;s.target.updateMatrixWorld();if(cam.far!==150){Object.assign(cam,{left:-34,right:34,top:34,bottom:-34,near:4,far:150});cam.updateProjectionMatrix();}};
+  const cam=G.sun.shadow.camera;W.present=()=>{if(S.zone==='in')return;const s=G.sun,y=Math.max(0,p.y-2),d=W.out.sun;s.position.set(s.target.position.x+d[0],y+d[1],s.target.position.z+d[2]);s.target.position.y=y;s.target.updateMatrixWorld();if(cam.far!==150){Object.assign(cam,{left:-34,right:34,top:34,bottom:-34,far:150});cam.updateProjectionMatrix();}};
 
   // ---- its ankles ----
   const aG=ankle(),pG=plate(),legs=g.legs.map((l,i)=>{const core=mesh(aG),pl=[];core.matrixAutoUpdate=true;g.group.add(core);for(let k=0;k<4;k++){const q=mesh(pG);g.group.add(q);pl.push(q);}
@@ -193,13 +193,16 @@ export function script(G){
     if(Math.random()<dt*1.4){const x=clamp(p.x-rnd(4,12),-36,14),z=CZ+rnd(-14,14);const y=W.lvl(x,z);if(y){fx.add(P.RING,x,y+.15,z,0,0,0,.9,3.4,1,6,1,.3,.9);G.dly.push({t:.9,f:()=>{if(S.ph==='ride')G.explode(x,y+.4,z,3.4,55);}});}}
     if(t>1.2&&!S.f){S.f=1;on('trooper',-15,CZ+6);on('hunter',-28,CZ-6);on('trooper',-29,CZ+7);on('reaper',-15,CZ-5);}
     if(p.alive&&p.x<-35&&p.y<18)leap();};
-  const leap=()=>{S.ph='out';S.t=0;S.f=0;G.orders.cur?.done?.();G.orders.clear();G.alarm=false;wipe();S.fl=.7;zone('sq');g.ghost=true;g.unsolid();g.unbody();G.sound('airRush');for(const l of legs){l.weak.core.visible=false;l.weak.pl.forEach(m=>{if(m.parent===g.group)m.visible=false;});if(l.weak.alive)off(l.weak);l.step=null;l.F.y=0;}
+  const leap=()=>{S.ph='out';for(const q of[...W.props])if(q.alive&&q.def.fx==='missiles'){q.alive=false;W.remove(q.c);W.place(q);W.props.splice(W.props.indexOf(q),1);}S.t=0;S.f=0;G.orders.cur?.done?.();G.orders.clear();G.alarm=false;wipe();S.fl=.7;zone('sq');g.ghost=true;g.unsolid();g.unbody();G.sound('airRush');for(const l of legs){l.weak.core.visible=false;l.weak.pl.forEach(m=>{if(m.parent===g.group)m.visible=false;});if(l.weak.alive)off(l.weak);l.step=null;l.F.y=0;}
     g.soft=3;g.base.set(-6,24,-26);g.pos.copy(g.base);g.pitch=0;g.roll=.25;eyes(1);put(78,0,-3,-HP+.25,.1);for(const q of[...W.props])if(q.alive&&Math.hypot(q.x-78,q.z+3)<5)W.kill(q,0,0,0);
     cin((c,t)=>{const k=smooth(0,7,t);c.position.set(82.3+k*.8,1.3+k*1.3,-5.6-k*1.2);c.lookAt(0,lerp(44,16,smooth(1,4.2,t)),lerp(-14,26,smooth(1,4.5,t)));c.fov=68;});};
   const over=(dt,rdt)=>{const t=S.t+=rdt,k=clamp(t/4,0,1),a=.25+Math.pow(k,2.6)*(HP-.25),f=(n,s,fn)=>{if(S.f<n&&t>=s){S.f=n;fn();}};g.roll=a;g.base.set(-6+k*4,24-k*3.5,-26+k*k*26);g.pos.copy(g.base);p.vx=p.vz=0;if(t>1&&t<3.9&&Math.random()<dt*22){const h=rnd(10,60);boom(rnd(-30,34),g.pos.y+Math.cos(a)*h+rnd(4),g.pos.z+Math.sin(a)*h,rnd(5,10));}
     f(1,.2,()=>G.sound('golFall'));f(2,1.4,()=>{G.sound('hullGroan');});
     f(3,3.95,()=>{G.sound('finalBlast');G.sound('boomBig');jolt(1);G.shakeV=1;G.freeze(.1,1);crushAt(0,34,38,1);city.crush(-2,92,52,0,1);W.damage+=12e6;for(let i=0;i<(low?30:70);i++){const x=rnd(-40,40),z=rnd(-10,80);fx.add(P.SMOKE,x,rnd(1,5),z,rnd(-16,26),rnd(2,11),rnd(-22,8),rnd(3,6),5,rnd(12,20),.42,.33,.26,.6,0,.8);}for(let i=0;i<8;i++)boom(rnd(-34,34),rnd(4,14),rnd(0,66),rnd(8,13));g.win.material.color.setRGB(.05,.02,.02);eyes(.0);});
-    f(4,6.6,()=>G.win());if(t>4&&t<11&&Math.random()<dt*14)boom(rnd(-34,34),rnd(2,18),rnd(-4,66),rnd(4,9));if(t>3.9&&t<4.6)dust(40,0,10,3,18,7);};
+    f(4,6.6,()=>G.win());if(t>4&&t<11&&Math.random()<dt*14)boom(rnd(-34,34),rnd(2,18),rnd(-4,66),rnd(4,9));// the dust comes down the avenue at you, tossing the cars as it passes
+    if(t>3.95&&t<7.4){const q=t-3.95,x=40+q*17,n=low?2.2:4.5;S.du=(S.du||0)+dt*26*n*(q<2.4?1:.35);while(S.du>1){S.du--;const y=Math.pow(Math.random(),1.6)*13,c=rnd(.8,1.25);fx.add(P.SMOKE,Math.min(x,80)+rnd(-7,2),y+1,rnd(-15,15),rnd(8,17),rnd(.4,3),rnd(-2,2),rnd(1.8,3.2),4,rnd(9,15),.5*c,.37*c,.27*c,.75,-.02,.9);}
+      if(Math.random()<dt*26)W.chunk(x-2,rnd(1,5),rnd(-13,13),rnd(10,24),rnd(4,12),rnd(-4,4),rnd(.25,1.1),pick([0x6c665c,0x4a4a48,0x8a8274]),1);if(Math.random()<dt*9)boom(39+rnd(4),rnd(3,30),rnd(-4,55),rnd(5,9));if(Math.random()<dt*14)fx.fire(40+rnd(3),rnd(1,16),rnd(-4,40),3,2,5);
+      for(const o of[...W.props])if(o.alive&&!o.fixed&&o.x>38&&o.x<Math.min(x,74)&&Math.abs(o.z)<17&&!o.def?.big)W.kill(o,11,6,rnd(-3,3));jolt(dt*(1.9-q*.4));}};
 
   const play={street,fight:battle,climb:climbing,hall:inHall,ride:riding};
   const aimCone=()=>{const c=g.cone,on=S.zone==='sq'&&g.open>.3&&S.ph!=='out';c.visible=on;if(!on)return;g.eye.getWorldPosition(v);u.set(p.x,p.y+1,p.z).sub(v);const L=u.length();c.position.copy(v);c.quaternion.setFromUnitVectors(Y1,u.normalize());c.scale.set(5+L*.02,L,5+L*.02);c.material.uniforms.k.value=g.open*(G.cin?.3:.6);};
