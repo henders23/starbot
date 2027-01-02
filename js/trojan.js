@@ -107,7 +107,7 @@ export function trojan(G,op={}){
     later(1.5,()=>{if(S.b)S.b.in=0;S.reap.swing=0;if(i===2)give({text:'Hold still',icon:'hold',quiet:true});});}
   const aimMark=()=>{if(S.lid<.5||S.x<X0+2)return null;const c=G.cam.position;let b=null,bk=.985;v.set(Math.sin(S.yaw)*Math.cos(S.pit),Math.sin(S.pit),Math.cos(S.yaw)*Math.cos(S.pit));for(const t of birds){if(!t.alive||t.i===MINE)continue;u.set(t.x-c.x,t.y-c.y,t.z-c.z);const d=u.length(),k=u.dot(v)/d-.0;if(k>bk-Math.min(.06,1.4/d)&&k>bk-.08){bk=k;b=t;}}return b;};
   function mark(){const t=aimMark();if(!t)return G.sound('empty');if(S.marks.includes(t)||S.marks.length>=MARKS)return;S.marks.push(t);G.sound('lockGo');G.sound('uiPick');G.fx.add(P.RING,t.x,t.y+2,t.z,0,0,0,.5,1,7,.4,4,1.2,1);if(!S.free)give({text:S.marks.length<MARKS?'Mark their fighters':'Four marked. Lid down',sub:'Rockets go there first',icon:'break',at:S.marks,label:'Marked',count:`${S.marks.length} of ${MARKS}`,quiet:true,trail:false});else G.orders.cur?.set({at:S.marks,label:'Marked',count:`${S.marks.length} marked`});}
-  function belt(dt){const p=pl();const stop=STOPS[S.stop||0],stopped=stop&&S.x>=stop.x;let want=S.x<X0-4?2.4:S.x<X0+3?2.9:S.free?.72:1.15;
+  function belt(dt){const p=pl();const stop=STOPS[S.stop||0],stopped=stop&&S.x>=stop.x;let want=S.x<X0-4?2.4:S.x<X0+3?2.9:S.free?.9:1.75;
     if(stopped){want=0;if(!S.at){S.at=1;S.st0=S.t;stop.start();}if(S.t-S.st0>stop.dur){S.at=0;S.stop=(S.stop||0)+1;stop.end?.();if(S.stop<3)G.orders.cur?.set({text:S.stop===1?'Keep your head down':'Into the hangar',sub:'',icon:'hold',urgent:false,quiet:true});}}
     S.v=damp(S.v,want,stopped?7:2,dt);S.x+=S.v*dt;p.x=S.x;p.y=BELT;p.z=0;
     if(S.x>X0+2.5&&!S.seen){S.seen=1;give({text:'Mark their fighters',sub:'Hold right mouse to look, click to mark',icon:'break',count:`0 of ${MARKS}`,quiet:false});G.sound('bigGunTurn',null,.7);}
@@ -142,7 +142,7 @@ export function trojan(G,op={}){
     L.forEach((b,i)=>{for(let n=0;n<3;n++)later(i*.14+n*.07,()=>{const a=Math.atan2(b.x-p.x,b.z-p.z)+rnd(-.9,.9),l=Math.hypot(1,1.1);G.shot({x:p.x+rnd(-.3,.3),y:p.y+2.1,z:p.z+rnd(-.3,.3),dx:Math.sin(a)/l,dy:1.1/l,dz:Math.cos(a)/l,v:19,dmg:215*G.diff.hp,mine:true,free:true,noCrowd:true,col:[1,.55,.2],len:1,rocket:5,push:6,home:b,turn:3.6,wob:rnd(1,3)});G.sound('rocket',p);});});}
 
   // ---------- 2: the hangar ----------
-  function fight(cp){phase('fight');G.calm=false;C.mob=true;for(const m of C.a){m.snap=null;m.eye=2;}for(let i=others.length;i--;)others[i].visible=false;G.alarm=true;S.launch=cp?9:7;S.bossT=cp?11:9;S.more=cp?0:0;G.player.inv=Math.max(G.player.inv,2.2);
+  function fight(cp){phase('fight');G.calm=false;C.mob=true;for(const m of C.a){m.snap=null;m.eye=2;}for(let i=others.length;i--;)others[i].visible=false;G.alarm=true;S.launch=cp?9:7;S.bossT=cp?14:16;S.more=cp?0:0;G.player.inv=Math.max(G.player.inv,2.2);
     orders();G.checkpoint(1);if(!cp){G.pickup('gun',S.x+4,-4,2);G.pickup('gun',S.x-5,4.4,3);G.pickup('gun',78,-10,4);G.pickup('gun',98,12,5);}}
   const orders=()=>{const L=parked();if(!L.length)return;give({text:'Wreck their fighters',sub:'Before they can launch',icon:'break',kill:L,label:'Fighter',onDone(){}});G.orders.bonus({text:'Let none get away',until:()=>!parked().length&&!S.gone});};
   function crew(dt){if((S.al=(S.al||0)-dt)<0){S.al=7;G.sound('alarm',null,.6);}
@@ -150,7 +150,7 @@ export function trojan(G,op={}){
     S.fill=(S.fill||0)-dt;const want=S.ph==='fly'?(low?95:150):S.ph==='grab'?(low?60:90):low?80:130;if(S.fill<0&&C.a.length<want){S.fill=.35;const[x,z]=pick(HATCH.filter(h=>Math.hypot(h[0]-pl().x,h[1]-pl().z)>14));for(let i=0;i<3;i++){const m=C.add(x+rnd(-1.3,1.3),z-Math.sign(z)*1.2,{yaw:z>0?Math.PI:0});if(m)m.eye=2;}}
     // the shredder is still running
     const R=(o,f)=>{if(o.x>END-.4&&o.x<END+2.4&&Math.abs(o.z)<1.5&&o.y<3)f();};for(const m of[...C.a])R(m,()=>{C.hurt(m,999,-40,20,0);G.sound('saw',m);});for(const e of G.enemies)if(e.alive&&!e.boss)R(e,()=>G.kill(e,-30,14,0));const p=pl();p.sh=(p.sh||0)-dt;R(p,()=>{if(p.sh<0){p.sh=.4;p.hurt(14,END+2,p.z);p.vx=-9;G.sound('saw',p);}});}
-  function battle(dt){const L=parked(),p=pl();crew(dt);C.cap=Math.min(3+S.t*.7|0,G.boss?.alive?(low?5:6):low?8:10);
+  function battle(dt){const L=parked(),p=pl();crew(dt);C.cap=Math.min(3+S.t*.3|0,G.boss?.alive?(low?5:6):low?8:10);
     S.launch-=dt*(L.length?1:0);if(S.launch<0){const b=L.filter(b=>b.st==='park');S.launch=(b.length>4?13:16)/Math.sqrt(G.diff.agg);if(b.length){const n=pick(b);n.start();G.orders.cur?.set({sub:'One is starting its engines'});if(!S.told){S.told=1;G.say('They are trying to launch');}}}
     if(!S.bossed&&(S.bossT-=dt)<0){S.bossed=1;const a=S.big,x=a?.on?a.x:92,z=a?.on?a.z:9;if(a)a.on=false;const e=G.boss=G.spawn('marauder',x,z,{hp:(op.bossHp||1)*.62,yaw:a?.yaw});G.intro(e);G.say('He knew it');}
     if(Math.random()<dt*.055&&G.enemies.filter(e=>e.alive).length<(low?9:12)){const d=pick(W.drops[0]);if(Math.hypot(d[0]-p.x,d[1]-p.z)>9)G.spawn(pick(['crusher','grinder','heavy','wasp']),d[0],d[1],{drop:12});}
@@ -159,6 +159,9 @@ export function trojan(G,op={}){
 
   // ---------- 3: theirs is yours ----------
   function grab(){phase('grab');G.checkpoint(2);const b=birds[MINE];G.pickup('hp',pl().x+2,pl().z);C.cap=low?7:9;give({head:'Hangar on fire',text:'Steal the last fighter',sub:'You have no other way out',icon:'grab',at:[b.x,1.4,b.z-Math.sign(b.z)*4],label:'Fighter',reach:4.2,big:true,onDone:board});}
+  // the hangar comes apart while you run for the last fighter
+  const collapse=dt=>{const p=pl();if(!S.cl0){S.cl0=1;G.shake(1);G.sound('boomBig',null,1.4);G.sound('hullGroan',null,.7);G.say('The hangar is coming down');for(const[x,z]of PADS.slice(0,7))G.hz.a.push({k:'fire',x,z,r:4,t:40,n:0});}
+    if((S.cn=(S.cn||0)-dt)>0)return;S.cn=rnd(.5,1.2);const a=rnd(6.28),r=rnd(8,20),x=clamp(p.x+Math.cos(a)*r,X0+3,X1-4),z=clamp(p.z+Math.sin(a)*r,-30,30);G.fx.sparks(x,14,z,0,-1,0,18,[1,.7,.3],9);for(let i=0;i<5;i++)W.chunk(x+rnd(-2,2),14,z+rnd(-2,2),rnd(-2,2),-6,rnd(-2,2),rnd(.3,1.3),pick([0x4a5054,0x6a4a3a,0x2a2c2f]),i%2);later(.75,()=>{G.fx.blast(x,1,z,rnd(2.5,4.5));G.sound('boom',{x,z},.9);G.shake(.3);for(const m of[...C.a])if(Math.hypot(m.x-x,m.z-z)<4)C.hurt(m,90,rnd(-9,9),9,rnd(-9,9));});};
   function board(){const p=pl(),b=ship=birds[MINE];phase('board');p.held=p.hidden=true;G.ars.drop?.();W.remove(b.c);const k=W.props.indexOf(b);if(k>=0)W.props.splice(k,1);S.yaw=b.yaw;S.pit=0;S.fly=1;S.hull=1;S.cd=S.rk=0;S.boom=0;G.sound('fighterStart',null,1.6);G.say('Mine now');for(const e of G.enemies)if(e.alive&&Math.hypot(e.x-b.x,e.z-b.z)<9)e.hurt(300,rnd(-30,30),9,rnd(-30,30));C.cap=0;
     for(const[y,z]of[[4.6,MOUTH+.9],[12.4,MOUTH+.9],[4.6,-MOUTH-.9],[12.4,-MOUTH-.9]])emit.push(new Target(G,{kind:'emit',n:'Emitter',at:[X1-2.6,y,z],h:[1.5,1.9,1.6],hp:900,boom:8,pts:900000,geo:emitter(),stump:new Geo(.6).box(0,-.6,0,1.6,1.2,1.8,0x1c1a18,DK,{b:.2,rz:.2}),dead(){const n=emit.filter(t=>t.alive).length;F.k=.25+n*.18;F.hit(rnd(2,14),rnd(-20,20));G.freeze(.12,1);G.shake(.8);G.say(['','One emitter left','Two left','Three left'][n]||'');if(!n)later(.5,vent);}}));
     const from=G.cam.position.clone();G.cin=(c,rdt)=>{const t=S.t,k=smooth(0,1.3,t);chase(c,rdt,1);c.position.lerpVectors(from,c.position,k);c.lookAt(b.x+Math.sin(S.yaw)*8*k,b.y+.5,b.z+Math.cos(S.yaw)*8*k);if(t>1.5&&S.ph==='board'){phase('fly');S.eyes=true;G.cin=chase;p.hurt=hit;G.checkpoint(2);G.sound('thrustGo',null,1.3);give({text:'Blow the four emitters',sub:'They hold the way out shut. Right mouse fires rockets',icon:'break',kill:emit,label:'Emitter'});G.orders.gauge('Your fighter',()=>S.hull);}};}
@@ -219,7 +222,7 @@ export function trojan(G,op={}){
     key(k){if(S.ph==='out'&&k==='Space'&&S.t>.6){S.t=99;return true;}if(S.ph==='belt'){if(k==='Space'){if(S.x>X0+4)burst();else G.sound('empty');return true;}if(/^(Key[EQFGTRXCZ]|Digit|Tab|Shift)/.test(k))return true;}if(['burst','board','fly','vent','away'].includes(S.ph)&&!/^(Key[WASDCP]|Arrow|Space|Escape|Control)/.test(k))return true;},
     update(dt){shell();S.t+=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();
       if(S.ph==='out'&&S.t>6.4)inside();
-      if(S.ph==='belt')belt(dt);else if(S.ph==='fight')battle(dt);else if(S.ph==='grab')crew(dt);else if(S.ph==='fly')flying(dt);else if(S.ph==='vent')gale(dt);else if(S.ph==='away')outro(dt);
+      if(S.ph==='belt')belt(dt);else if(S.ph==='fight')battle(dt);else if(S.ph==='grab'){crew(dt);collapse(dt);}else if(S.ph==='fly')flying(dt);else if(S.ph==='vent')gale(dt);else if(S.ph==='away')outro(dt);
       if(S.v>.02){W.beltM.position.x=(S.x%1);}for(const d of W.drums)d.rotation.z+=dt*2.6*d.userData.s;if(S.ph!=='away'&&Math.random()<dt*14)G.fx.add(P.FIRE,END+2.2,rnd(.8,4),rnd(-1.4,1.4),-.6,1.4,0,.6,.4,.9,2.6,2.6,2.6,1,-.5);
       for(const b of birds)if(b!==ship)b.update(dt);for(const a of acts)a.update(dt);C.update(dt);
       birds.forEach((b,i)=>{if(b.st!=='park'&&b.st!=='spool'&&W.cradle[i].visible&&b.st==='wreck')W.cradle[i].visible=false;});
