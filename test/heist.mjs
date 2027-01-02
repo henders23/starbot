@@ -1,5 +1,5 @@
 // Plays the bank heist by itself without drawing. node heist.mjs [easy|normal|hard] [checkpoint] [seconds] [god]
-import {open} from './h.mjs';const[,,diff='normal',cp=0,lim=420,god]=process.argv;const p=await open({q:'low'});
+import {open,film,chunk,qual} from './h.mjs';const[,,diff='normal',cp=0,lim=420,god]=process.argv;const p=await open({q:qual});
 await p.evaluate(async({diff,cp,god})=>{const G=game;G.opt.diff=diff;G.pause=()=>{};await G.play('heist');if(cp)G.begin('heist',cp,G.op);G.player.mod.god=!!god;window.B={t:0,log:[],deaths:0,cpu:0,max:0,n:0,ph:{},peak:0};const L=s=>B.log.push(Math.round(B.t)+'s '+s+' | hp '+Math.round(G.player.hp)+' at '+[G.player.x,G.player.z].map(Math.round));
  const say=G.say.bind(G);G.say=t=>{L(t);say(t);};
  const walk=(x,z)=>{const P=G.player,W=G.world;if(!window.F2||F2.length!==W.flow.length||!window.fc||--window.fc<0){const f=W.flow;if(!window.F2||F2.length!==f.length)window.F2=new Int32Array(f.length);W.flow=F2;W.flood(x,z);W.flow=f;window.fc=8;}const f=W.flow;W.flow=F2;const o=W.toward(P.x,P.z,{});W.flow=f;return o;};
@@ -19,6 +19,6 @@ await p.evaluate(async({diff,cp,god})=>{const G=game;G.opt.diff=diff;G.pause=()=
   if(P.ammo[P.gun].m+P.ammo[P.gun].r<=0||B.t%9<.03){const g=[2,5,1,0,3].filter(g=>P.own[g]&&P.ammo[g].m+P.ammo[g].r>0);P.swap(g[Math.floor(Math.random()*g.length)]??0);}if(e&&s.mode!=='held'&&Math.random()<(P.hp<60?.03:.01))G.dive();if(e&&bd<4&&Math.random()<.05)G.I.shock=true;if(e&&Math.random()<.006)G.I.nade=true;if(e&&P.focus>.5&&Math.random()<.01&&!G.slowOn)G.toggleSlow();};
  window.run=n=>{const R=G.g.render.bind(G.g);for(let i=0;i<n&&!B.end;i++){const a=performance.now();G.tick(1/30);G.tickDraw?.();G.present(0,0);const c=performance.now()-a;B.cpu+=c;B.max=Math.max(B.max,c);B.n++;B.t+=1/30;B.peak=Math.max(B.peak,G.enemies.length);step();}return{t:B.t,end:B.end,ph:G.mission.S.ph,log:B.log.splice(0)};};
 },{diff,cp:+cp,god});
-const t0=Date.now();let r;for(let t=0;t<lim;t+=10){r=await p.evaluate(()=>run(300));for(const l of r.log)console.log(l);if(r.end||Date.now()-t0>(+process.env.WALL||100)*1e3)break;}
+const t0=Date.now();let r;for(let t=0;t<lim;t+=chunk/30){r=await p.evaluate(n=>run(n),chunk);await film(p);for(const l of r.log)console.log(l);if(r.end||Date.now()-t0>(+process.env.WALL||100)*1e3)break;}
 console.log(r.end?'WON':'NOT FINISHED',await p.evaluate(()=>JSON.stringify({t:Math.round(B.t),deaths:B.deaths,cpu:+(B.cpu/B.n).toFixed(2),max:Math.round(B.max),peak:B.peak,ph:Object.fromEntries(Object.entries(B.ph).map(([k,v])=>[k,Math.round(v)])),stats:game.stats,at:[game.player.x,game.player.z],star:[game.mission.star.mode,game.mission.star.x,game.mission.star.z],foes:game.enemies.map(e=>[e.n,Math.round(e.x),Math.round(e.z),e.alive])})));
 console.log([...new Set(p.errs)].filter(e=>!/ReadPixels|ERR_FAILED/.test(e)).slice(0,6).join('\n'));await p.done();
