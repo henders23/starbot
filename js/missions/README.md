@@ -10,7 +10,8 @@ export default {
   map(w, op) {},             // build the level, as in js/levels.js. Set w.start and w.drops
   script(G, op) {            // return the running mission
     return { S: {}, start(cp) {}, update(dt) {} };   // cp is the checkpoint number, 0 at first
-    // also optional: draw(B,dt) put robot parts you own on screen (G.bots is open), present(dt,rdt) every drawn frame, even paused,
+    // also optional: music:'musHunt' a looping track that replaces the usual score while it is set,
+    // draw(B,dt) put robot parts you own on screen (G.bots is open), present(dt,rdt) every drawn frame, even paused,
     // key(code) return true to take a key press, dispose() when the level goes away
   },
   arrive: {},                // arrive by torpedo; {outdoor:true} on planets. Leave out to do it yourself or not at all
@@ -45,6 +46,7 @@ export default {
 | `flagship`, `defences` | defences still standing: `escorts`, `shields`, `guns`, `alarm` |
 | `foes`, `bossHp` | multiply reinforcements and boss health by these |
 | `raid` | true in a counterattack |
+| `why`, `order` | why this fight matters, and the same as a short order (26 letters at most); the words are in starmap/why.js |
 | `replay` | the player has won here before |
 
 Guns the player has found, covering fire (T) and full magazines from captured ships are given before `start` runs.

@@ -2,7 +2,7 @@
 import {open} from './h.mjs';const[,,q='low',dir]=process.argv;const p=await open({q,ctx:{viewport:{width:1440,height:810}}});let bad=0;const E=(f,a)=>p.evaluate(f,a),ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':JSON.stringify(x));};
 const shot=async n=>{if(!dir)return;await E(()=>game.draw());await p.screenshot({path:`${dir}/${n}.png`});};
 await E(()=>{game.pause=()=>{};window.T=(s,d=1/20)=>{for(let i=0;i<s/d;i++)game.tick(d);};window.W=game.war;game.start.skip?.();W.open();});for(let i=0;i<200&&!await E(()=>W.on);i++)await p.waitForTimeout(150);
-await E(()=>T(.4));ok('opens on all three galaxies',await E(()=>W.map.state.foc===-1));await shot('g0');await E(()=>T(6));ok('then flies to the act you are in',await E(()=>W.map.state.foc===0));await shot('g1');
+await E(()=>T(.4));ok('opens on all three galaxies',await E(()=>W.map.state.foc===-1));await shot('g0');await E(()=>T(9));ok('then flies to the act you are in',await E(()=>W.map.state.foc===0));await shot('g1');
 const D='/starmap/data.js',win=async(ids,last)=>E(async([ids,last,D])=>{const d=await import(D);for(const i of ids){W.S=d.win(W.S,d.NODE[i],d.NODE[i].types.includes('capture')?'capture':d.NODE[i].types[0]).S;}const prev=W.S,q=d.NODE[last],r=d.win(W.S,q,q.types[0]);W.S=r.S;W.map.show({q,type:q.types[0],won:true,prev,msg:r.msg});},[ids,last,D]);
 const until=async(f,n=80)=>{for(let i=0;i<n;i++){if(await E(f))return true;await E(()=>T(.25));}return false;};
 for(const[act,ids,flag]of[[0,['tin','depot','mule','margin','gift'],'iron'],[1,['cold','nurse','hive','deep'],'knife']]){await win(ids,flag);

@@ -97,7 +97,9 @@ export function status(S,q){
 export const baseUp=(S,q)=>!!q.base&&!S.base?.[q.id];
 // so does taking the flagship: the act is over, and its ships are yours for good
 export const quiet=(S,i)=>SECTORS[i].nodes.some(q=>S.base?.[q.id]||q.flag&&S.seen[q.id]);
-export const typesOf=(S,q)=>S.raid[q.id]?['defend']:q.types;
+// places you can't start yet stay off the map, and turn up when the way to them opens
+export const seen=(S,q)=>!/locked|soon/.test(status(S,q));
+export const typesOf=(S,q)=>{if(S.raid[q.id])return['defend'];const t=q.types.filter(t=>has(q,t));return t.length?t:q.types;};
 export const cuts=(S,i)=>SECTORS[i].nodes.filter(q=>q.cut&&S.seen[q.id]).map(q=>q.cut);
 // experience for a win, before bonuses of up to half as much again
 export const xpFor=(q,t)=>(t==='raid'?600:q.flag?2000:TYPES[t].xp)*(1+q.sec*.25);
