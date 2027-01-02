@@ -131,6 +131,12 @@ function hullMat(H,gfx){const m=new THREE.MeshStandardMaterial({map:H.map,normal
         #include <lights_fragment_maps>`);};
   m.customProgramCacheKey=()=>'hull'+(H.win||'');return m;}
 
+// a whole hull in one piece, to be looked at from outside. len in metres, bow toward +x; pow: {value} dims its portholes
+export function hullMesh(gfx,kind,len,pow){const H=HULL[kind],m=hullMat(pow?{...H,pow}:H,gfx),old=m.onBeforeCompile,g=new THREE.BufferGeometry(),key=m.customProgramCacheKey();
+  m.onBeforeCompile=(s,r)=>{old.call(m,s,r);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vOP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOP=position;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vOP;');};m.customProgramCacheKey=()=>key+'|whole';
+  g.setAttribute('position',new THREE.BufferAttribute(H.p.map(a=>a*len),3));g.setAttribute('normal',new THREE.BufferAttribute(H.n,3));g.setAttribute('uv',new THREE.BufferAttribute(H.uv,2));if(H.col)g.setAttribute('color',new THREE.BufferAttribute(H.col,3));g.setIndex(new THREE.BufferAttribute(H.ix,1));
+  const q=new THREE.Mesh(g,m);q.frustumCulled=false;return q;}
+
 // plating around rooms that stand proud of the hull, in the hull's own paint. boxes: [x,y,z,w,h,d]. It belongs to section sec of the ship
 export function casing(ship,boxes,sec='aft'){const H=HULL[ship.kind],P=[],N=[],V=[],I=[];for(const[x,y,z,w,h,d]of boxes){const g=new THREE.BoxGeometry(w,h,d),p=g.attributes.position,n=g.attributes.normal,o=P.length/3;for(let i=0;i<p.count;i++){const X=p.getX(i)+x,Y=p.getY(i)+y,Z=p.getZ(i)+z;P.push(X,Y,Z);N.push(n.getX(i),n.getY(i),n.getZ(i));V.push((Math.abs(n.getX(i))>.5?Z:X)/40,(Math.abs(n.getY(i))>.5?Z:Y)/40);}for(const i of g.index.array)I.push(o+i);}
   const g=new THREE.BufferGeometry(),c=ship.at;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(V,2));g.setAttribute('aPc',new THREE.Float32BufferAttribute(new Float32Array(P.length/3),1));g.setAttribute('aEdge',new THREE.Float32BufferAttribute(new Float32Array(P.length/3),1));g.setIndex(I);
