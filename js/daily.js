@@ -22,6 +22,6 @@ export class Daily{
   update(dt){const G=this.G,T=G.twist;if(!T)return;if(T.spawn)for(const e of G.enemies)if(!this.seen.has(e)){this.seen.add(e);T.spawn(e,G);}T.tick?.(G,dt);}
   score(won){const s=this.G.stats;return s.kills*100+s.bestCombo*50+s.heads*50+(won?5000+Math.max(0,900-s.t)*10:0);}
   // the results screen; the first finish of the day pays a bonus
-  settle(won){const G=this.G,d=G.op.day;this.line.hidden=!d;if(!d)return;const s=this.s,n=this.score(won),first=s.day!==d;if(first){s.run=s.day===d-1?s.run+1:1;s.day=d;s.best=0;G.stats.daily=400+100*Math.min(6,s.run-1);}const top=n>s.best;if(top)s.best=n;try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}this.label();
-    this.line.textContent=`${G.twist.name}: ${num(n)} points. ${first?'':top?'Your best today. ':`Your best today is ${num(s.best)}. `}${s.run>1?s.run+' days running.':first?'Come back tomorrow for a new twist.':''}`;}
+  settle(won){const G=this.G,d=G.op.day;this.line.hidden=!d;if(!d)return;const s=this.s,n=this.score(won),first=s.day!==d;if(first){s.run=s.day===d-1?s.run+1:1;s.day=d;s.best=0;G.stats.daily=400+100*Math.min(6,s.run-1);}const top=n>s.best;if(top)s.best=n;const M=[10000,20000,35000].find(q=>q>s.best);try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}this.label();
+    this.line.textContent=`${G.twist.name}: ${num(n)} points. ${first?'':top?'Your best today. ':`Your best today is ${num(s.best)}. `}${(s.run>1?s.run+' days running.':first?'Come back tomorrow for a new twist.':'')}${M?` Next medal at ${num(M)}.`:' Gold medal.'}`;}
 }
