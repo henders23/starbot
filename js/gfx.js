@@ -10,7 +10,7 @@ export const QUALITY={
   high:{scale:1,msaa:4,shadow:2048,refl:.5,ao:12,lod:20,bloom:1,parts:1500,debris:600,cones:true,detail:true}};
 
 export const LG=.25; // light grid texel size in metres
-export const U={uLG:{value:null},uLGR:{value:new THREE.Vector4(0,0,1,1)},uTint:{value:new THREE.Vector3(1,1,1)},uAmb:{value:new THREE.Vector3(.165,.175,.188)},uTime:{value:0},uFog:{value:new THREE.Vector4(.024,.027,.031,.012)},uRef:{value:null},uRefM:{value:new THREE.Matrix4()},uRefK:{value:0},uGr:{value:null},uRu:{value:null}};
+export const U={uLG:{value:null},uLGR:{value:new THREE.Vector4(0,0,1,1)},uTint:{value:new THREE.Vector3(1,1,1)},uAmb:{value:new THREE.Vector3(.165,.175,.188)},uTime:{value:0},uFog:{value:new THREE.Vector4(.024,.027,.031,.012)},uRef:{value:null},uRefM:{value:new THREE.Matrix4()},uRefK:{value:0},uGr:{value:null},uRu:{value:null},uSunD:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(0,0,0)}};
 
 // ---------- scanned surfaces ----------
 // Real metal and paint, photographed (CC0, see README). Colour maps are neutral and take their tint from the model;
@@ -34,7 +34,7 @@ export function uber(tex,o={}){
         #endif
         vWP=(modelMatrix*wpq).xyz;`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-        varying vec3 vMat;varying vec3 vWP;uniform sampler2D uLG;uniform vec4 uLGR;uniform vec3 uTint,uAmb;uniform vec4 uFog;uniform sampler2D uGr,uRu;${sk?'varying float vPl;uniform float uDmg,uTime;':''}${o.refl?'uniform sampler2D uRef;uniform mat4 uRefM;uniform float uRefK;':''}
+        varying vec3 vMat;varying vec3 vWP;uniform sampler2D uLG;uniform vec4 uLGR;uniform vec3 uTint,uAmb;uniform vec4 uFog;uniform sampler2D uGr,uRu;uniform vec3 uSunD,uSunC;${sk?'varying float vPl;uniform float uDmg,uTime;':''}${o.refl?'uniform sampler2D uRef;uniform mat4 uRefM;uniform float uRefK;':''}
         float lgl(vec3 c){return dot(c,vec3(.34,.5,.16));}`)
       .replace('#include <roughnessmap_fragment>',sk?`
         // painted model: packed map holds glow, roughness and metal. Damage burns the paint off; a lost plate shows the frame.
@@ -58,11 +58,13 @@ export function uber(tex,o={}){
         vec3 gN=inverseTransformDirection(normalize(vNormal)*(gl_FrontFacing?1.:-1.),viewMatrix);
         vec2 lp=vWP.xz+gN.xz*.34;
         vec4 lg=texture2D(uLG,(lp-uLGR.xy)*uLGR.zw);
+        // in open space there is no room light: the sun takes over
+        float sy=vWP.y,vd=0.;if(uSunC.r>0.)vd=max(1.-smoothstep(.02,.3,lg.a),max(step(24.,sy),step(sy,-1.2)));
         float l0=lgl(lg.rgb);
         float gx=lgl(texture2D(uLG,(lp+vec2(.8,0.)-uLGR.xy)*uLGR.zw).rgb)-l0;
         float gz=lgl(texture2D(uLG,(lp+vec2(0.,.8)-uLGR.xy)*uLGR.zw).rgb)-l0;
         vec3 bL=normalize(vec3(gx*3.5,l0*.9+.02,gz*3.5));
-        vec3 bake=lg.rgb*uTint*mix(1.,.42,smoothstep(3.5,13.,vWP.y));
+        vec3 bake=lg.rgb*uTint*mix(1.,.42,smoothstep(3.5,13.,sy))*(1.-vd);
         float sh=1.;
         #if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0
         sh=mix(.22,1.,getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,1.,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]));
@@ -70,15 +72,16 @@ export function uber(tex,o={}){
         #endif
         float nl=max(dot(wN,bL)*.62+.38,0.);
         float bounce=mix(.5,.3,wN.y*.5+.5);
-        vec3 amb=uAmb*lg.a*(.7+.3*wN.y);
+        vec3 amb=uAmb*lg.a*(.7+.3*wN.y)*(1.-vd);
         reflectedLight.indirectDiffuse+=(bake*(nl*sh+bounce*.8)+amb)*diffuseColor.rgb*(1.-metalnessFactor*.75);
         vec3 wV=inverseTransformDirection(geometryViewDir,viewMatrix);
         vec3 bH=normalize(bL+wV+1e-4);
         float al=max(material.roughness*material.roughness,.03);
         reflectedLight.indirectSpecular+=bake*sh*material.specularColor*min(D_GGX(al,max(dot(wN,bH),0.)),${o.rim?'5.':'14.'})*max(dot(wN,bL),0.)*.55;
+        if(vd>0.){float sn=max(dot(wN,uSunD),0.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*(uSunC*sn*1.15+vec3(.1,.11,.14)+vec3(.24,.12,.06)*max(dot(wN,vec3(.9,-.05,.42)),0.))*vd*(1.-metalnessFactor*.55);reflectedLight.indirectSpecular+=uSunC*material.specularColor*min(D_GGX(al,max(dot(wN,normalize(uSunD+wV)),0.)),8.)*sn*.35*vd;}
         #include <lights_fragment_maps>
         radiance*=(bake*1.1+amb)*mix(sh,1.,.45);iblIrradiance*=0.;${o.rim?'reflectedLight.indirectSpecular+=pow(1.-clamp(dot(gN,wV),0.,1.),5.)*(bake*.07+amb*.35)*(.55+.45*wN.y);':''}${o.refl?'if(uRefK>0.){vec4 rp=uRefM*vec4(vWP,1.);vec2 ru=rp.xy/rp.w*.5+.5+(wN.xz-gN.xz)*.05;vec3 rc=min(texture2D(uRef,ru,material.roughness*4.).rgb,vec3(6.));float fr=.1+.9*pow(1.-clamp(dot(gN,wV),0.,1.),3.5);radiance*=.35;reflectedLight.indirectSpecular+=rc*fr*uRefK*(1.-smoothstep(.15,.8,material.roughness));}':''}`);
-    s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`{float fd=length(vViewPosition);vec3 fc=uFog.rgb+lg.rgb*uTint*.035;outgoingLight=mix(outgoingLight,fc,1.-exp(-fd*uFog.w*(1.+.6*exp(-vWP.y*.5))));}\n#include <opaque_fragment>`);
+    s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`{float fd=length(vViewPosition);vec3 fc=uFog.rgb+lg.rgb*uTint*.035;outgoingLight=mix(outgoingLight,fc,1.-exp(-fd*uFog.w*(1.+.6*exp(-max(vWP.y,0.)*.5))));}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey=()=>'uber'+(m.normalMap?1:0)+(o.rim?'r':'')+(o.refl?'f':'')+(o.chip||'')+(o.skin?'s'+o.skin:'');
   return m;
@@ -112,7 +115,7 @@ export class LightGrid{
       let s=i*3;if(this.solid[i]){ // bleed light into solid cells so wall faces never sample black
         let q=-1;for(let k=1;k<4&&q<0;k++){if(x>=k&&!this.solid[i-k])q=i-k;else if(x+k<nx&&!this.solid[i+k])q=i+k;else if(z>=k&&!this.solid[i-k*nx])q=i-k*nx;else if(z+k<nz&&!this.solid[i+k*nx])q=i+k*nx;}
         if(q>=0)s=q*3;}
-      const ao=this.ao[i];half[o]=h(Math.min(sum[s]*ao,60));half[o+1]=h(Math.min(sum[s+1]*ao,60));half[o+2]=h(Math.min(sum[s+2]*ao,60));half[o+3]=h(ao);}
+      const ao=this.ao[i];half[o]=h(Math.min(sum[s]*ao,60));half[o+1]=h(Math.min(sum[s+1]*ao,60));half[o+2]=h(Math.min(sum[s+2]*ao,60));half[o+3]=h(this.void&&this.solid[i]&&s===i*3?0:ao);}
     this.tex.needsUpdate=true;}
   bake(){const{nx,nz}=this,K=4;let a=new Float32Array(nx*nz),b=new Float32Array(nx*nz);
     for(let i=0;i<a.length;i++)a[i]=this.occ[i];

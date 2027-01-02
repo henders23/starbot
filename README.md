@@ -15,6 +15,7 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 - tex/: scanned metal and floor surfaces, loaded by `loadSurfaces` in js/gfx.js before the game starts
 - js/kit.js, js/geo.js: scenery and geometry builders
 - js/robots.js: weapons, the wheel enemy, robot parts and animation. js/fx.js: particles. js/audio.js: synthesised sound
+- docs/sound-list.md: every sound the game needs, and how to plug recorded files in
 
 `test/bot.mjs` plays a mode automatically. In `test/`, run `npm install`, then `node bot.mjs capture 300 normal`. Needs Chrome.
 
@@ -36,3 +37,24 @@ Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; meta
 Fonts, both SIL Open Font License (texts in fonts/): Tektur for the title, headings, buttons and numbers, and Chakra Petch for small text. js/fonts.js holds them, so they also load in a sandboxed page.
 
 js/hud.js is the in-game display (it builds its own elements inside #hud) and js/holo.js scans the real models into line art for it. A boss gets its scanner from its model and its parts list, so nothing extra is needed for a new one.
+
+## Ships that break apart
+- `js/breakup.js` cuts a ship hull into pieces once, then moves the pieces on the graphics card in one draw call. Any mission can use it:
+  - `await game.hull('raider')` before `game.begin(...)` loads a ship (`raider`, `escort`, `machine`, `alien`).
+  - In the map function, `w.ready = game => { w.ship = new Ship(w,'raider',{len:620,keep:'aft'}) }`. The bow points along +x.
+  - `ship.snap('guns'|'reactor'|'engine',{keep,thrust})` breaks the ship across. `ship.breakOff(name)` takes one side part: `wingL`, `wingR` on the raider, `podL`, `podR` on the escort; the `SIDE` table lists the rest. `ship.punch(x,y,z,r)` opens a hole. `ship.blow(x,y,z)` destroys everything.
+  - `shatterRoom(w,room,ship.root)` and `ship.addRoom(room,pieces,section)` make a room you can walk in tear open and drift away with its section.
+- `js/space.js` is flight outside the ship and `Target`, a ship part that can be shot. It does nothing in missions without `w.ship`.
+- `js/wreck.js` is the worked example, the "Wreck the warship" mission.
+- `ships/*_break.js` hold the big break-ups, worked out in advance with Physika: `tools/physika/pieces.mjs` writes the pieces, `bake.py` runs the physics. The game only plays them back.
+- Tests: `wbot.mjs [easy|normal|hard] [checkpoint] [seconds]` plays the mission, `wreck.mjs shots medium 1|2|3` takes pictures of each act, `split.mjs <ship> <break>` shows one break-up.
+
+## Arriving by torpedo
+- `G.arrive({outdoor})` at the top of a mission's `start()`: a torpedo stands where the player starts, leaks light, bursts open, and the robot stands up in control after 3 seconds. Any key skips. `outdoor:true` is for planets. The mission's own `update` begins when the player has control.
+- `js/torpedo.js` is the torpedo by itself and needs only three.js; its first lines show how to use it elsewhere. `ships/torpedo_burst.js` holds the pieces and their motion at 30 frames a second, made by `tools/physika/torpedo.py`. `test/torp.mjs in|out` takes pictures.
+
+## Start screen
+- `js/start.js` is the screen, `js/title3d.js` the steel title. The top of start.js says how they join the game: `game.start.open()` (called by `title()`), `close()`, `leave(fn)`.
+- The menu is whatever buttons are in `#menu nav`, in order; a `<small>` inside a button is its description and class `hot` marks the first choice. Anything that takes over the screen without going through `begin()` or the repair yard must call `game.start.close()` first.
+- The title's letters come from Rajdhani Bold: `python3 tools/title_glyphs.py font.woff2 "LETTERS"`, pasted into title3d.js.
+- `test/start.mjs <quality> <seconds,...> <width> <height>` takes pictures, `test/start_use.mjs` works the menu with the keyboard.
