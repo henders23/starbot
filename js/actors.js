@@ -191,7 +191,7 @@ export class Enemy{
     if(t.fly){this.y=damp(this.y,Math.min(this.fh+Math.sin(G.time*1.3+this.fa)*.5,(W.roomAt(this.x,this.z)?.h||9)-1.5),2,dt);}
     else{this.vy-=18*dt;this.y+=this.vy*dt;const g=W.ground(this.x,this.z,.25,this.y+.66);if(this.y<g){this.y=g;this.vy=Math.max(0,this.vy);}}
     // face and aim
-    const slowT=t.smash,want=this.dash>0||this.rev>0?Math.atan2(this.dx,this.dz):this.panic>0||this.ord?.k==='flank'&&this.hold?Math.atan2(this.vx||dx,this.vz||dz):this.los||d<6?Math.atan2(dx,dz):Math.atan2(this.vx||dx,this.vz||dz),tr=dt*(this.turn||(this.n==='dread'?1.5:slowT?3.5:8));this.yaw+=clamp(angDiff(want,this.yaw),-tr,tr);
+    const slowT=t.smash,want=this.dash>0||this.rev>0?Math.atan2(this.dx,this.dz):this.panic>0||this.ord?.k==='flank'&&this.hold?Math.atan2(this.vx||dx,this.vz||dz):this.los||d<6?Math.atan2(dx,dz):Math.atan2(this.vx||dx,this.vz||dz),tr=dt*(this.slew||(this.n==='dread'?1.5:slowT?3.5:8));this.yaw+=clamp(angDiff(want,this.yaw),-tr,tr);
     const ad=Math.hypot(dx,ay-this.cy,dz);v.set(dx/ad,(ay-this.cy)/ad,dz/ad);this.aim.lerp(v,1-Math.exp(-dt*(this.beam>0?1.7:this.shots>0?(slowT?2.4:4):9))).normalize();
     if(this.swing>0)this.swing=Math.max(0,this.swing-dt*2.6);
     if(!p.alive||this.stun>.05||lift||this.panic>0)return;

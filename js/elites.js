@@ -108,11 +108,11 @@ export class Elite extends Enemy{
   kick(v){this.r.flash=Math.max(this.r.flash,v);}
 }
 class Bulwark extends Elite{
-  constructor(...a){super(...a);this.turn=.95;this.open=0;this.sw=0;this.bash=0;}
+  constructor(...a){super(...a);this.slew=.95;this.open=0;this.sw=0;this.bash=0;}
   get shut(){return!this.r.hide.shield&&this.open<=0&&!(this.down>0)&&!(this.ice>0)&&!(this.float>0)&&!(this.zap>0)&&!this.com&&!(this.groove>0);}
   pack(dt,d,dx,dz){if(this.hack>0||this.r.hide.shield)return null;if(this.bash>0||this.open>0)return to(0,0);if(this.los&&d<16)return d<2.2?to(0,0):to(dx/d*(this.shots>0?.5:.8),dz/d*(this.shots>0?.5:.8));return null;}
   cease(){this.bash=0;}
-  update(dt){this.open-=dt;if(this.alive&&!this.r.hide.shield&&(this.crawl||this.limb?.armL<=0)){this.G.pieces(this,['shield'],0,4,0);this.r.hide.shield=true;this.turn=0;this.G.sound('clank',this,1);}
+  update(dt){this.open-=dt;if(this.alive&&!this.r.hide.shield&&(this.crawl||this.limb?.armL<=0)){this.G.pieces(this,['shield'],0,4,0);this.r.hide.shield=true;this.slew=0;this.G.sound('clank',this,1);}
     super.update(dt);this.sw=damp(this.sw,this.open>0?1:0,this.open>0?14:5,dt);}
   fight(dt,d,dx,dz,p){const off=Math.abs(angDiff(Math.atan2(dx,dz),this.yaw)),G=this.G;
     if(this.r.hide.shield)return this.gun(dt,d,true);
