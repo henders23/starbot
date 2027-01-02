@@ -1,7 +1,7 @@
 // The in-game display, drawn as the robot's own view of itself: a body scan that loses its armour plates when the robot does,
 // a tracker under its feet, a weapon panel, one aiming mark per gun, and a boss scanner. Mission orders (js/orders.js) keep the top left.
 // It builds itself inside #hud and reads the game; nothing in here changes play.
-import {GUNS,DIVE} from './actors.js';
+import {GUNS,DIVE,SNAP} from './actors.js';
 import {SKIN} from './skins.js';
 import {scanBot,scanGun,tint} from './holo.js';
 import {clamp,damp,rnd} from './util.js';
@@ -123,7 +123,7 @@ export class Hud{
     L(5,'#0007');shape();L(2.2,col);shape();c.fillStyle='#0009';c.beginPath();c.arc(0,0,3.4,0,TAU);c.fill();c.fillStyle=col;c.beginPath();c.arc(0,0,2,0,TAU);c.fill();
     // right: rounds left, or the reload. left: the target's strength
     const A=.62,R=64,bow=(s,k,C)=>{L(6,'#0007');arc(R,s>0?-A:Math.PI-A,s>0?A:Math.PI+A);L(3.5,C);if(k>0){if(s>0)arc(R,A-2*A*k,A);else arc(R,Math.PI-A,Math.PI-A+2*A*k);}},rel=p.rel>0,am=a.m/mag;
-    if(rel)bow(1,1-p.rel/g.rel,AMB);else if(!p.mod.inf){c.globalAlpha=am<.25&&(T*5&1)?1:.8;bow(1,am,am<.25?RED:BONE);c.globalAlpha=1;}if(on&&on.max)bow(-1,clamp(on.hp/on.max,0,1),'#ff6038');
+    if(rel){bow(1,1-p.rel/g.rel,AMB);if(!p.snapped){const k=1-p.rel/g.rel,ok=k>=SNAP[0]&&k<=SNAP[1];L(ok?13:9,ok?'#fff':'#ffd27a');arc(R,A-2*A*SNAP[1],A-2*A*SNAP[0]);}}else if(p.hotN>0&&p.hotGun===p.gun)bow(1,am,'#ffb52e');else if(!p.mod.inf){c.globalAlpha=am<.25&&(T*5&1)?1:.8;bow(1,am,am<.25?RED:BONE);c.globalAlpha=1;}if(on&&on.max)bow(-1,clamp(on.hp/on.max,0,1),'#ff6038');
     if(g.rocket){c.font='700 19px Rajdhani';c.textAlign='left';const d=Math.round(Math.hypot(p.aimPt.x-p.x,p.aimPt.z-p.z))+' m';c.fillStyle='#000a';c.fillText(d,35,41);c.fillStyle=col;c.fillText(d,34,40);}
     if(G.edge.on){const k=G.edge.left,w=T*9&1;L(13,'#0009');arc(86,0,TAU);L(8,w?'#fff':'#ff4a22');arc(86,-TAU/4,-TAU/4+TAU*k);}
     const M=this.mk;if(M){M.t+=dt;const D=M.kill?.34:.18,f=M.t/D;if(f>=1)this.mk=null;else{const s=(M.kill?13:9)+f*(M.kill?14:5),l=M.kill?13:8;for(const[w,C]of[[6,'#0008'],[M.kill?3.6:2.6,M.kill?'#ff3a14':M.head?'#ffd24a':'#fff']]){L(w,C);c.globalAlpha=1-f*f;for(let k=0;k<4;k++){c.save();c.rotate(TAU/8+k*TAU/4);ln(s,0,s+l,0);c.restore();}}c.globalAlpha=1;}}
