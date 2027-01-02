@@ -142,6 +142,7 @@ export function pose(r,st,dt){
     if(st.flail){t1.copy(s1).add(p1.set(sd*.34+.16*Math.sin(r.ph*12+i*2),.3+.25*Math.sin(r.ph*15+i*3),.1+.3*Math.cos(r.ph*10+i)));free=true;}
     else if(st.lift){t1.copy(s1).add(p1.set(sd*.12,.62,.16));free=true;}
     else if(st.crawl&&(!i||st.club||reap||d.fists)){t1.copy(s1).add(p1.set(sd*.14,.34+.2*Math.sin(r.ph*2+i*3.1),.3));free=true;}
+    else if(st.reach&&!st.crawl){const k=st.swing||0,w=Math.sin(r.ph*.9+i*2.2);t1.copy(s1).add(p1.set(sd*(.03-.14*k)+w*.04,-.05+.1*w+(i?.07:-.05)+.5*Math.sin(k*3.1),.5+.12*Math.sin(k*3.1)));free=true;} // arms held out in front
     else if(st.club){const k=st.swing||0;t1.copy(s1).add(p1.set(sd*(.12-.1*k),-.15+.75*Math.sin(k*3.1),.3+.2*Math.sin(k*3.1)));free=true;}
     else if(reap){const sw=st.swing||0,k=i?sw:sw>.5?sw-.3:0;t1.copy(s1).add(p1.set(sd*(.3-k*.75),-.12+.55*Math.sin(k*3.1),.2+.38*Math.sin(k*3.1)));free=true;}
     else if(d.fists){const k=st.swing||0,s=Math.sin(k*3.1);t1.copy(s1).add(p1.set(sd*(.08-.14*s),st.air?.45:-.5+.9*s*(k<.5?1.2:1),.26+.3*s));free=true;}
