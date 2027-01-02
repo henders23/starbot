@@ -53,6 +53,7 @@ Mission type `drop`, played at Big Ugly (scrap), Cold Comfort (ice) and Ember Ga
 - Reusable parts: `SkyShip` (a warship over a planet that can be hit, split and dropped), `Flak`, `GreatGun`.
 - A level with raised floors sets `w.lvl=(x,z)=>height`, so pickups and boss introductions appear on them. Spawn robots there with `{drop: height + .3}` or more.
 - `js/places/land.js` now has `scrap` and `lava` ground as well as desert and ice.
+- When the flak line breaks, `landing()` drops friendly pods onto the field and two robots (Rivet and Clamp, through `G.mates.join(n, crew)`) join for the climb. `w.pads` are lift pads at the foot of the gun that throw you up to the first terrace.
 - Test: `CHEAT=1 node test/planetfall.mjs ember low 0 300 /tmp/p 15` plays it with a simple bot and takes pictures; `node test/planetlook.mjs /tmp/m` shows the three maps.
 
 ## Tower defence and last stands
