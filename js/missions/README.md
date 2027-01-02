@@ -78,6 +78,7 @@ A Capture at any place without its own mission plays `remix` (places.js): three 
 A script may have `loops()` returning `[[name,position,amount,rate]]` for looping sounds to hear this frame.
 
 Tests: `node test/zbot.mjs [easy|normal|hard] [checkpoint] [seconds]` plays the zombie ship, `node test/zshot.mjs high bay,burn` takes pictures.
+- Mazes: `layout(seed, opt)`, `raise()` and `moving()` in js/maze/map.js build a maze of wall panels round clearings you choose. js/maze/kennel.js (pens with gates) is the second example of its use.
 
 ## Friends and scrap arms
 
