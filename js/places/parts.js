@@ -4,7 +4,7 @@ import * as THREE from '../../vendor/three.module.min.js';
 import {Geo} from '../geo.js';
 import {DEF} from '../kit.js';
 import {World} from '../world.js';
-import {uber} from '../gfx.js';
+import {uber,U} from '../gfx.js';
 import {img} from '../skins.js';
 import {seeded} from '../util.js';
 const HP=Math.PI/2,W=0xffffff,BK=0x24272a,GR=0x6a7074;
@@ -171,5 +171,11 @@ function ground(m){const was=m.onBeforeCompile,rk=scan('rock',!m.normalMap).map;
     vec3 n=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));float k=smoothstep(.9,.74,n.y+(sampledDiffuseColor.g-.4)*.25);
     if(k>.001){vec2 u=n.x>n.z?vWP.zy:vWP.xy;vec3 a=texture2D(uRk,u*.11).rgb*.6+texture2D(uRk,u*.027).rgb*.6;sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,a*1.35,k);}}`);};
   const key=m.customProgramCacheKey;m.customProgramCacheKey=()=>'ground'+key();return m;}
+// cold lava: glowing cracks that fade out on the high ground
+function embers(m){const was=m.onBeforeCompile,key=m.customProgramCacheKey;m.onBeforeCompile=(s,r)=>{was.call(m,s,r);s.uniforms.uEm=U.uTime;
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uEm;float eh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float en(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(eh(i),eh(i+vec2(1,0)),f.x),mix(eh(i+vec2(0,1)),eh(i+vec2(1,1)),f.x),f.y);}')
+    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    {vec2 q=vWP.xz*.16;q+=vec2(en(q*1.7),en(q*1.7+9.))*1.3;float a=1.-abs(en(q)*2.-1.),b=1.-abs(en(q*2.3+4.)*2.-1.),d=en(vWP.xz*.035+2.);float k=pow(a,26.)+.5*pow(b,30.)*a;k*=smoothstep(.42,.72,d)*smoothstep(7.,0.,vWP.y)*(.8+.3*en(vec2(uEm*.6,d*9.)));totalEmissiveRadiance+=vec3(5.,1.15,.12)*k;diffuseColor.rgb*=1.-.6*min(1.,k*3.);}`);};
+  m.customProgramCacheKey=()=>'embers'+key();return m;}
 export function mats(w){const a=w.gfx.armor,lo=!w.gfx.q.detail,S=(k,o,chip,ns=1)=>{const t=k==='cloth'?surface('sand'):scan(k,lo);return uber(t,{detail:false,chip,ns,mat:{normalMap:lo&&k!=='ice'?null:t.normal,...o}});},G=(k,f)=>({get(){return mcache[k+lo]??=f();},enumerable:true});
-  w.mats=Object.defineProperties({},{leaf:G('leaf',()=>uber(a,{detail:false,chip:'.01',mat:{side:THREE.DoubleSide}})),cloth:G('cloth',()=>S('cloth',{},'.012',.3)),rock:G('rock',()=>S('rock',{},'.013')),ice:G('ice',()=>S('ice',{emissive:0x0c3446,emissiveIntensity:.55},'.014')),sand:G('sand',()=>ground(S('sand',{},'.015',.9),w)),snow:G('snow',()=>ground(S('snow',{},'.016',.9),w))});}
+  w.mats=Object.defineProperties({},{leaf:G('leaf',()=>uber(a,{detail:false,chip:'.01',mat:{side:THREE.DoubleSide}})),cloth:G('cloth',()=>S('cloth',{},'.012',.3)),rock:G('rock',()=>S('rock',{},'.013')),ice:G('ice',()=>S('ice',{emissive:0x0c3446,emissiveIntensity:.55},'.014')),sand:G('sand',()=>ground(S('sand',{},'.015',.9),w)),snow:G('snow',()=>ground(S('snow',{},'.016',.9),w)),ash:G('ash',()=>embers(ground(S('sand',{},'.015',.9),w)))});}
