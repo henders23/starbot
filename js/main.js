@@ -255,7 +255,7 @@ class Game{
     v.set(ox-fx*this.camD,Math.max(out?-1e9:.18,py-fy*this.camD+.12),oz-fz*this.camD);if(this.camP.lengthSq()===0)this.camP.copy(v);this.camP.lerp(v,1-Math.exp(-28*rdt));if(this.camP.distanceTo(v)>3)this.camP.copy(v);
     const a=this.shakeV*this.shakeV,t=performance.now()*.001;c.position.copy(this.camP);c.position.x+=Math.sin(t*61)*a*.12;c.position.y+=Math.sin(t*73)*a*.12;const bk=Math.min(this.rz,Math.max(0,h.t-this.camD-.3));c.position.x-=fx*bk;c.position.y-=fy*bk;c.position.z-=fz*bk;
     u.set(c.position.x+fx,c.position.y+fy,c.position.z+fz);c.up.set(0,1,0);c.lookAt(u);c.rotateX(this.rp);c.rotateZ((out?this.space.roll:0)+this.rr+Math.sin(t*47)*a*.05+(p.dive?clamp(-(p.tx*-q+p.tz*s),-1,1)*.06*p.tilt:0));
-    const fv=(this.I.aim?50:70+big*9)+this.slowA*-5+(p.dive?4:0)+(out?6+(this.space.bt>0?16:0):0)-this.kick*2+(innerWidth<innerHeight?14:0);c.fov=damp(c.fov,fv,10,rdt);c.updateProjectionMatrix();
+    const fv=(this.I.aim?50:70+big*9)+this.slowA*-5+(p.dive?4:0)+(out?6+(this.space.bt>0?16:0):0)+(p.dive?.jet?12:0)-this.kick*2+(innerWidth<innerHeight?14:0);c.fov=damp(c.fov,fv,10,rdt);c.updateProjectionMatrix();
     // where the crosshair points in the world
     const o={x:c.position.x,y:c.position.y,z:c.position.z,dx:fx,dy:fy,dz:fz};const skip=this.camD+.2;o.x+=fx*skip;o.y+=fy*skip;o.z+=fz*skip;const w=W.ray(o.x,o.y,o.z,fx,fy,fz,out?400:70);let T=w.t,on=null;for(const e of this.enemies)if(e.alive&&!e.out){const g=this.segHit(e,o,T);if(g){T=g.k;on=e;}}
     p.aimPt.set(o.x+fx*T,o.y+fy*T,o.z+fz*T);if(T<1.2&&!on)p.aimPt.set(c.position.x+fx*12,c.position.y+fy*12,c.position.z+fz*12);p.aim.set(p.aimPt.x-p.x,p.aimPt.y-(p.y+lerp(1.45,.5,p.tilt)),p.aimPt.z-p.z).normalize();if(p.aim.x*fx+p.aim.z*fz<.2)p.aim.set(fx,fy,fz);this.aimOn=on;}
