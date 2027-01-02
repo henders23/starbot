@@ -17,7 +17,7 @@ export const THEME={
 
 export class World{
   constructor(gfx,scene,fx){this.gfx=gfx;this.parent=scene;this.fx=fx;this.scene=new THREE.Group();scene.add(this.scene);
-    const d=gfx.q.detail;this.mHull=uber(gfx.hull,{detail:d});this.mFloor=uber(gfx.floor,{detail:true,ns:1.1,refl:true});this.mProp=uber(gfx.armor,{detail:d,ns:.8,chip:'.5'});
+    const d=gfx.q.detail;this.mHull=uber(gfx.hull,{detail:d});this.mFloor=uber(gfx.floor,{detail:true,ns:1.1,refl:true});this.mProp=uber(gfx.armor,{detail:d,ns:.8,chip:'.5'});this.mDeb=uber(gfx.armor,{detail:d,ns:.8,chip:'.5',hot:true});
     this.mGlass=new THREE.MeshStandardMaterial({color:0x9fd4e8,transparent:true,opacity:.16,roughness:.06,metalness:.2,envMapIntensity:.55,depthWrite:false,side:THREE.DoubleSide});
     this.cols=[];this.hash=new Map();this.props=[];this.rooms=[];this.doors=[];this.vents=[];this.sets={};this.spawns={};this.boomQ=[];this.falling=new Set();this.damage=0;this.R=seeded(11);this.cones=[];this.walls=[];this.signs=[];this.anim=[];this.pools=[];this.smokers=new Set();this.shafts=[];}
   // ---- layout ----
@@ -147,9 +147,9 @@ export class World{
     const m=v.sh=new THREE.Mesh(g.build(),this.mHull);m.position.set(p.x,p.y+1.9,p.z);m.rotation.y=Math.atan2(-nx,-nz);m.visible=false;this.scene.add(m);}
   // ---- debris: tiny rigid bodies, sphere collision only ----
   initDebris(n){const g=[bevelBox(1,.55,.8,.06),bevelBox(1,.25,.6,.05,[.5,.6]),new THREE.TetrahedronGeometry(.75)];
-    this.deb=g.map((q,k)=>{const G=new Geo(1.5);G.add(q,0,0,0,0xffffff,k===2?[0,.1,.25]:[.35,.6,0]);const im=new THREE.InstancedMesh(G.build(),this.mProp,n);im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.setColorAt(0,new THREE.Color());this.scene.add(im);return{im,a:[],at:0,n:k===2?Math.round(n*.7):n};});}
+    this.deb=g.map((q,k)=>{const G=new Geo(1.5);G.add(q,0,0,0,0xffffff,k===2?[0,.1,.25]:[.35,.6,0]);const im=new THREE.InstancedMesh(G.build(),this.mDeb,n);im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.setColorAt(0,new THREE.Color());this.scene.add(im);return{im,a:[],at:0,n:k===2?Math.round(n*.7):n};});}
   chunk(x,y,z,vx,vy,vz,s,col,k=0){const D=this.deb[k];let b=D.a[D.at];if(!b)D.a[D.at]=b={q:new THREE.Quaternion(),c:new THREE.Color()};D.at=(D.at+1)%D.n;
-    b.x=x;b.y=y;b.z=z;b.vx=vx;b.vy=vy;b.vz=vz;b.s=s;b.c.set(col);b.l=rnd(12,22);b.w=new THREE.Vector3(rnd(-9,9),rnd(-9,9),rnd(-9,9));b.q.set(rnd(-1,1),rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize();b.impact=null;b.rest=false;b.on=true;return b;}
+    b.x=x;b.y=y;b.z=z;b.vx=vx;b.vy=vy;b.vz=vz;b.s=s;b.c.set(col);b.l=rnd(12,22);b.w=new THREE.Vector3(rnd(-9,9),rnd(-9,9),rnd(-9,9));b.q.set(rnd(-1,1),rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize();b.impact=null;b.hot=0;b.rest=false;b.on=true;return b;}
   // shared integrator for debris and robot parts
   body(b,dt,r){if(this.ship&&this.game.space.free(b.x,b.y,b.z)){b.rest=false;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;World.spin(b,dt);return;}if(b.rest&&!this.vents.length&&!this.zones?.length){if(b.chk===undefined||(b.chk-=dt)<0){b.chk=.4;if(this.ground(b.x,b.z,.02,b.y)<b.y-r-.12)b.rest=false;}return;}
     for(const v of this.vents){const dx=v.x-b.x,dy=v.y-b.y,dz=v.z-b.z,q=Math.hypot(dx,dy,dz);if(q<15){const f=dt*190/(q+1.5);b.vx+=dx/q*f;b.vy+=dy/q*f+dt*6;b.vz+=dz/q*f;b.rest=false;if(q<1.3){b.out=true;}}}
@@ -161,7 +161,7 @@ export class World{
     b.y+=b.vy*dt;const g=this.ground(b.x,b.z,.02,Math.max(oy,b.y)+.05)+r*.6;
     if(b.y<g){b.y=g;if(b.vy<-3&&(b.impact||b.clk))this.game.sound(b.impact||'clank',b,.8);b.vy=b.vy<-1.2?-b.vy*.34:0;b.vx*=.68;b.vz*=.68;b.w.multiplyScalar(.55);if(Math.abs(b.vx)+Math.abs(b.vz)<.25&&b.vy===0)b.rest=true;}
     World.spin(b,dt);}
-  static QT=new THREE.Quaternion();
+  static QT=new THREE.Quaternion();static HC=new THREE.Color();
   static spin(b,dt){const w=b.w,l=w.length();if(l>.05){World.QT.setFromAxisAngle(w.clone().multiplyScalar(1/l),l*dt);b.q.premultiply(World.QT);}}
   // ---- per-frame ----
   update(dt,t){
@@ -176,7 +176,7 @@ export class World{
     for(const p of this.smokers)if(Math.random()<dt*9){this.fx.smoke(p.x+rnd(-.5,.5)*p.h[0],p.y+p.h[1]*.7,p.z+rnd(-.5,.5)*p.h[2],1,1.1,.06);if(Math.random()<.4)this.fx.add(P.FIRE,p.x+rnd(-.6,.6)*p.h[0],p.y+p.h[1]*.6,p.z+rnd(-.6,.6)*p.h[2],0,1.5,0,.6,.3,.55,3.2,3.2,3.2,1,-.6);}
     for(const f of this.anim)f(dt,t);
     const o=World.O;
-    for(const D of this.deb){let n=0;for(const b of D.a){if(!b.on)continue;b.l-=dt;if(b.l<=0){b.on=false;continue;}this.body(b,dt,b.s*.5);const s=b.s*Math.min(1,b.l*1.5);o.position.set(b.x,b.y,b.z);o.quaternion.copy(b.q);o.scale.setScalar(s);o.updateMatrix();D.im.setMatrixAt(n,o.matrix);D.im.setColorAt(n,b.c);n++;}
+    for(const D of this.deb){let n=0;for(const b of D.a){if(!b.on)continue;b.l-=dt;if(b.l<=0){b.on=false;continue;}this.body(b,dt,b.s*.5);const s=b.s*Math.min(1,b.l*1.5);o.position.set(b.x,b.y,b.z);o.quaternion.copy(b.q);o.scale.setScalar(s);o.updateMatrix();D.im.setMatrixAt(n,o.matrix);if(b.hot>.04){b.hot*=Math.exp(-dt*.55);const h=b.hot;World.HC.setRGB(b.c.r+1.2*h+5*h*h*h,b.c.g+.1*h+2.3*h*h*h,b.c.b+.5*h**5);D.im.setColorAt(n,World.HC);}else D.im.setColorAt(n,b.c);n++;}
       D.im.count=n;D.im.visible=n>0;if(n){D.im.instanceMatrix.needsUpdate=D.im.instanceColor.needsUpdate=true;}}
     this.grid.step();
     for(const d of this.doors)this.doorStep(d,dt);}
