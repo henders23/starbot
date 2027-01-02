@@ -17,7 +17,7 @@ export class Fx{
         void main(){q=position.xy;c=iC;ty=iV.w;e=iV.yz;lt=vec3(1.);vec3 p=iP.xyz;
         if(ty>1.5&&ty<2.5){p+=vec3(position.x,0.,position.y)*iP.w;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);return;}
         // smoke takes its brightness from the baked room light
-        if(ty>.5&&ty<1.5)lt=min(texture2D(uLG,(p.xz-uLGR.xy)*uLGR.zw).rgb*mix(1.,.45,smoothstep(3.,12.,p.y)),vec3(5.))*.55+.16+uDay;
+        if(ty>.5&&ty<1.5){c.a*=smoothstep(.6,5.5,-(viewMatrix*vec4(p,1.)).z);}if(ty>.5&&ty<1.5)lt=min(texture2D(uLG,(p.xz-uLGR.xy)*uLGR.zw).rgb*mix(1.,.45,smoothstep(3.,12.,p.y)),vec3(5.))*.55+.16+uDay;
         vec4 m=viewMatrix*vec4(p,1.);
         if(ty>2.5&&ty<3.5){vec3 v=(viewMatrix*vec4(iV.xyz,0.)).xyz;vec3 s=cross(v,m.xyz);s/=max(length(s),1e-4);m.xyz+=v*position.y*.5+s*position.x*iP.w;}
         else{float a=iV.x,cs=cos(a),sn=sin(a);m.xy+=mat2(cs,sn,-sn,cs)*position.xy*iP.w;}
