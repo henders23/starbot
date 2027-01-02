@@ -40,7 +40,7 @@ export function planetMap(w,op){const id=placeOf(op),C=PLACE[id],R=seeded((op.se
   if(lava)r.th={...r.th,trim:0x15100e};
   const s=new Spot(w,r,{R}),g=r.g,T=B.rock[0];
   // ---- dressing, planet by planet ----
-  const near=(x,z,d)=>C.flak.some(f=>Math.hypot(f[0]-x,f[1]-z)<d)||x>22&&Math.abs(z)<24||Math.hypot(x+54,z)<5,put=(t,L,ry=0,o)=>s.many(t,L.filter(q=>!near(q[0],q[1],3.6)),ry,o),scatter=(t,n,x0,x1,o)=>{for(let i=0,k=0;i<n&&k<200;k++){const x=x0+R()*(x1-x0),z=(R()-.5)*(D0-8);if(near(x,z,4.2)||!w.free(x,z)||banks.some(b=>Math.abs(x-b[0])<2.6&&Math.abs(z-b[1])<b[3]+1.6))continue;s.one(t,x,z,R()*6.28,{any:1,...o});i++;}};
+  const near=(x,z,d)=>x>10&&Math.abs(z)<8||C.flak.some(f=>Math.hypot(f[0]-x,f[1]-z)<d)||x>22&&Math.abs(z)<24||Math.hypot(x+54,z)<5,put=(t,L,ry=0,o)=>s.many(t,L.filter(q=>!near(q[0],q[1],3.6)),ry,o),scatter=(t,n,x0,x1,o)=>{for(let i=0,k=0;i<n&&k<200;k++){const x=x0+R()*(x1-x0),z=(R()-.5)*(D0-8);if(near(x,z,4.2)||!w.free(x,z)||banks.some(b=>Math.abs(x-b[0])<2.6&&Math.abs(z-b[1])<b[3]+1.6))continue;s.one(t,x,z,R()*6.28,{any:1,...o});i++;}};
   if(ice){scatter('spire',11,-68,20,{tint:0xd8ecf6});scatter('icerock',20,-70,20,{tint:0xd8ecf6});scatter('drill',2,-30,18);scatter('icicle',14,-70,18,{tint:0xd8ecf6});put('cryo',[[-20,3],[16,11]]);for(const[x,z]of[[-22,-8],[-8,13],[14,-9],[17,31],[-48,16],[-22,29]]){w.chaos.geyser(x,z,rnd(6,10));g.ring(x,.02,z,1.45,.22,0xa9c4d2,[0,.3,0],{rx:HP,s:26}).cyl(x,-.03,z,1.3,1.3,.08,0x0e2a38,[0,.1,.1],{s:24});}}
   else{scatter('rock',lava?15:9,-70,20,{tint:T});scatter('boulder',lava?13:7,-70,20,{tint:T});}
   if(!ice&&!lava){scatter('scrap',6,-66,18);scatter('container',9,-62,18);scatter('reel',5,-48,18);scatter('loader',3,-40,18);}
@@ -69,7 +69,7 @@ export function planetMap(w,op){const id=placeOf(op),C=PLACE[id],R=seeded((op.se
   g.box(62.3,T2+.55,0,1.2,1.1,3.4,BK,DK,{b:.1}).box(61.75,T2+1.25,0,.5,.1,3.2,GR,MT,{b:.03,rz:.5}).box(62.6,T2+1.75,0,.16,1,3.2,0x0c1a20,DK,{b:.04});for(let i=0;i<5;i++)g.box(62.5,T2+1.75,-1.25+i*.62,.03,.5+.2*(i%2),.5,i===2?0xff6a30:0x5fdcff,GL(2.4),{b:.02});w.solid(61.6,T2,-1.8,63,T2+1.2,1.8,nn);block(61.6,-1.8,63,1.8);block(43.2,-6.8,57,6.8);w.solid(44.4,T2,-5.6,55.8,T2+3,5.6,nn);
   for(const[x,z]of[[34,-16],[34,16],[67,-12],[67,12],[67,0],[41,-9.5],[41,9.5],[60,-10],[60,10]])w.light(x,z,10,0xffb070,1.3);
   // crates and barrels on the decks, for cover
-  for(const[t,x,z]of[['crate',33,-9],['crate',33,-10.3],['crate',33.2,9.6],['barrel',35.6,-15],['barrel',35.8,15.4],['ammobox',34,-17.6],['ammobox',34,17.6],['container',42,-18],['container',41,18],['crate',61,-16.4],['crate',61,16.4],['barrel',67.6,-8],['barrel',67.6,8]])s.one(t,x,z,0,{any:1,y:T1+w.defH(t)});
+  for(const[t,x,z]of[['crate',33,-9],['crate',33,-10.3],['crate',33.2,9.6],['barrel',35.6,-15],['barrel',35.8,15.4],['ammobox',32.6,-13],['ammobox',32.6,13],['container',66.5,2],['crate',39.5,-18.2],['crate',39.5,18.2],['crate',61,-16.4],['crate',61,16.4],['barrel',67.6,-8],['barrel',67.6,8]])s.one(t,x,z,0,{any:1,y:T1+w.defH(t)});
   for(const[t,x,z]of[['crate',40,-11],['crate',40,11],['barrel',62,-11],['barrel',62,11],['ammobox',61,7],['ammobox',61,-7],['gas',58,-8.4],['gas',42,8.2]])s.one(t,x,z,0,{any:1,y:T2+w.defH(t)});
   // where loose things lie: the deck above ground level, if there is one here
   w.deck=(x,z)=>x>E[0]&&x<E[2]&&z>E[1]&&z<E[3]?T2:x>54.6&&x<58.6&&Math.abs(z)<17?T2:x>45&&x<54.6&&Math.abs(z)>13&&Math.abs(z)<17?T1+Math.min(10,Math.floor((x-45)/.96)+1)*.48:x>A[0]&&x<A[2]&&z>A[1]&&z<A[3]?T1:x>20.4&&x<=30&&Math.abs(z)<4?Math.min(10,Math.floor((x-20.4)/.96)+1)*.48:0;
@@ -176,7 +176,7 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
   // ---- the two fleets ----
   const F=(k,len,at,yaw,o={})=>{const s=new SkyShip(W,k,{len,at,yaw,...o});return s;};
   S.fleet=[F('escort',210,[-150,225,70],.35),F('escort',190,[-30,275,-170],.9),F('escort',200,[70,320,130],.2)];
-  S.foes=C.foes.map(([k,len,at],i)=>F(k,len,at,i?-.5:.7,{full:true,hp:C.hits}));
+  S.foes=C.foes.map(([k,len,at],i)=>F(k,len,at,at[2]<0?-.7:.85,{full:true,hp:C.hits}));
   const mk=gun.dir(V()).multiplyScalar(330).add(gun.piv);S.victim=F('escort',240,[mk.x,mk.y,mk.z],.75,{full:true});S.fleet.push(S.victim);
   const war=dt=>{for(const s of S.fleet){s.update(dt,G);if((!s.mv||s.alive)&&Math.random()<dt*(lowQ?2:4)){const q=s.at(rnd(-.35,.3),rnd(0,.05),rnd(-.05,.05),v);fx.add(P.FIRE,q.x,q.y,q.z,rnd(-2,2),5,rnd(-2,2),rnd(.8,1.5),9,15,3,3,3);fx.add(P.SMOKE,q.x,q.y+5,q.z,rnd(-3,3),7,rnd(-3,3),rnd(3,5),9,30,.06,.055,.05,.6,0,.1);}}
     for(const s of S.foes)s.update(dt,G);
@@ -219,10 +219,10 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
   const air=k=>{if(S.air)return;
     if(k==='ugly')S.air=G.air.raid({fighters:2,bombs:true,hp:.85,gap:2});
     if(k==='ember')S.air=G.air.raid({fighters:4,hp:.7,gap:2.4,bombs:true});
-    if(k==='comfort'){S.air=G.air.raid({corvette:1,drops:true,maxDrops:2,from:HP});const c=G.boss=S.air.craft[0];later(2,()=>c.alive&&ord({icon:'break',urgent:true,head:C.name,text:'Shoot down the corvette',sub:'Take out its side guns, then its engines',kill:[...S.air.turrets,...S.air.engines]}));}
+    if(k==='comfort'){S.air=G.air.raid({corvette:1,drops:true,maxDrops:2,from:HP,crashAt:{x:-32,z:-29}});const c=G.boss=S.air.craft[0];later(2,()=>c.alive&&ord({icon:'break',urgent:true,head:C.name,text:'Shoot down the corvette',sub:'Take out its side guns, then its engines',kill:[...S.air.turrets,...S.air.engines]}));}
     G.say(k==='comfort'?'Corvette overhead':'Fighters inbound');};
   const gunship=()=>{const f=S.flak.filter(f=>f.alive),t=pick(f);S.air2=G.air.raid({gunship:1,around:t&&{x:t.x-8,z:t.z*.6},crashAt:t&&{x:t.x,z:t.z}});S.tgt=t;const c=G.boss=S.air2.craft[0];G.say('Gunship');later(3,()=>c.alive&&G.say('Drop it on the last guns'));};
-  S.onFlak=f=>{if(S.ph!=='line')return;const n=S.flak.filter(q=>q.alive).length;S.left=n;G.freeze(.08);later(.9,()=>{supply('hp',true);supply('ammo');supply('nade');});G.say(n?n===1?'One flak gun left':n+' flak guns left':'Flak line broken');
+  S.onFlak=f=>{if(S.ph!=='line')return;const n=S.flak.filter(q=>q.alive).length;S.left=n;G.freeze(.08);G.ammo(.3);later(.9,()=>{supply('hp',true);supply('ammo');supply('nade');});G.say(n?n===1?'One flak gun left':n+' flak guns left':'Flak line broken');
     if(id==='ugly'&&n<=3)later(2,()=>air('ugly'));if(id==='ember'&&n<=3)later(2,()=>air('ember'));if(id==='ember'&&n===2)later(7,()=>S.ph==='line'&&!S.air2&&S.flak.some(f=>f.alive)&&gunship());if(id==='comfort'&&!n)later(2.5,()=>air('comfort'));};
   const lining=dt=>{S.sup-=dt;if(S.sup<0){S.sup=rnd(11,15);if(G.pick.length<9){supply('ammo');if(p().hp<60)supply('hp',true);}}
     S.sp-=dt;if(S.sp<0&&S.n>0&&foot()<(lowQ?4:5)+(op.threat>3?1:0)&&!(id==='comfort'&&S.air&&foot()>1)){S.sp=rnd(1.5,3.2)/more;S.n--;drop();}
@@ -232,7 +232,7 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
 
   // ---- 3: the gun fires ----
   const awe=()=>{S.ph='awe';S.t=0;G.say('');S.hush=true;const q=p();q.held=true;G.sound('alarm');
-    const sh=S.victim,a=V(-14,2.4,10);cine((c,rdt)=>{const t=S.t;if(t<2.4){const k=ss(t/2.4);c.fov=60;c.position.set(lerp(20,25,k),lerp(2.2,3.4,k),lerp(-7,-9,k));const m=gun.tip(lerp(14,50,k),v);c.lookAt(m.x,m.y,m.z);}else{const g=sh.g.position;c.fov=damp(c.fov,t<3.4?58:46,2,rdt);c.position.copy(a);S.look=S.look||V().copy(g);S.look.lerp(g,1-Math.exp(-5*rdt));c.lookAt(S.look.x,Math.max(S.look.y,8),S.look.z);}});};
+    const sh=S.victim,a=V(-14,7,10);cine((c,rdt)=>{const t=S.t;if(t<2.4){const k=ss(t/2.4);c.fov=60;c.position.set(lerp(6,11,k),lerp(4,6,k),lerp(9,5,k));const m=gun.tip(lerp(14,50,k),v);c.lookAt(m.x,m.y,m.z);}else{const g=sh.g.position;c.fov=damp(c.fov,t<3.4?58:46,2,rdt);c.position.copy(a);S.look=S.look||V().copy(g);S.look.lerp(g,1-Math.exp(-5*rdt));c.lookAt(S.look.x,Math.max(S.look.y,8),S.look.z);}});};
   const awing=dt=>{const t=S.t;gun.ch=t<2?ss(t/1.9):gun.ch;if(t>2&&!S.a1){S.a1=1;boomGun(S.victim,()=>{const s=S.victim;G.space.flash=.5;G.shake(.8);G.sound('finalBlast');const c=s.at(0,0,0);for(let i=0;i<6;i++){const q=s.at(rnd(-.3,.3),0,0);fx.burst(q.x,q.y,q.z,rnd(20,40));}fx.add(P.RING,c.x,c.y,c.z,0,0,0,1.4,20,170,6,4,2,.8);s.S.snap('reactor',{speed:12});s.S.punch(0,0,0,26,40);s.alive=false;const vel=V(-14,2,-10);s.mv=d=>{vel.y-=17*d;s.pos.addScaledVector(vel,d);s.roll+=d*.16;s.pitch-=d*.13;if(Math.random()<d*40){const q=s.at(rnd(-.4,.4),0,0,v);fx.add(P.FIRE,q.x,q.y,q.z,0,6,0,1.3,14,24,3,3,3);fx.add(P.SMOKE,q.x,q.y,q.z,0,5,0,4,12,34,.05,.045,.042,.7,0,0);}
         if(s.pos.y<14&&!s.dn){s.dn=1;s.mv=()=>{};S.crash={x:s.pos.x,z:s.pos.z};downed(s.pos.x,s.pos.z);}};});}
     if(t>8.6||S.skip&&S.a1)climb();};
@@ -245,13 +245,13 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
 
   // ---- 4: the climb ----
   const PW=[[62,-15.3],[62,15.3]];
-  const climb=()=>{S.hush=false;S.skip=false;S.ph='climb';S.t=0;S.ch=0;S.gt=8;S.sp=5;S.sup=12;S.n=Math.round((15+hard*3)*more);const q=p();q.held=false;cine(null);G.checkpoint(1);supply('hp');supply('ammo');
+  const climb=()=>{S.hush=false;S.skip=false;S.ph='climb';S.t=0;S.ch=0;S.gt=8;S.sp=5;S.sup=12;S.n=Math.round((15+hard*3)*more);const q=p();q.held=false;cine(null);G.checkpoint(1);G.ammo(.6);supply('hp');supply('ammo');
     if(q.x>19||Math.abs(q.z)>30)put(16,0,HP);q.yaw=Math.atan2(25-q.x,-q.z);S.victim.alive=false;
     S.pow=PW.map(([x,z])=>{const g=new Geo(.3),o=C.paint;g.cyl(0,-1.2,0,1.3,1.5,.5,o[1],DK,{s:26}).cyl(0,.1,0,.72,.72,2.4,0x58e8ff,GL(2.6),{s:22}).cyl(0,1.45,0,1.3,1.1,.5,o[0],MT,{s:26});for(let i=0;i<5;i++){const a=i*1.257;g.box(Math.cos(a)*1.1,.1,Math.sin(a)*1.1,.3,2.5,.26,o[0],MT,{ry:-a,b:.05});}return new Target(G,{at:[x,T1+1.45,z],h:[1.2,1.45,1.2],hp:520,n:'Power unit',kind:'power',geo:g,pts:900000,boom:5,cold:true,dead:()=>power(x,z)});});
     S.wall=[-1,1].map(k=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(4,3.6).rotateY(-HP),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{t:{value:0},k:{value:1}},vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 q;uniform float t,k;void main(){float w=sin(q.y*40.-t*7.)*.5+.5,e=pow(max(abs(q.x-.5),abs(q.y-.5))*2.,7.);gl_FragColor=vec4(vec3(.15,.8,1.2)*(.22+w*.2+e*1.8)*k,1.);}'}));m.position.set(44.7,T1+1.8,k*15);W.scene.add(m);W.close(43.5,k>0?13:-17,45,k>0?17:-13,3);return{m,c:W.solid(44.4,T1,k>0?13:-17,45,T1+3.6,k>0?17:-13,{nonav:true}),k};});
     ord({icon:'go',head:C.name,text:'Climb the gun',sub:'It will keep firing. Take the stairs at the front',at:arrow(33,0),label:'Stairs',reach:5,onDone:()=>{ord({icon:'break',head:C.name,text:'Destroy both power units',sub:'They feed the barriers on the upper stairs',kill:S.pow.filter(f=>f.alive)});}});
     for(let i=0;i<5;i++)on(SP1.slice(0,6),i===4?'hunter':'trooper',.4);};
-  const power=(x,z)=>{if(S.ph!=='climb')return;G.say('Power unit destroyed');G.sound('barrier');supply('hp',true);supply('ammo',true);const n=S.pow.filter(f=>f.alive).length;
+  const power=(x,z)=>{if(S.ph!=='climb')return;G.say('Power unit destroyed');G.ammo(.35);G.sound('barrier');supply('hp',true);supply('ammo',true);const n=S.pow.filter(f=>f.alive).length;
     if(n){later(1.2,()=>{if(C.boss){const e=G.boss=on([[35,0],[34,-14],[34,14]],C.boss,9);e.hp*=(op.bossHp||1)*.7;e.max=e.hp;G.intro(e);}else for(let i=0;i<2;i++)on(SP1,'heavy',9);});return;}
     for(const w of S.wall){W.remove(w.c);W.close(43.5,w.k>0?13:-17,45,w.k>0?17:-13,-3);w.off=1;}G.sound('barrier');S.ph='deck';S.sp=6;S.n=Math.round(6*more);ord({icon:'go',head:C.name,text:'Take the firing room',sub:'Up the side stairs, behind the gun',at:[60.7,T2+1,0],label:'Firing room'});for(const k of['trooper','hunter','trooper','crusher','trooper'])on(SP2,k,.4);};
   const climbing=dt=>{const q=p();for(const o of S.pow)o.off=S.ph==='climb'&&!S.up;if(q.y>3.4)S.up=1;S.sup-=dt;if(S.sup<0){S.sup=rnd(11,15);if(G.pick.length<9){supply('ammo',true);if(q.hp<60)supply('hp',true);}}
@@ -273,7 +273,7 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
     // the big one
     const was=A.rel;A.rel=Math.max(0,A.rel-dt/2.3);if(was>0&&!A.rel)G.sound('reloadDone');gun.ch=clamp(1-A.rel*1.4,0,1);const I=G.I,go=A.t>3.4&&G.state==='play';
     if(go&&I.fire&&!A.rel){A.rel=1;G.stats.shells=(G.stats.shells||0)+1;G.stats.shots++;G.sound('bigGunFire');G.shake(1);G.space.flash=.12;const{p:m,d:e}=gun.fire();(S.sh||=[]).push({p:m.clone(),d:e.clone(),t:1.4});}
-    for(let i=(S.sh||[]).length-1;i>=0;i--){const s=S.sh[i],b=s.p.clone().addScaledVector(s.d,700*dt);let hit=null;for(const f of S.foes)if(f.alive){const h=f.hit(s.p,b);if(h){hit=[f,h];break;}}
+    for(let i=(S.sh||[]).length-1;i>=0;i--){const s=S.sh[i],b=s.p.clone().addScaledVector(s.d,700*dt);let hit=null;for(const f of S.foes)if(f.alive){const h=f.hit(s.p,b);if(h){const c=f.at(-.04,0,0).sub(s.p);hit=[f,h,c.addScaledVector(s.d,-c.dot(s.d)).length()<f.len*.06];break;}}
       for(const m of A.msl)if(m.hp>0&&segd(m.p,s.p,b)<9)m.hp=0;
       if(hit){S.sh.splice(i,1);struck(...hit);continue;}s.p.copy(b);s.t-=dt;if(s.t<0){S.sh.splice(i,1);S.puff(b.x,b.y,b.z,3);continue;}fx.streak(b.x,b.y,b.z,s.d.x*34,s.d.y*34,s.d.z*34,1.1,14,8,3);fx.add(P.SMOKE,b.x,b.y,b.z,0,0,0,1.4,2,6,.5,.46,.42,.4);}
     // flak on the right button
@@ -289,7 +289,7 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
     for(const f of L){const q=f.at(-.04,0,0,v);fx.add(P.GLOW,q.x,q.y,q.z,0,0,0,.06,26+Math.sin(G.time*7)*7,20,1.2,3.4,5,.8);}};
   const segd=(c,a,b)=>{const d=b.clone().sub(a),k=clamp(c.clone().sub(a).dot(d)/d.lengthSq(),0,1);return d.multiplyScalar(k).add(a).distanceTo(c);};
   const gunLost=()=>{const q=p();G.sound('finalBlast');G.space.flash=1;cine(null);for(let i=0;i<8;i++)fx.blast(GX+rnd(-7,7),T2+rnd(1,10),rnd(-7,7),rnd(4,8));q.held=false;q.inv=0;S.ph='lost';q.hp=.1;q.inv=0;q.hurt(99,GX,0);};
-  const struck=(f,h)=>{const L=f.len,crit=Math.abs(h.x/L+.04)<.075,at=h.clone().applyMatrix4(f.g.matrixWorld);f.hp-=crit?2:1;G.stats.shellHits=(G.stats.shellHits||0)+1;G.stats.hits++;G.hitMark(true);G.sound('boomBig');G.sound('hullGroan',null,.8);G.say(crit?'Reactor hit':'Direct hit');fx.burst(at.x,at.y,at.z,34);fx.burst(at.x,at.y,at.z,20);G.space.flash=.25;f.S.punch(h.x,h.y,h.z,L*.06,34);f.S.fire(h.x,h.y,h.z,9);W.damage+=18e6;
+  const struck=(f,h,crit)=>{const L=f.len,at=h.clone().applyMatrix4(f.g.matrixWorld);f.hp-=crit?2:1;G.stats.shellHits=(G.stats.shellHits||0)+1;G.stats.hits++;G.hitMark(true);G.sound('boomBig');G.sound('hullGroan',null,.8);G.say(crit?'Reactor hit':'Direct hit');fx.burst(at.x,at.y,at.z,34);fx.burst(at.x,at.y,at.z,20);G.space.flash=.25;f.S.punch(h.x,h.y,h.z,L*.06,34);f.S.fire(h.x,h.y,h.z,9);W.damage+=18e6;
     if(f.hp>0){f.cut=(f.cut||0)+1;if(f.cut===1)later(.25,()=>f.S.snap('guns',{speed:9})&&bodyFall(f));else for(const n of['wingL','podL','armL','finL','wingR','podR','armR','finR'])if(f.S.breakOff(n,{speed:10})){bodyFall(f);break;}return;}
     f.alive=false;A.msl.length=0;G.freeze(.12);G.sound('finalBlast');for(let i=0;i<9;i++)later(i*.13,()=>{const q=f.at(rnd(-.4,.3),0,0);fx.burst(q.x,q.y,q.z,rnd(24,48));});
     if(S.foes.some(s=>s.alive)){f.S.snap('reactor',{speed:14});bodyFall(f);const w=V(8,1,Math.sign(f.pos.z)*-5);f.mv=d=>{w.y-=9*d;f.pos.addScaledVector(w,d);f.roll+=d*.1;f.pitch-=d*.08;if(f.pos.y<5&&!f.dn){f.dn=1;f.mv=()=>{};downed(f.pos.x,f.pos.z);}};G.say('One down');return;}
@@ -297,16 +297,16 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
   const bodyFall=f=>{for(const B of f.S.bodies)if(B.moving&&!B.fall)B.fall=7;};
 
   // ---- 6: it is coming down ----
-  const brk=f=>{S.ph='break';S.t=0;S.last=f;f.S.snap('reactor',{speed:10,keep:'fore'});bodyFall(f);G.sound('warshipFall');dropOn(f);body.remove('pfgun');const e=eye(V());S.cl=null;cine((c,rdt)=>{const q=f.g.position;S.cl=S.cl||V().copy(q);S.cl.lerp(q,1-Math.exp(-4*rdt));c.fov=damp(c.fov,50,2,rdt);c.position.set(e.x,e.y+3,e.z);c.lookAt(S.cl.x,S.cl.y,S.cl.z);});};
+  const brk=f=>{S.ph='break';S.t=0;S.last=f;f.S.snap('reactor',{speed:10,keep:'aft'});bodyFall(f);G.sound('warshipFall');dropOn(f);body.remove('pfgun');const e=eye(V());S.cl=null;cine((c,rdt)=>{const q=f.g.position;S.cl=S.cl||V().copy(q);S.cl.lerp(q,1-Math.exp(-4*rdt));c.fov=damp(c.fov,50,2,rdt);c.position.set(e.x,e.y+3,e.z);c.lookAt(S.cl.x,S.cl.y,S.cl.z);});};
   const RUN=21;
-  const dropOn=f=>{const a=f.pos.clone(),y0=f.yaw,y1=Math.atan2(a.z,GX-a.x),p0=f.pitch,N=f.len*.4,b=V(GX+4-Math.cos(y1)*Math.cos(.72)*N,T2+6+Math.sin(.72)*N,Math.sin(y1)*Math.cos(.72)*N);S.ft=0;f.mv=dt=>{S.ft+=dt;const k=clamp(S.ft/RUN,0,1),m=Math.pow(k,1.9);f.pos.lerpVectors(a,b,m);f.pos.y+=Math.sin(k*Math.PI)*46;f.yaw=y0+angDiff(y1,y0)*ss(k*1.3);f.pitch=lerp(p0,-.72,ss(k));f.roll=k*.5;
+  const dropOn=f=>{const a=f.pos.clone(),y0=f.yaw,y1=Math.atan2(a.z,GX-a.x),p0=f.pitch,N=f.len*.03,b=V(GX+4-Math.cos(y1)*Math.cos(.72)*N,T2+6+Math.sin(.72)*N,Math.sin(y1)*Math.cos(.72)*N);S.ft=0;f.mv=dt=>{S.ft+=dt;const k=clamp(S.ft/RUN,0,1),m=Math.pow(k,1.9);f.pos.lerpVectors(a,b,m);f.pos.y+=Math.sin(k*Math.PI)*46;f.yaw=y0+angDiff(y1,y0)*ss(k*1.3);f.pitch=lerp(p0,-.72,ss(k));f.roll=k*.5;
       if(Math.random()<dt*(lowQ?30:60)){const q=f.at(rnd(-.1,.42),rnd(-.03,.03),0,v),s=rnd(.7,1.3);fx.add(P.FIRE,q.x,q.y,q.z,0,9,0,1.1,13*s,24*s,3,3,3);fx.add(P.SMOKE,q.x,q.y+6,q.z,rnd(-4,4),12,rnd(-4,4),3.6,13*s,38*s,.05,.045,.04,.7,0,0);}
       if(k>=1)impact(f);};};
   const run=()=>{S.ph='run';S.t=0;G.checkpoint(3);put(58.6,8.6,-HP);cine(null);const q=p();q.hp=Math.max(q.hp,80);S.n=4;S.sp=1;G.orders.gauge();G.alarm=true;G.sound('alarm');G.say('It is coming down on you');ord({icon:'escape',urgent:true,head:C.name,text:'Get off the gun',sub:'Jump down and run west',at:[6,1,0],label:'Clear',trail:true,time:RUN-S.ft-.3});};
   const running=dt=>{const q=p(),k=S.ft/RUN;G.shake(dt*(1+k*4));S.sp-=dt;if(S.sp<0){S.sp=rnd(.7,1.3)*(1.3-k*.6);const a=rnd(6.28),r=rnd(3,13);S.shell([rnd(60,120),rnd(80,140),rnd(-50,50)],clamp(q.x+q.vx*1.4+Math.sin(a)*r,-60,70),clamp(q.z+q.vz*1.4+Math.cos(a)*r,-35,35),1.7,3.6,42,{big:1});}
     U.uAmb.value.copy(W.look.amb).multiplyScalar(1-.45*ss((k-.5)*2));if(!S.cl2&&q.x<14){S.cl2=1;G.orders.cur?.done?.();ord({icon:'escape',urgent:true,text:'Keep running',sub:'Do not look back'});}};
   const impact=f=>{if(S.ph==='end'||S.ph==='lost')return;f.mv=()=>{};const q=p(),d=Math.hypot(q.x-GX,q.z),out=q.alive&&!(d<32||q.x>24);S.ph='end';S.t=0;G.space.flash=1;G.shake(1);G.sound('warshipFall');G.sound('finalBlast');G.alarm=false;U.uAmb.value.copy(W.look.amb);
-    gun.ty=gun.yaw+.7;gun.tp=-.12;gun.slew=2;f.S.punch(f.len*.4,0,0,f.len*.1,40);
+    gun.ty=gun.yaw+.7;gun.tp=-.12;gun.slew=2;
     for(let i=0;i<16;i++)later(i*.1,()=>{fx.blast(GX+rnd(-22,22),rnd(2,18),rnd(-20,20),rnd(6,11));G.shake(.8);if(i%3===0)G.sound('boomBig');});for(let i=0;i<3;i++)fx.add(P.RING,GX,6+i*5,0,0,0,0,1.5+i*.4,10,120,7,4,1.8,.8);
     for(let i=0;i<70;i++){const a=rnd(6.28),s=rnd(10,34);fx.add(P.SMOKE,GX+Math.cos(a)*12,rnd(1,8),Math.sin(a)*12,Math.cos(a)*s,rnd(0,7),Math.sin(a)*s,rnd(2.4,5),4,15,.3,.26,.22,.55,0,.7);}for(let i=0;i<60;i++)W.chunk(GX+rnd(-16,16),rnd(3,16),rnd(-14,14),rnd(-22,10),rnd(6,20),rnd(-16,16),rnd(.4,1.5),pick([0x2a2623,0x5a5048,0x6a7074]),1);
     (S.col||=[]).push({x:GX+6,y:16,z:0});for(const e of G.enemies)if(e.alive&&Math.hypot(e.x-GX,e.z)<40)G.kill(e,rnd(-5,5),8,rnd(-5,5),'hack');
