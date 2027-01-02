@@ -1,6 +1,6 @@
 // The Kraken: your ship stops for repairs, the windows go dark, and the dark opens an eye.
 // Bridge, gun deck, hold, reactor, then outside to finish it. The machine itself is in js/kraken.js, and the ship is an escort.
-//   checkpoints: 1 gun deck, 2 hold, 3 reactor, 4 outside
+//   checkpoints: 1 gun deck, 2 hold, 3 reactor, 4 outside, 5 the eye
 import * as THREE from '../../vendor/three.module.min.js';
 import {Geo} from '../geo.js';
 import {clamp,damp,lerp,rnd,pick,smooth} from '../util.js';
@@ -9,6 +9,7 @@ import {kit} from '../levels.js';
 import {Ship,CUTS,shatterRoom} from '../breakup.js';
 import {Target} from '../space.js';
 import {Kraken} from '../kraken.js';
+import {GUNS} from '../actors.js';
 const HP=Math.PI/2,TAU=Math.PI*2,MT=[.4,.5,0],DK=[.7,.5,0],CH=[.95,.25,0],GL=g=>[0,.5,g],L=620,X1=CUTS.guns*L,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const row=(f,a,b)=>{for(let i=a;i<b;i+=2)f(i+1);};
 const GZ=[-13,-4,5],FRONT=[226,2,0],WIN=[144,5,-43];
@@ -89,7 +90,7 @@ function script(G){
     const q=p(),l=Math.hypot(q.x-X,q.z-Z);if(l<11&&q.alive){q.vx+=(q.x-X)/l*9;q.vz+=(q.z-Z)/l*9;q.vy=Math.max(q.vy,3);}wound(.03);return m;};
   // an emergency shutter slams over the hole once the arm is out of it
   const seal=(at,n,t=3.4)=>{later(t,()=>{const m=new THREE.Mesh(shutB||=shutG.build(),W.mProp);ori(m,[at[0]+n[0]*.5,at[1]+n[1]*.25,at[2]+n[2]*.5],n);W.scene.add(m);hm.push(m);let k=0;const f=dt=>{k=Math.min(1,k+dt*4.5);m.scale.set(1,Math.max(.02,k*k),1);if(k>=1){W.anim.splice(W.anim.indexOf(f),1);G.sound('slam',null,.8);G.shake(.35);G.fx.sparks(at[0]+n[0],Math.max(.3,at[1]),at[2]+n[2],...n,30,[1,.8,.4],9);}};W.anim.push(f);});};
-  const armIn=(r,name,at,n,o={})=>{hole(r,at,n);const a=K.arm({name,root:[at[0]-n[0]*1.5,at[1]-n[1]*1.5,at[2]-n[2]*1.5],dir:n,room:r,...o,dead:x=>{seal(at,n);wound(-.04);o.dead?.(x);}});return a;};
+  const armIn=(r,name,at,n,o={})=>{hole(r,at,n);const a=K.arm({name,root:[at[0]-n[0]*1.5,at[1]-n[1]*1.5,at[2]-n[2]*1.5],dir:n,room:r,...o,dead:x=>{seal(at,n);wound(-.04);const h=p();h.hp=Math.min(h.max,h.hp+20);o.dead?.(x);}});return a;};
   // ---- the field over the torn end of the gun deck ----
   const fm=fieldMat(),field=new THREE.Mesh(new THREE.PlaneGeometry(36,13),fm);field.rotation.y=-HP;field.position.set(124,6.5,0);field.visible=false;field.renderOrder=6;W.scene.add(field);(W.off||=[]).push(()=>{fm.dispose();bm.dispose();});
   const ripple=(x,y)=>fm.uniforms.h.value.set(x,y,0);
@@ -104,12 +105,12 @@ function script(G){
   // ---- the eye's beam ----
   const bd=V(1,0,0);let bt=0,bo=0,bcd=4,bhit=0;
   const beaming=dt=>{const q=p(),e=K.eye,F=K.pos;bcd-=dt;if(bt<=0){K.pw=damp(K.pw,0,4,dt);beam.visible=false;if(bcd<0&&q.alive&&!G.cin&&S.ph==='arms'&&S.stun<=0&&K.live(a=>a.wound).length||bcd<0&&S.ph==='eye'&&e.lidA>.8&&q.alive&&!G.cin){bt=4.3;bo=0;bd.set(q.x-F.x,q.y+1-F.y,q.z-F.z).normalize();G.sound('krakEye',null,.9);e.lid=1;}return;}
-    bt-=dt;const a=4.3-bt,ch=a<1.5;u.set(q.x-F.x,q.y+1-F.y,q.z-F.z).normalize();bd.lerp(u,1-Math.exp(-dt*(ch?3:.95))).normalize();K.stare=v.copy(F).addScaledVector(bd,200).clone();K.slow=14;K.wantPup=ch?.34:.13;K.pw=damp(K.pw,ch?a/1.5:1,8,dt);e.heat=ch?a/1.5:1;
+    bt-=dt;const a=4.3-bt,ch=a<1.5;u.set(q.x-F.x,q.y+1-F.y,q.z-F.z).normalize();bd.lerp(u,1-Math.exp(-dt*(ch?3:.8))).normalize();K.stare=v.copy(F).addScaledVector(bd,200).clone();K.slow=14;K.wantPup=ch?.34:.13;K.pw=damp(K.pw,ch?a/1.5:1,8,dt);e.heat=ch?a/1.5:1;
     H.t=420;H.c=null;ship().ray(F.x+bd.x*16,F.y+bd.y*16,F.z+bd.z*16,bd.x,bd.y,bd.z,H);const len=H.t;beam.visible=true;beam.position.copy(F).addScaledVector(bd,13);beam.lookAt(v.copy(F).addScaledVector(bd,300));const r=ch?.12+.1*Math.sin(a*60):lerp(.4,3.4,smooth(1.5,1.75,a))*smooth(4.3,4,a)*(1+.08*Math.sin(a*50));beam.scale.set(r,r,len+3);bm.uniforms.k.value=ch?.5:1;bm.uniforms.t.value=a;
-    if(!ch){if(!bo){bo=1;G.sound('reactorLoop',null,.8);G.sound('finalBlast',null,.35);G.shake(.6);}G.shake(dt*1.2);u.set(q.x,q.y+1,q.z).sub(F);const d=u.dot(bd),off=u.addScaledVector(bd,-d).length();bhit-=dt;if(d>0&&d<len+4&&off<r+1.3&&bhit<=0){bhit=.22;q.hurt(5,F.x,F.z);}
+    if(!ch){if(!bo){bo=1;G.sound('reactorLoop',null,.8);G.sound('finalBlast',null,.35);G.shake(.6);}G.shake(dt*1.2);u.set(q.x,q.y+1,q.z).sub(F);const d=u.dot(bd),off=u.addScaledVector(bd,-d).length();bhit-=dt;if(d>0&&d<len+4&&off<r+1.3&&bhit<=0&&!(sc().bt>0)){bhit=.22;q.hurt(5,F.x,F.z);}
       if(H.c&&(S.bn=(S.bn||0)-dt)<0){S.bn=.16;const x=F.x+bd.x*(len+16),y=F.y+bd.y*(len+16),z=F.z+bd.z*(len+16);sc().blast(x,y,z,rnd(5,9),{safe:1});ship().punch(x,y,z,8,22);wound(.004);}
       for(const k of G.enemies)if(k.alive&&k.void&&!k.craft){u.set(k.x,k.cy,k.z).sub(F);const d=u.dot(bd);if(d>0&&d<len&&u.addScaledVector(bd,-d).length()<r+1)k.hurt(400,bd.x*40,0,bd.z*40);}}
-    if(bt<=0){K.stare=null;K.slow=0;K.wantPup=undefined;e.heat=S.ph==='eye'?.5:.15;if(S.ph==='arms')e.lid=.35;bcd=rnd(5,7.5)/G.diff.agg;}};
+    if(bt<=0){K.stare=null;K.slow=0;K.wantPup=undefined;e.heat=S.ph==='eye'?.5:.15;if(S.ph==='arms')e.lid=.35;bcd=rnd(6,8.5)/G.diff.agg;}};
   // a ring of force out of the eye, flying outside
   const rings=[];const pulse=()=>{G.sound('krakRoar',null,1.3);G.sound('shock',null,1.4);G.shake(1);sc().flash=.3;rings.push({r:16,at:K.pos.clone(),hit:0});for(let i=0;i<3;i++)G.fx.add(P.RING,K.pos.x,K.pos.y,K.pos.z,0,0,0,1.3+i*.25,20,200-i*30,3,1,6,.8);};
   const ringing=dt=>{for(let i=rings.length-1;i>=0;i--){const g=rings[i],q=p();g.r+=dt*85;const d=Math.hypot(q.x-g.at.x,q.y-g.at.y,q.z-g.at.z);if(!g.hit&&g.r>d){g.hit=1;const f=clamp(1.3-d/190,.15,1);q.vx+=(q.x-g.at.x)/d*52*f;q.vy+=(q.y-g.at.y)/d*52*f;q.vz+=(q.z-g.at.z)/d*52*f;if(!(sc().bt>0))q.hurt(13*f,g.at.x,g.at.z);G.shake(.5);}if(g.r>260)rings.splice(i,1);}};
@@ -127,7 +128,7 @@ function script(G){
   const waves=[];const crush=()=>{if(S.ph!=='core'||!p().alive)return;G.sound('krakCrush',null,1.3);G.shake(.8);wound(.022);waves.push({r:3.5,hit:0});G.fx.light(-2,5,0,0xff5020,220,.5,34);G.fx.sparks(-2,6,0,0,0,0,50,[.6,.9,1],16);for(let i=0;i<8;i++){const a=rnd(TAU),l=rnd(8,16);G.fx.bolt(-2,rnd(3,10),0,-2+Math.cos(a)*l,rnd(0,9),Math.sin(a)*l);}};
   const waving=dt=>{const q=p();for(let i=waves.length-1;i>=0;i--){const g=waves[i];g.r+=dt*13;for(let k=0;k<3;k++)G.fx.add(P.RING,-2,.12+k*.22,0,0,0,0,.05,g.r-k*.15,g.r-k*.15,3.5,1.4,.4,.8);for(let k=0;k<3;k++){const a=rnd(TAU);G.fx.add(P.FIRE,-2+Math.cos(a)*g.r,.3,Math.sin(a)*g.r,0,1.5,0,.35,.5,1.1,2.4,2.4,2.4,.8);}const d=Math.hypot(q.x+2,q.z);if(!g.hit&&Math.abs(d-g.r)<.9){if(q.y<.7&&!q.dive){g.hit=1;q.hurt(15,-2,0);q.vx+=(q.x+2)/d*9;q.vz+=q.z/d*9;q.vy=4;}}if(g.r>27)waves.splice(i,1);}};
   const coil=(s,r,y1,turns)=>{const L=[[-2+s*13,18,s*9],[-2+s*10,12.6,s*7]];for(let i=0;i<=26;i++){const k=i/26,a=s*.6+k*turns*TAU*s;L.push([-2+Math.cos(a)*r*(s>0?1:-1)*1,lerp(11.6,y1,k),Math.sin(a)*r]);}return L;};
-  const coreArms=()=>{for(const[s,r,n]of[[1,4.2,'Upper arm'],[-1,6.9,'Outer arm']]){const path=coil(s,r,s>0?4.2:2.6,s>0?1.7:1.35);K.arm({name:n,path,hint:q=>V(-2-q.x,0,-q.z).normalize(),r0:1.45,r1:.8,jointAt:s>0?22:27,grow:2.6,beat:s>0?5.5:7,hp:1000,plate:520,span:24,sway:.14,crush,dead:()=>{wound(-.05);K.tally.aC=K.live(a=>a.wound).length*.5;const at=[path[1][0],15,path[1][2]];seal([at[0],14.8,at[2]],[0,-1,0],2.5);}});}};
+  const coreArms=()=>{for(const[s,r,n]of[[1,4.2,'Upper arm'],[-1,6.9,'Outer arm']]){const path=coil(s,r,s>0?4.2:2.6,s>0?1.7:1.35);K.arm({name:n,path,hint:q=>V(-2-q.x,0,-q.z).normalize(),r0:1.45,r1:.8,jointAt:s>0?22:27,grow:2.6,beat:s>0?5.5:7,hp:850,plate:430,span:24,sway:.14,crush,dead:()=>{wound(-.05);K.tally.aC=K.live(a=>a.wound).length*.5;const at=[path[1][0],15,path[1][2]];seal([at[0],14.8,at[2]],[0,-1,0],2.5);}});}};
   // the four arms round the hull. Their lines are worked out while loading, and the plating under them bends (Ship.grip)
   const X=[[1,1.15,'Arm one'],[4,.95,'Arm two'],[7,1.05,'Arm three'],[10,.9,'Arm four']];K.place(FRONT,[-1,0,0]);const PATH=X.map(([i,turns],n)=>K.wrap(ship(),i,{x0:112,x1:-150+n*36,turns:n%2?-turns:turns,r:5.5})),DENT=PATH.map(L=>L.filter(q=>q[0]<=112).map(q=>V(...q)));let bend=0;ship().gripPrep?.(DENT.map(L=>[L,4]));K.place(WIN,[0,0,1]);
   const wraps=()=>{X.forEach(([i,turns,name],n)=>{const path=PATH[n];let s=0,j=0;const c=new THREE.CatmullRomCurve3(path.map(q=>V(...q)),false,'centripetal'),Lq=c.getPoints(260);for(let k=1;k<Lq.length;k++){s+=Lq[k].distanceTo(Lq[k-1]);if(!j&&Lq[k].x<158+n*5)j=s;}
@@ -139,15 +140,15 @@ function script(G){
     put(FRONT,[-1,0,0]);K.shown=true;K.eye.lid=1;K.eye.heat=.4;K.reach=1;for(const r of[R,C,A])r.grav=false;for(const e of G.enemies)if(e.alive&&!e.craft)sc().swept(e,rnd(12,26),rnd(1,4),0);
     G.cin=(c,rdt)=>{const k=smooth(0,1.2,S.t),x=q.x-lerp(2.5,7.5,k);c.position.set(x,clamp(q.y+2.2+Math.sin(S.t*23)*.05,1.2,9),q.z*.8+Math.sin(S.t*2)*.6);c.lookAt(q.x+14,q.y+1.2+Math.sin(S.t*17)*.15,q.z*.6);c.fov=lerp(62,86,k);};};
   // ---- the end of it ----
-  const die=()=>{go('end');K.loose.length=0;K.heart.visible=true;G.marks=[];goal('');G.boss=null;rings.length=0;bt=0;beam.visible=false;sc().on=true;for(const e of G.enemies)if(e.alive&&!e.craft)later(rnd(.2,2),()=>e.alive&&G.kill(e,0,0,0,'hack'));G.sound('krakDie',null,1.6);G.sound('musLose',null,0);const q=p(),F=K.pos.clone(),f=K.face.clone(),side=V(-f.z,0,f.x);q.inv=99;
+  const die=()=>{go('end');K.loose.length=0;K.reach=-.5;K.heart.visible=true;G.marks=[];goal('');G.boss=null;rings.length=0;bt=0;beam.visible=false;sc().on=true;for(const e of G.enemies)if(e.alive&&!e.craft)later(rnd(.2,2),()=>e.alive&&G.kill(e,0,0,0,'hack'));G.sound('krakDie',null,1.6);G.sound('musLose',null,0);const q=p(),F=K.pos.clone(),f=K.face.clone(),side=V(-f.z,0,f.x);q.inv=99;
     document.body.classList.add('cin');G.slowOn=false;G.slowT=1;q.x=F.x+f.x*70+side.x*20;q.y=F.y+14;q.z=F.z+f.z*70+side.z*20;q.vx=q.vy=q.vz=0;S.out=f.clone().multiplyScalar(16).add(side.clone().multiplyScalar(9));
     G.cin=(c,rdt)=>{const k=S.t,a=smooth(0,7,k);c.position.set(q.x+f.x*(7+a*3)+side.x*6,q.y+3.6+a*1.5,q.z+f.z*(7+a*3)+side.z*6);c.lookAt(F.x-f.x*70*a,F.y+4-a*3,F.z-f.z*70*a);c.fov=64-a*8;q.yaw=Math.atan2(f.x,f.z)+.3;};
     for(let i=0;i<22;i++)later(.2+i*.155,()=>{const l=rnd(0,170),a=rnd(TAU),r=rnd(20,44);v.set(Math.sin(a)*r,Math.cos(a)*r,-l).applyMatrix4(K.g.matrixWorld);sc().blast(v.x,v.y,v.z,rnd(12,30),{safe:1});});
     later(3.7,()=>{v.set(0,0,-60).applyMatrix4(K.g.matrixWorld);sc().flash=1;G.slowT=1.8;G.shake(1);G.sound('finalBlast');sc().blast(v.x,v.y,v.z,150,{safe:1});sc().blast(F.x,F.y,F.z,80,{safe:1});K.burst();W.damage+=9e6;for(let i=0;i<5;i++)G.fx.add(P.RING,v.x,v.y,v.z,0,0,0,2.4+i*.3,30,420-i*40,4,1.6,7-i,.8);later(.5,()=>{v.set(0,0,-130).applyMatrix4(K.g.matrixWorld);sc().blast(v.x,v.y,v.z,90,{safe:1});});});};
   const lose=()=>{go('dead');G.say('The ship is lost');G.marks=[];sc().flash=1;G.sound('shipSnap');quake(1,p().x,1,p().z,9);ship().snap('reactor',{keep:'aft'});later(1.1,()=>{const q=p();sc().flash=1;q.inv=0;q.mod.god=false;q.hp=.01;q.hurt(999,q.x+1,q.z);});};
   // guns found so far, for a retry
-  const arm=cp=>{const q=p();for(const i of[[],[2],[2,4],[2,4,5,1],[2,4,5,1,3,7]][cp])q.give(i);};
-  const open2=()=>{go('guns');G.pickup('hp',79,-16);G.pickup('hp',108,15.5);G.pickup('ammo',86,13);S.stage=1;S.sp=1;G.calm=false;G.alarm=true;K.shown=true;put([204,4,0],[-1,0,0]);K.eye.lid=1;K.reach=1;};
+  const arm=cp=>{const q=p();for(const i of[[],[2],[2,4],[2,4,5,1],[2,4,5,1,3,7]][Math.min(cp,4)])q.give(i);};
+  const open2=()=>{go('guns');if(!p().own[2])G.pickup('gun',101,13,2);G.pickup('hp',79,-16);G.pickup('hp',108,15.5);G.pickup('ammo',86,13);S.stage=1;S.sp=1;G.calm=false;G.alarm=true;K.shown=true;put([204,4,0],[-1,0,0]);K.eye.lid=1;K.reach=1;};
 
   return{S,T,K,start(cp=0){S.stage=cp;G.calm=!cp;G.boss=K.boss;K.boss.alive=false;const sv=G.stats.krak;if(cp&&sv){S.hull=Math.max(.6,sv.hull);}buttons();arm(cp);const q=p();
       if(!cp){panes();G.pickup('gun',139,-3,2);G.orders.give({text:'Wait for repairs',sub:'Forty minutes, they said',icon:'time',quiet:true});}
@@ -155,14 +156,16 @@ function script(G){
         if(cp===1){q.x=84;q.z=3;q.yaw=HP;open2();}
         if(cp>=2){K.tally.aG=0;W.dC.locked=false;}if(cp===2){q.x=80;q.z=0;q.yaw=-HP;go('toHold');}
         if(cp>=3){K.tally.aH=0;W.dR.locked=false;}if(cp===3){q.x=30;q.z=0;q.yaw=-HP;go('toCore');}
-        if(cp>=4){K.tally.aC=0;q.x=139;q.y=6;q.z=0;q.yaw=HP;q.pitch=0;field.visible=false;outside();}}},
+        if(cp>=4){K.tally.aC=0;q.x=139;q.y=6;q.z=0;q.yaw=HP;q.pitch=0;field.visible=false;outside(cp);}}},
     update(dt){S.t+=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();const q=p(),n=near(),ph=S.ph,fx=G.fx;S.sp-=dt;S.stun=Math.max(0,(S.stun||0)-dt);
       if(sw){sw.t+=dt;const k=smooth(0,sw.d,sw.t);base.lerpVectors(sw.a,sw.b,k);if(sw.mid)base.addScaledVector(sw.mid,Math.sin(k*Math.PI));dirn.lerpVectors(sw.fa,sw.fb,k).normalize();if(sw.t>=sw.d)sw=null;}
       const jig=(S.stun>0||/end|heart/.test(ph))?1:0;u.copy(base);u.x+=Math.sin(G.time*.7)*1.2+jig*Math.sin(G.time*31);u.y+=Math.sin(G.time*.9)*2+jig*Math.cos(G.time*27);u.z+=Math.cos(G.time*.6)*1.4;v.copy(dirn);v.y+=Math.sin(G.time*.5)*.03;K.place(u,v);K.update(dt);
       fm.uniforms.t.value=G.time;fm.uniforms.h.value.z+=dt;S.fk=Math.min(1,(S.fk||0)+dt*1.5);fm.uniforms.k.value=S.fk*(.85+.15*Math.sin(G.time*13)*Math.sin(G.time*3.1));
       if(S.ph!=='dead'&&S.hull<=0&&S.stage>0)return lose();
       // the fights stay in their own room: an arm can shove hard enough to push someone through a wall
-      const box=q.alive&&!sc().suck&&{guns:A,fire:A,hold:C,core:R}[S.ph];if(box){q.x=clamp(q.x,box.x+.6,box.x+box.w-.6);q.z=clamp(q.z,box.z+.6,box.z+box.d-.6);q.y=clamp(q.y,0,box.h-2);if(sc().on)sc().land();}
+      const box=q.alive&&!sc().suck&&{guns:A,fire:A,hold:C,core:R}[S.ph];if(box){q.x=clamp(q.x,box.x+.6,box.x+box.w-.6);q.z=clamp(q.z,box.z+.6,box.z+box.d-.6);q.y=clamp(q.y,0,box.h-2);if(sc().on)sc().land();
+        // never leave someone facing an arm with empty guns
+        if((S.am=(S.am||4)-dt)<0){S.am=9;if(!G.pick.some(k=>k.t==='ammo'&&!k.small)&&q.own.reduce((n,o,i)=>n+(o&&i!==6?q.ammo[i].r/GUNS[i].res:0),0)<.8){const[x,z]=pick(W.drops[W.areas.indexOf(box)]);G.pickup('ammo',x,z);}}}
       if(q.alive&&!sc().on&&q.x>76){if(S.bow)q.x=Math.min(q.x,122.8);else if(q.x>124.5)q.z=Math.max(q.z,-18.9);}
       if(K.shown&&S.ph!=='end'&&Math.random()<dt*9)fx.light(/calm|dark|stare|flee/.test(ph)?144:118,6,/calm|dark|stare|flee/.test(ph)?-16:0,K.eye.heat>.5?0xff5030:0x9a4cff,30+60*K.eye.lidA,.22,26);
       // ---- bridge ----
@@ -183,8 +186,8 @@ function script(G){
         else{const d=v.copy(S.bow.p).sub(S.b0);base.set(S.kp[0]+d.x,S.kp[1]+d.y,S.kp[2]+d.z);for(const a of S.grab)a.off=(a.off||V()).copy(d);}
         if(S.t>6.6){for(const a of S.grab){a.hide=true;a.cut(true);a.gone=true;}S.grab=[];K.loose.length=0;K.wave.fill(1);uncin();q.x=Math.min(q.x,110);q.yaw=HP;q.pitch=.05;G.slowT=0;open2();G.checkpoint(1);save();G.pickup('gun',98,13,4);S.cdG=1.6;}}
       // ---- gun deck ----
-      else if(ph==='guns'){const a=K.live()[0];if(!S.f.g1){goal('Hold the gun deck','Something is on the hull');if(S.t>2)once('k',()=>{G.sound('krakWrap',null,1.1);G.shake(.5);for(let i=0;i<9;i++)fx.sparks(rnd(88,100),rnd(4,8),-17,0,0,1,8);});if(S.t>3.6)once('g1',()=>{K.carry=Math.round(5*foes);K.crew=['trooper','trooper','hunter'];armIn(A,'First arm',[94,6,-18],[0,0,1],{cd:1.2,hp:820,plate:460,dead:()=>{K.tally.aG=.66;S.g2=S.t+5;}});});}
-        else if(S.g2&&!S.f.g2){goal('Hold the gun deck','It is not finished',null);if(S.t>S.g2)once('g2',()=>{ripple(3,1);K.eye.lid=1;G.sound('krakArm',null,1.4);G.shake(.8);K.carry=Math.round(6*foes);K.crew=['trooper','hunter','reaper'];G.say('It is reaching in');K.wave[2]=0;K.arm({name:'Second arm',root:[123,9.6,11],dir:[-1,-.12,0],room:A,ext:82,r0:2,r1:.9,far:4.4,jointAt:8,away:V(0,22,18),reach:34,cd:1,hp:950,plate:560,out:V(190,30,20),dead:()=>{K.tally.aG=.33;S.g3=S.t+2.5;K.wave[2]=.3;}});});}
+      else if(ph==='guns'){const a=K.live()[0];if(!S.f.g1){goal('Hold the gun deck','Something is on the hull');if(S.t>2)once('k',()=>{G.sound('krakWrap',null,1.1);G.shake(.5);for(let i=0;i<9;i++)fx.sparks(rnd(88,100),rnd(4,8),-17,0,0,1,8);});if(S.t>3.6)once('g1',()=>{K.carry=Math.round(4*foes);K.crew=['trooper','trooper','hunter'];armIn(A,'First arm',[94,6,-18],[0,0,1],{cd:1.2,hp:640,plate:340,dead:()=>{K.tally.aG=.66;S.g2=S.t+5;}});});}
+        else if(S.g2&&!S.f.g2){goal('Hold the gun deck','It is not finished',null);if(S.t>S.g2)once('g2',()=>{ripple(3,1);K.eye.lid=1;G.sound('krakArm',null,1.4);G.shake(.8);K.carry=Math.round(6*foes);K.crew=['trooper','hunter','reaper'];G.say('It is reaching in');K.wave[2]=0;K.arm({name:'Second arm',root:[123,9.6,11],dir:[-1,-.12,0],room:A,ext:82,r0:2,r1:.9,far:4.4,jointAt:8,away:V(0,22,18),reach:34,cd:1,hp:760,plate:430,out:V(190,30,20),dead:()=>{K.tally.aG=.33;S.g3=S.t+2.5;K.wave[2]=.3;}});});}
         else if(S.g3){if(S.t>S.g3){go('fire');S.sp=3;K.eye.lid=1;G.say('The guns still work');}}
         else if(a){goal('Blow its arm off','Shoot the orange joint',a.mark,1-a.mark.hp/a.mark.max);if(S.sp<0&&n<5&&S.made<8*foes){S.sp=rnd(3,5);S.made++;spawnIn(2,pick(['trooper','hunter']));}}}
       else if(ph==='fire'){const l=BT.filter(b=>!b.used);goal('Fire the main guns',`${l.length} gun${l.length===1?'':'s'} loaded`,l.map(b=>pt('Fire',103.6,1.8,b.z)),1-l.length/3);S.rl=(S.rl||0)-dt;for(const b of l){if(S.rl<0&&q.alive&&Math.hypot(q.x-103.6,q.z-b.z)<2){S.rl=1.5;fire(b);}if(Math.random()<dt*6)fx.add(P.GLOW,103.6+rnd(-.4,.4),1.5,b.z+rnd(-.4,.4),0,1.4,0,.7,.1,.03,8,2,1);}
@@ -193,8 +196,8 @@ function script(G){
       // ---- hold ----
       else if(ph==='toHold'){goal('Get to the hold',S.t>1.5?'It is under the ship':'It is moving',pt('Hold',76,1.4,0));if(S.t>2)once('b',()=>{G.sound('hullGroan');G.shake(.5);});if(S.t>7)K.shown=false;if(q.x<72){go('hold');G.calm=false;G.alarm=true;W.dC.locked=true;G.pickup('hp',27,-9);G.pickup('hp',72,8);G.pickup('ammo',60,15);G.pickup('gun',50,14,5);G.pickup('gun',34,-2,1);}}
       else if(ph==='hold'){const a=K.live();if(!S.f.c1){goal('Listen','It is pulling the floor out from under you',null);if((S.n=(S.n||0)-dt)<0){S.n=.55;G.shake(.3);G.sound('slam',{x:50,z:0},.9);fx.smoke(50+rnd(-3,3),.2,rnd(-3,3),4,1.4,.3);for(let i=0;i<5;i++)W.chunk(50+rnd(-3,3),.2,rnd(-3,3),0,rnd(3,7),0,rnd(.2,.5),0x5c5f60);}
-          if(S.t>2.8)once('c1',()=>{K.carry=Math.round(6*foes);K.crew=['trooper','reaper','hunter'];armIn(C,'Third arm',[50,0,0],[0,1,0],{cd:1,hp:950,plate:560,reach:24,dead:()=>{S.c2=S.t+3;K.tally.aH=.66;}});});}
-        else if(S.c2&&!S.f.c2){goal('Listen','Above you now');if(S.t>S.c2)once('c2',()=>{K.carry=Math.round(5*foes);K.crew=['hunter','crusher','trooper'];armIn(C,'Fourth arm',[38,13,-7],[0,-1,0],{cd:1.2,hp:850,plate:520,reach:26,dead:()=>K.tally.aH-=.33});later(1.2,()=>armIn(C,'Fifth arm',[64,7,18],[0,0,-1],{cd:2.6,hp:850,plate:520,reach:26,dead:()=>K.tally.aH-=.33}));S.gr=5;});}
+          if(S.t>2.8)once('c1',()=>{K.carry=Math.round(6*foes);K.crew=['trooper','reaper','hunter'];armIn(C,'Third arm',[50,0,0],[0,1,0],{cd:1,hp:760,plate:430,reach:24,dead:()=>{S.c2=S.t+3;K.tally.aH=.66;}});});}
+        else if(S.c2&&!S.f.c2){goal('Listen','Above you now');if(S.t>S.c2)once('c2',()=>{K.carry=Math.round(5*foes);K.crew=['hunter','crusher','trooper'];armIn(C,'Fourth arm',[38,13,-7],[0,-1,0],{cd:1.2,hp:640,plate:380,reach:26,dead:()=>K.tally.aH-=.33});later(1.2,()=>armIn(C,'Fifth arm',[64,7,18],[0,0,-1],{cd:2.6,hp:640,plate:380,reach:26,dead:()=>K.tally.aH-=.33}));S.gr=5;});}
         else if(a.length){goal(a.length>1?'Blow both arms off':'Blow its arm off','Shoot the orange joint',a.map(x=>x.mark),1-a.reduce((s,x)=>s+x.mark.hp/x.mark.max,0)/a.length);if(S.f.c2&&(S.gr-=dt)<0){S.gr=17;G.hazard('grav',{x:50,z:0});}if(S.sp<0&&n<6&&S.made<14*foes){S.sp=rnd(2.6,4.6);S.made++;spawnIn(1,pick(['trooper','hunter','reaper','trooper','grinder']));}}
         else if(S.f.c2&&S.t>S.c2+3){K.tally.aH=0;go('toCore');wound(-.06);W.dR.locked=false;G.sound('goal');G.checkpoint(3);save();G.alarm=false;}}
       // ---- reactor ----
@@ -205,11 +208,11 @@ function script(G){
         for(let i=0;i<4;i++)fx.add(P.SMOKE,q.x+rnd(-12,25),rnd(.5,10),q.z+rnd(-9,9),rnd(35,60),0,0,.6,.5,1.6,.5,.52,.55,.25);for(let i=0;i<3;i++)fx.add(P.SPARK,q.x+rnd(-6,25),rnd(.5,9),q.z+rnd(-8,8),rnd(40,70),0,0,.5,.03,.01,5,5.5,6,.6);if((S.n=(S.n||0)-dt)<0){S.n=.07;for(const o of W.props)if(o.alive&&!o.fixed&&!o.hurt&&o.x>q.x-6&&o.x<q.x+26&&Math.random()<.35){W.kill(o,40,6,rnd(-5,5));break;}W.chunk(q.x+rnd(3,18),rnd(1,8),q.z+rnd(-7,7),rnd(30,55),rnd(-2,3),rnd(-3,3),rnd(.2,.9),0x5c5f60,1);}
         if(q.x>134){uncin();outside();q.vx=14;face(FRONT[0],6,0);G.checkpoint(4);save();}}
       // ---- outside ----
-      else if(ph==='arms'){if(bend<4){bend=Math.min(4,bend+dt*.8);for(const L of DENT)ship().grip?.(L,4,bend);}if(!sc().on)sc().enter();const a=K.live(x=>x.wound);goal('Cut it off the ship',`${a.length} arm${a.length>1?'s':''} holding on. Dive to boost`,a.map(x=>x.mark),1-a.reduce((s,x)=>s+x.mark.hp/x.mark.max,0)/4);wound(dt*.0012*a.length);beaming(dt);ringing(dt);if(S.sp<0&&n<Math.round(3*foes)){S.sp=rnd(7,10);air(2,['trooper','hunter','trooper','wasp']);}
+      else if(ph==='arms'){if(bend<4){bend=Math.min(4,bend+dt*.8);for(const L of DENT)ship().grip?.(L,4,bend);}if(!sc().on)sc().enter();const a=K.live(x=>x.wound);goal('Cut it off the ship',bt>0?'It is firing. Dive to get clear':`${a.length} arm${a.length===1?'':'s'} holding on. Dive to boost`,a.map(x=>x.mark),1-a.reduce((s,x)=>s+x.mark.hp/x.mark.max,0)/4);wound(dt*.0012*a.length);beaming(dt);ringing(dt);if(S.sp<0&&n<Math.round(3*foes)){S.sp=rnd(7,10);air(2,['trooper','hunter','trooper','wasp']);}
         if(!a.length){S.ca=(S.ca||0)+dt;if(S.ca>2.4)openEye();}}
-      else if(ph==='eye'){const e=K.eye;if(!sc().on)sc().enter();goal('Kill the eye',e.lidA>.5?'It is open. Fire everything':'It is hiding. Wait for it',K.eye.mark,1-e.hp/e.max);beaming(dt);ringing(dt);S.blink=(S.blink||0)-dt;
+      else if(ph==='eye'){const e=K.eye;if(!sc().on)sc().enter();goal('Kill the eye',bt>0?'It is firing. Dive to get clear':e.lidA>.5?'It is open. Fire everything':'It is hiding. Wait for it',K.eye.mark,1-e.hp/e.max);beaming(dt);ringing(dt);S.blink=(S.blink||0)-dt;
         if(!sw&&S.blink<0&&bt<=0){if(e.lid>0){if(S.t>9+rnd(4)&&bcd>2){e.lid=0;S.blink=2;}}else{e.lid=1;S.t=0;S.blink=5;}}
-        if(e.alive&&e.hp<=e.floor*e.max+1&&S.third<2){S.third++;e.floor=[.33,0][S.third-1];e.lid=0;bt=Math.min(bt,.01);S.blink=5.6;S.t=0;bcd=6.5;G.freeze(.15,1);G.slowT=.8;for(let i=0;i<8;i++)later(i*.1,()=>G.fx.burst(K.pos.x+K.face.x*14+rnd(-12,12),K.pos.y+rnd(-12,12),K.pos.z+K.face.z*14+rnd(-12,12),rnd(8,16)));pulse();G.say(['','It is going round','It is coming for you'][S.third]);
+        if(e.alive&&e.hp<=e.floor*e.max+1&&S.third<2){S.third++;e.floor=[.33,0][S.third-1];e.lid=0;bt=Math.min(bt,.01);S.blink=5.6;S.t=0;bcd=6.5;q.hp=Math.min(q.max,q.hp+40);G.freeze(.15,1);G.slowT=.8;for(let i=0;i<8;i++)later(i*.1,()=>G.fx.burst(K.pos.x+K.face.x*14+rnd(-12,12),K.pos.y+rnd(-12,12),K.pos.z+K.face.z*14+rnd(-12,12),rnd(8,16)));pulse();G.say(['','It is going round','It is coming for you'][S.third]);
           later(1.4,()=>{if(S.ph!=='eye')return;if(S.third===1){swim([20,45,-205],[0,-.15,1],4.6);sw.mid=V(60,20,-70);}else{swim([205,30,40],[-1,-.1,-.15],4.4);sw.mid=V(50,-10,-60);later(3.2,()=>S.ph==='eye'&&pulse());}air(Math.round((S.third+1)*foes),['hunter','trooper','wasp']);});for(const i of S.third===1?[0,5]:[2,8])K.shed(i);}
         if(S.sp<0&&n<Math.round(3*foes)){S.sp=rnd(8,12);air(2,['trooper','hunter','wasp']);}}
       else if(ph==='heart'){ringing(dt);goal('Break its heart','',pt('The heart '+Math.ceil(K.eye.hp/K.eye.max*100)+'%',K.pos.x,K.pos.y,K.pos.z),1-K.eye.hp/K.eye.max,1);if(Math.random()<dt*9)fx.burst(K.pos.x+K.face.x*12+rnd(-14,14),K.pos.y+rnd(-14,14),K.pos.z+K.face.z*12+rnd(-14,14),rnd(4,10));if((S.pu=(S.pu??5)-dt)<0){S.pu=5;pulse();}}
@@ -223,9 +226,9 @@ function script(G){
   function ripped(){go('rip');S.bow=null;W.dA.locked=true;G.slowOn=false;const q=p();q.x=Math.min(q.x,116);S.a0.cut(true);S.a0.gone=true;S.a0.hide=true;K.loose.length=0;S.kp=[212,62,112];put(S.kp,[-.25,-.5,-.85]);K.eye.lid=1;K.reach=1;K.wantPup=.2;G.sound('krakWrap',null,1.3);G.sound('krakRoar');
     S.grab=[[5,158,1],[7,186,1],[4,232,1]].map(([i,x,s])=>{K.wave[i]=0;const a=K.socket(i).toArray(),L=[a,K.socket(i,V(),22).toArray()],a0=.95;for(let k=0;k<=20;k++){const q=a0-k/20*TAU*.95,rz=lerp(60,40,clamp((x-150)/90,0,1)),ry=lerp(44,30,clamp((x-150)/90,0,1));L.push([x+k*1.2,-14+Math.cos(q)*ry,Math.sin(q)*rz]);}return K.arm({name:'',path:L,hint:q=>V(0,-14-q.y,-q.z).normalize(),r0:4.4,r1:2.4,air:true,span:10,rad:5,grow:.01,k:1,sway:.2,beat:1.2});});for(const a of S.grab)a.shy=true;
     cin(6.5,(c,k,t)=>{const a=smooth(0,1,k);c.position.set(lerp(95,20,a),lerp(50,88,a),-lerp(178,262,a));c.lookAt(lerp(168,186,a),lerp(18,30,a),40);c.fov=lerp(56,62,a);});}
-  function outside(){go('arms');S.stage=4;G.calm=false;G.alarm=true;const q=p();sc().enter();put(FRONT,[-1,0,0]);K.place(FRONT,[-1,0,0]);K.shown=true;K.eye.lid=.35;K.eye.heat=.15;K.reach=.4;K.wave.fill(.85);K.carry=0;K.tally.aO=1;for(const r of[R,C,A]){r.grav=undefined;}A.grav=false;wraps();bcd=6;S.sp=6;G.say('Get it off the ship');G.sound('krakRoar',null,1.2);
+  function outside(cp=4){go('arms');S.stage=cp;G.calm=false;G.alarm=true;const q=p();sc().enter();put(FRONT,[-1,0,0]);K.place(FRONT,[-1,0,0]);K.shown=true;K.eye.lid=.35;K.eye.heat=.15;K.reach=.4;K.wave.fill(.85);K.carry=0;K.tally.aO=1;for(const r of[R,C,A]){r.grav=undefined;}A.grav=false;if(cp>4){K.tally.aO=0;bend=4;for(const L of DENT)ship().grip?.(L,4,4);ship().breakOff('podL',{quiet:true});p().x=148;openEye();return;}wraps();bcd=6;S.sp=6;G.say('Get it off the ship');G.sound('krakRoar',null,1.2);
     G.orders.bonus({text:'Save more than half the ship'});}
-  function openEye(){go('eye');S.third=0;const e=K.eye;e.hp=Math.min(e.hp,e.max);e.floor=.66;e.join();e.lid=1;e.heat=.5;K.reach=1;S.blink=6;bcd=3;S.sp=5;pulse();G.say('Everything into the eye');G.sound('krakEye',null,1.5);
+  function openEye(){go('eye');{const q=p();q.hp=Math.min(q.max,q.hp+30);}if(S.stage<5){S.stage=5;G.checkpoint(5);save();}S.third=0;const e=K.eye;e.hp=Math.min(e.hp,e.max);e.floor=.66;e.join();e.lid=1;e.heat=.5;K.reach=1;S.blink=6;bcd=3;S.sp=5;pulse();G.say('Everything into the eye');G.sound('krakEye',null,1.5);
     e.onDead=()=>{go('heart');bt=0;beam.visible=false;K.pw=0;K.stare=null;G.freeze(.2,1);G.slowT=1.4;sc().flash=.6;G.shake(1);G.sound('glass',null,1.6);G.sound('krakRoar',null,1.6);K.ball.visible=false;K.heart.visible=true;e.alive=true;e.max=e.hp=e.max*.16;e.floor=0;e.lid=1;K.tally.aO=0;for(let i=0;i<110;i++){const a=rnd(TAU),r=rnd(0,13);v.set(Math.cos(a)*r,Math.sin(a)*r,10).applyMatrix4(K.g.matrixWorld);W.chunk(v.x,v.y,v.z,K.face.x*rnd(8,40)+rnd(-12,12),rnd(-14,14),K.face.z*rnd(8,40)+rnd(-12,12),rnd(.4,1.6),0xb080ff,2);}for(let i=0;i<6;i++)G.fx.burst(K.pos.x+K.face.x*13+rnd(-9,9),K.pos.y+rnd(-9,9),K.pos.z+rnd(-9,9),rnd(12,24),[.7,.4,1]);G.say('There is a heart in there');e.onDead=die;};}
 }
 

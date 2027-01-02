@@ -78,6 +78,11 @@ js/hud.js is the in-game display (it builds its own elements inside #hud) and js
 - `tools/starbase_lite.mjs` writes a small copy of the starbase for the war map.
 - Tests: `wedge.mjs` checks the player can always fly free of the hull. `wbot.mjs normal 0 260 ram [frigate:680]` plays it, `rams.mjs` and `ram.mjs` take pictures of the mission and of the crash.
 
+
+## The Kraken
+`js/missions/kraken.js` is the mission (`game.play('kraken')`, retry points 1 gun deck, 2 hold, 3 reactor, 4 outside, 5 the eye). `js/kraken.js` is the machine: a body with one great eye, eleven arms made of armoured links, and a body that comes apart in pieces at the end. The top of the file says how to place it, make an arm reach in through a hole or wind one round something, and blow an arm off at its joint. All links share a few instanced meshes, so a screen full of arms is a handful of draw calls.
+`node test/kraken.mjs [quality] [letters]` takes staged pictures of each act. `node test/kbot.mjs [easy|normal|hard] [retry point] [seconds] [1: cannot die]` plays it without drawing.
+
 ## Arriving by torpedo
 - `G.arrive({outdoor})` at the top of a mission's `start()`: a torpedo stands where the player starts, leaks light, bursts open, and the robot stands up in control after 3 seconds. Any key skips. `outdoor:true` is for planets. The mission's own `update` begins when the player has control.
 - `js/torpedo.js` is the torpedo by itself and needs only three.js; its first lines show how to use it elsewhere. `ships/torpedo_burst.js` holds the pieces and their motion at 30 frames a second, made by `tools/physika/torpedo.py`. `test/torp.mjs in|out` takes pictures.
