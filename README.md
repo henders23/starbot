@@ -61,7 +61,7 @@ js/hud.js is the in-game display (it builds its own elements inside #hud) and js
 - `js/starbase.js` builds a 2.5 km starbase in code and cuts it into 889 pieces like any ship. `await loadStarbase(gfx)`, then `new Starbase(w,{at:[x,y,z]})`. `far(eye,dir,dist)` draws it as if it were that far away.
 - `ships/starbase_break.js` is the crash, worked out in advance with Physika by `tools/physika/ram.py`.
 - `tools/starbase_lite.mjs` writes a small copy of the starbase for the war map.
-- Tests: `wbot.mjs normal 0 260 ram [frigate:680]` plays it, `rams.mjs` and `ram.mjs` take pictures of the mission and of the crash.
+- Tests: `wedge.mjs` checks the player can always fly free of the hull. `wbot.mjs normal 0 260 ram [frigate:680]` plays it, `rams.mjs` and `ram.mjs` take pictures of the mission and of the crash.
 
 ## Arriving by torpedo
 - `G.arrive({outdoor})` at the top of a mission's `start()`: a torpedo stands where the player starts, leaks light, bursts open, and the robot stands up in control after 3 seconds. Any key skips. `outdoor:true` is for planets. The mission's own `update` begins when the player has control.

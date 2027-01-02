@@ -13,10 +13,15 @@ export class Space{
   // no floor and no air here
   outside(x,y,z){const r=this.G.world.roomAt(x,z);return!r||!!r.gone||y<-.6||y>r.h+.6;}
   free(x,y,z){const r=this.G.world.roomAt(x,z);return!r||!!r.gone||r.grav===false||y<-.6||y>r.h+.6;}
-  enter(){if(this.on)return;this.on=true;const p=this.G.player;p.dive=null;p.gy=-1e4;this.G.camP.set(0,0,0);}
+  enter(){if(this.on)return;this.on=true;this.slip=0;this.wp=null;const p=this.G.player;p.dive=null;p.gy=-1e4;this.G.camP.set(0,0,0);}
   land(){const G=this.G,p=G.player;this.on=false;p.y=Math.max(0,p.y);p.vy=clamp(p.vy,-6,2);p.vx*=.45;p.vz*=.45;p.tilt=0;G.sound('land');G.shake(.25);}
   boost(){const G=this.G,p=G.player;if(this.bc>0||!p.alive)return;this.bt=.85;this.bc=1.7;const{mx,mz}=G.axes(),s=Math.sin(p.yaw),c=Math.cos(p.yaw),cp=Math.cos(p.pitch),f=Math.hypot(mx,mz)<.2?1:mz;
     this.bd=new THREE.Vector3(s*cp*f-c*mx,Math.sin(p.pitch)*f,c*cp*f+s*mx).normalize();G.sound('rocket',null,.8);G.sound('dive');G.shake(.2);G.kick=.7;G.stats.dives++;}
+  // pushing but going nowhere in a pocket of the hull, with metal nearly all round: slide out the most open way
+  unwedge(p,dt,go){this.hug=(this.hug||0)-dt;if(this.slip>0){this.slip-=dt;p.vx=this.sd[0]*18;p.vy=this.sd[1]*18;p.vz=this.sd[2]*18;return;}
+    const w=this.wp;if(!go||!w||Math.hypot(p.x-w.x,p.y-w.y,p.z-w.z)>4){this.wp={x:p.x,y:p.y,z:p.z,t:0};return;}w.t+=dt;if(w.t<1.5||this.hug<=0)return;w.t=.7;let shut=0,best=0,d=null;
+    for(let i=0;i<40;i++){const y=1-(i+.5)/20,q=Math.sqrt(1-y*y),a=i*2.39996,X=Math.cos(a)*q,Z=Math.sin(a)*q,t=this.G.world.ray(p.x,p.y+1,p.z,X,y,Z,40).t;if(t<7)shut++;if(t>best){best=t;d=[X,y,Z];}}
+    if(shut<26)return;const f=Math.hypot(p.y,p.z)||1;this.sd=best>7?d:[0,p.y/f,p.z/f];this.slip=Math.min(1.2,.35+Math.min(best,14)/18);}
   // ---- the player, flying ----
   drive(p,dt,I){const G=this.G,W=G.world,S=this.ship;p.gy=-1e4;p.dive=null;this.bt-=dt;this.bc-=dt;const s=Math.sin(p.yaw),c=Math.cos(p.yaw),cp=Math.cos(p.pitch),sp=Math.sin(p.pitch),on=p.alive&&!G.cin;
     let wx=0,wy=0,wz=0;if(on){wx=s*cp*I.mz-c*I.mx;wy=sp*I.mz;wz=c*cp*I.mz+s*I.mx;}let max=(I.aim?9:17)*p.mod.speed,k=Math.hypot(wx,wy,wz)>.1?2.1:G.cin?0:.8;if(this.bt>0&&on){wx=this.bd.x;wy=this.bd.y;wz=this.bd.z;max=46*p.mod.speed;k=5;}
@@ -27,7 +32,8 @@ export class Space{
     const V=Math.hypot(p.vx,p.vy,p.vz),n=Math.max(1,Math.ceil(V*dt/.6)),room=()=>{const r=W.roomAt(p.x,p.z);return r&&!r.gone&&p.y>-.9&&p.y<r.h?r:null;};
     for(let i=0;i<n;i++){p.x+=p.vx*dt/n;p.y+=p.vy*dt/n;p.z+=p.vz*dt/n;const r=room();
       if(r){W.push(p,p.rad,p.h,.05);if(p.y<0){p.y=0;p.vy=Math.max(0,p.vy);}if(p.y>r.h-2){p.y=r.h-2;p.vy=Math.min(0,p.vy);}}
-      else{const o={x:p.x,y:p.y+1,z:p.z},N=S.push(o,1.15);if(N){p.x=o.x;p.y=o.y-1;p.z=o.z;const d=p.vx*N.x+p.vy*N.y+p.vz*N.z;if(d<0){if(d<-16){G.shake(.35);G.sound('bonk');G.fx.sparks(p.x-N.x,p.y+1-N.y,p.z-N.z,N.x,N.y,N.z,18);}p.vx-=N.x*d*1.25;p.vy-=N.y*d*1.25;p.vz-=N.z*d*1.25;}}}}
+      else{const o={x:p.x,y:p.y+1,z:p.z},N=this.slip>0?null:S.push(o,1.15);if(N){this.hug=.3;p.x=o.x;p.y=o.y-1;p.z=o.z;const d=p.vx*N.x+p.vy*N.y+p.vz*N.z;if(d<0){if(d<-16){G.shake(.35);G.sound('bonk');G.fx.sparks(p.x-N.x,p.y+1-N.y,p.z-N.z,N.x,N.y,N.z,18);}p.vx-=N.x*d*1.25;p.vy-=N.y*d*1.25;p.vz-=N.z*d*1.25;}}}}
+    this.unwedge(p,dt,Math.hypot(wx,wy,wz)>.1&&!room());
     const r=room();if(r&&r.grav!==false&&p.x>r.x+1.2&&p.x<r.x+r.w-1.2&&!(q&&q.t<q.dur)&&p.alive)return this.land();
     // lean into the movement and light the thrusters
     const h=Math.hypot(p.vx,p.vz);if(h>1){p.tx=p.vx/h;p.tz=p.vz/h;}p.tilt=damp(p.tilt,p.alive?Math.min(.46,.12+V*.012):.9,4,dt);this.roll=damp(this.roll,-(I.mx||0)*.13+Math.sin(G.time*.7)*.018,3,dt);
