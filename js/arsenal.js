@@ -72,7 +72,7 @@ export class Arsenal{
       const suck=b=>{const dx=w.x-b.x,dy=w.y-b.y,dz=w.z-b.z,d=Math.hypot(dx,dy,dz)||1;if(d>R)return;b.rest=false;const f=dt*70/(1+d*.25);b.vx+=(dx/d-dz/d*.4)*f;b.vy+=dy/d*f+dt*9;b.vz+=(dz/d+dx/d*.4)*f;if(d<.8)b.l=Math.min(b.l??9,.05);};
       for(const D of W.deb)for(const b of D.a)if(b?.on)suck(b);for(const b of G.parts)suck(b);
       {const dx=w.x-p.x,dz=w.z-p.z,d=Math.hypot(dx,dz)||1;if(d<8&&d>1.5){p.vx+=dx/d*dt*16*(1-d/9);p.vz+=dz/d*dt*16*(1-d/9);}}
-      if(w.t<=0){this.wells.splice(i,1);G.explode(w.x,w.y,w.z,7,230,[.75,.4,1]);for(let k=0;k<26;k++)W.chunk(w.x,w.y,w.z,rnd(-11,11),rnd(2,10),rnd(-11,11),rnd(.12,.34),0x4a4f55,pick([0,1,2]));G.shake(.6,w);}}
+      if(w.t<=0){this.wells.splice(i,1);G.sound('holeEnd',w,1.4);G.explode(w.x,w.y,w.z,7,230,[.75,.4,1]);for(let k=0;k<26;k++)W.chunk(w.x,w.y,w.z,rnd(-11,11),rnd(2,10),rnd(-11,11),rnd(.12,.34),0x4a4f55,pick([0,1,2]));G.shake(.6,w);}}
     // party bombs
     for(let i=this.discos.length-1;i>=0;i--){const d=this.discos[i];d.t-=dt;d.r+=dt*4;d.y=damp(d.y,G.space.on?d.y:2.9,4,dt);const beat=Math.floor(G.time*4);
       for(let k=0;k<7;k++){const a=d.r+k*.9,c=HUES[(k+beat)%5],X=Math.sin(a),Z=Math.cos(a),h=W.ray(d.x,d.y,d.z,X*.72,-.69,Z*.72,9),L=h.t;fx.streak(d.x+X*.72*L/2,d.y-.69*L/2,d.z+Z*.72*L/2,X*.72*L,-.69*L,Z*.72*L,.05,c[0]*.7,c[1]*.7,c[2]*.7,.8);fx.add(P.GLOW,d.x+X*.72*L,d.y-.69*L+.05,d.z+Z*.72*L,0,0,0,.05,.5,.5,c[0]*.5,c[1]*.5,c[2]*.5);}

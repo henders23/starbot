@@ -2,7 +2,7 @@
 import {open} from './h.mjs';const p=await open({q:'low',ctx:{viewport:{width:1280,height:720}}});let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,x);};const E=f=>p.evaluate(f);
 await E(async()=>{window.M=await import('./js/upgrades.js');window.PR=M.Progress;window.T=(n,d=1/30)=>{for(let i=0;i<n;i++)game.tick(d);};game.pause=()=>{};game.lock=()=>{};});
 ok('new robot has one point',await E(()=>PR.points===1&&PR.rank===1));
-await p.click('#menu .upg');ok('yard opens from the title',await E(()=>{T(5);game.draw();return game.state==='garage'&&!document.getElementById('yard').hidden;}));
+await E(()=>{game.start.skip();document.querySelector('#menu .upg').click();T(60);});ok('yard opens from the title',await E(()=>{T(5);game.draw();return game.state==='garage'&&!document.getElementById('yard').hidden;}));
 await p.click('#yard .tabs button:nth-child(5)');await E(()=>T(40));await p.click('#yard li .hot');ok('bought with a click',await E(()=>PR.up.pods===1&&PR.points===0&&game.garage.job?.k==='pods1'));
 ok('next one is out of reach',await p.$eval('#yard li .hot',b=>b.disabled&&b.textContent==='Needs 2 points'));
 await E(()=>T(130));ok('weld finishes',await E(()=>!game.garage.job));

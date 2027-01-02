@@ -21,8 +21,8 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const CSS=`body.start #menu{background:none;justify-content:flex-end;gap:0;padding:0 0 clamp(18px,4vh,44px) 4.5vw;overflow:hidden;pointer-events:none}
 body.start #menu>div:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 body.start #menu::before{content:'';position:absolute;left:0;bottom:0;width:min(760px,70vw);height:64vh;background:radial-gradient(ellipse at 0 100%,#05070af0 0,#05070aa0 40%,#0000 72%)}
-body.start #menu nav{position:relative;display:flex;flex-wrap:wrap;gap:0 26px;--r:clamp(27px,calc(50vh/var(--n,9)),44px);width:min(430px,92vw);pointer-events:auto}
-body.start #menu nav button{position:relative;background:none;color:var(--bone);clip-path:none;flex:0 0 100%;padding:0 18px 0 0;min-height:var(--r);font-size:calc(var(--r)*.72);line-height:1.05;text-shadow:0 1px 3px #000,0 0 14px #000;transition:padding .14s ease-out;outline:0;isolation:isolate}
+body.start #menu nav{position:relative;display:flex;flex-wrap:wrap;gap:0 26px;--r:clamp(27px,calc(45vh/var(--n,9)),44px);width:min(430px,92vw);pointer-events:auto}
+body.start #quick{display:contents}body.start #menu nav button{position:relative;background:none;color:var(--bone);clip-path:none;flex:0 0 100%;padding:0 18px 0 0;min-height:var(--r);font-size:calc(var(--r)*.72);line-height:1.05;text-shadow:0 1px 3px #000,0 0 14px #000;transition:padding .14s ease-out;outline:0;isolation:isolate}
 body.start #menu nav button::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--red);clip-path:polygon(0 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%);transform:scaleX(0);transform-origin:left;transition:transform .14s ease-out}
 body.start #menu nav button small{display:none;margin-top:3px;font-size:14px;color:#1c0700}
 body.start #menu nav button.sel{color:#160500;padding:6px 18px 7px 18px;text-shadow:none}body.start #menu nav button.thin:not(.upg){flex:0 0 auto;margin-top:4px;font-size:calc(var(--r)*.6)}body.start #menu nav button.sel::before{transform:none}body.start #menu nav button.sel small{display:block}
@@ -112,7 +112,7 @@ export class Start{
   dom(){const s=document.createElement('style');s.textContent=CSS;document.head.append(s);const M=$('menu'),nav=this.nav=M.querySelector('nav');
     const h=document.createElement('div');h.id='sHint';h.innerHTML='<span class="k">Press any key</span><span class="m"><kbd>↑</kbd><kbd>↓</kbd>Choose</span><span class="m"><kbd>Enter</kbd>Go</span><span class="m"><kbd>F</kbd>Fire</span>';h.hidden=true;M.after(h);this.hint=h;
     const b=document.createElement('button');b.id='bKeys';b.className='thin';b.textContent='Controls';$('bOpt').after(b);b.onclick=()=>M.classList.toggle('help');
-    nav.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!this.on)return;if(b!==$('bKeys'))M.classList.remove('help');if(this.pass===b){this.pass=null;return;}if(this.leaving||this.intro){e.stopImmediatePropagation();e.preventDefault();return;}if(b.classList.contains('thin'))return;e.stopImmediatePropagation();this.G.snd.start();this.leave(()=>{this.pass=b;b.click();this.pass=null;});},true);
+    nav.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!this.on)return;if(b!==$('bKeys'))M.classList.remove('help');if(this.pass===b){this.pass=null;return;}if(this.leaving||this.intro){e.stopImmediatePropagation();e.preventDefault();return;}if(b.classList.contains('thin')||'stay'in b.dataset)return;/* data-stay: a button that only changes the menu */e.stopImmediatePropagation();this.G.snd.start();this.leave(()=>{this.pass=b;b.click();this.pass=null;});},true);
     nav.addEventListener('pointermove',e=>{const b=e.target.closest('button');if(b&&this.on){const i=this.list().indexOf(b);if(i!==this.sel)this.select(i);}});nav.addEventListener('focusin',e=>{const i=this.list().indexOf(e.target);if(i>=0&&i!==this.sel)this.select(i);});
     const free=()=>this.on&&!M.hidden&&$('opts').hidden;
     addEventListener('keydown',e=>{if(!this.on||M.hidden)return;if(!$('opts').hidden){if(e.code==='Escape')$('optX').click();return;}if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -122,7 +122,7 @@ export class Start{
     addEventListener('keyup',e=>{if(e.code==='KeyF')this.trigger=false;});addEventListener('blur',()=>{this.trigger=false;});
     const V=$('view'),pt=e=>{this.at=this.ray(e.clientX,e.clientY);};V.addEventListener('pointerdown',e=>{if(!free())return;if(this.leaving)return this.done();if(this.intro)return this.skip();this.G.snd.start();this.trigger=true;pt(e);});
     addEventListener('pointermove',e=>{if(!this.on)return;if(e.pointerType==='mouse'){this.px=e.clientX/innerWidth*2-1;this.py=e.clientY/innerHeight*2-1;}if(this.trigger&&this.at)pt(e);});for(const k of['pointerup','pointercancel'])addEventListener(k,()=>{if(this.at)this.trigger=false;});this.px=this.py=0;}
-  list(){return[...this.nav.querySelectorAll('button')].filter(b=>!b.hidden);}
+  list(){return[...this.nav.querySelectorAll('button')].filter(b=>!b.closest('[hidden]'));}
   buttons(){this.hint.hidden=false;this.nav.style.setProperty('--n',this.list().filter(b=>!b.classList.contains('thin')||b.classList.contains('upg')).length+2);}
   select(i,focus=true){const L=this.list(),b=L[i];if(!b)return;if(this.sel>=0&&this.sel!==i){this.nudge=1;this.G.sound('key',null,.5);}this.sel=i;L.forEach((x,k)=>x.classList.toggle('sel',k===i));if(focus)b.focus({preventScroll:true});}
   skip(){if(!this.intro)return;this.T=Math.max(this.T,4.6);if(this.broke<0)this.split();this.title.snap();this.title.thump(1.6);this.shake(.5);this.ends();}

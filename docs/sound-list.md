@@ -1,5 +1,7 @@
 # Warbot: Hullbreaker sound list
 
+> This production brief predates the sound bank. All three batches are now in [audio](../audio/). See [CREDITS.md](../audio/CREDITS.md) for current integration status, provisional timings and playback details. The setup instructions below describe the previous synthesiser-only version.
+
 ## Start here
 
 The game needs recorded sound effects and music to replace its computer-generated ones. Make batch 1 first: the game is playable today, and every sound in that batch belongs to something already in it.

@@ -1,7 +1,7 @@
 // Plays a whole mode automatically without drawing, to shake out errors and dead ends.
 // node bot.mjs [capture|survive|range|dinos] [seconds] [easy|normal|hard] [checkpoint]
 import {open} from './h.mjs';const mode=process.argv[2]||'capture',lim=+(process.argv[3]||900),diff=process.argv[4]||'normal',cp=+(process.argv[5]||0);const p=await open({q:'low'});
-await p.evaluate(async({mode,diff,cp})=>{game.opt.diff=diff;if(mode==='dinos')await (await import('/js/dinos.js')).loadDinos(game);game.begin(mode);if(cp)game.begin(mode,cp);game.pause=()=>{};
+await p.evaluate(async({mode,diff,cp})=>{game.opt.diff=diff;await (await import('/js/missions/index.js')).loadMission(mode,game);game.begin(mode);if(cp)game.begin(mode,cp);game.pause=()=>{};
  const G=game;window.B={t:0,log:[],cpu:0,n:0,max:0,deaths:0,peak:0,dry:0};
  const say=G.say.bind(G);G.say=t=>{const P=G.player;B.log.push(Math.round(B.t)+'s '+t+' | hp '+Math.round(P.hp)+' ammo '+P.ammo.map(a=>a.m+a.r).join('/')+' live '+G.enemies.length);say(t);};
  
