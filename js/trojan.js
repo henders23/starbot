@@ -210,6 +210,7 @@ export function trojan(G,op={}){
   const sight=document.createElement('div');sight.id='tsight';sight.hidden=true;document.body.append(sight);
   const shell=()=>{const c=document.body.classList;c.toggle('cin',S.ph==='out'||S.ph==='away');c.toggle('boxed',!!G.cin);};
   const M0={S,C,get birds(){return birds;},get ship(){return ship;},
+    loops(){return S.ph==='belt'&&S.v>.06 ? [['beltLoop',null,Math.min(.58,S.v*.48),.65+S.v*.22]] : [];},
     start(cp=0){U.uFog.value.w=.0055;U.uAmb.value.setScalar(.27);const p=pl();birds=PADS.map((_,i)=>new Bird(G,S,i));S.cp=cp;people(cp===2?(low?70:110):N-12);
       S.big=new Actor(G,'marauder',78,14,Math.PI,2.6);S.big.r.tint=null;acts.push(S.big);
       if(!cp){KEEP=0;for(const[x,z,y]of[[13,3.4,-2],[13,-3.4,-1],[31,3.5,-2],[41,3.2,-2],[41,-3.2,-1]])acts.push(new Actor(G,'hunter',x,z,y));for(const a of acts)if(a.n==='hunter')a.look=[a.x-4,1.6,0];hide();phase('out');opening();return;}

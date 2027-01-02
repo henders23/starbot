@@ -184,7 +184,7 @@ export class Enemy{
     if(t.charge){if(!(this.dash>0)&&!(this.rev>0)&&this.cd<=0&&this.los&&d<19&&d>2.5){this.rev=.7;this.cd=rnd(2.4,3.8);G.sound('rev',this);}else if(d<1.9&&this.cd<1.5&&!(this.dash>0)){this.cd=2.2;p.hurt(12,this.x,this.z);p.vx+=dx/d*6;p.vz+=dz/d*6;}return;}
     // leap attack
     if(t.leap&&!this.crawl&&this.lc<=0&&this.los&&d>t.leap[0]&&d<t.leap[1]&&!this.shots&&!(r.lost>2)){this.lc=rnd(3.5,7);const T=this.boss?1.1:t.slam?.85:.62;this.air=true;this.vy=8*T;this.vx=dx/T*.92;this.vz=dz/T*.92;G.sound('dive');G.fx.smoke(this.x,.1,this.z,4,1.2,.25);return;}
-    if((t.melee||this.disarmed)&&this.cd<=0&&d<(t.melee||2.2)&&this.has('saw')){this.swing=1;this.cd=rnd(...t.cool);this.hitT=.2;G.sound(this.n==='foreman'?'rev':'swish',this);}
+    if((t.melee||this.disarmed)&&this.cd<=0&&d<(t.melee||2.2)&&this.has('saw')){this.swing=1;this.cd=rnd(...t.cool);this.hitT=.2;G.sound(this.n==='foreman'?'rev':this.n==='raptor'?'rapSlash':'swish',this);}
     if(this.hitT>0){this.hitT-=dt;if(this.hitT<=0&&d<(t.melee||2.2)+.4){const L=this.limb,am=L&&t.melee?(L.armL>0?.5:.15)+(L.armR>0?.5:.15):1;p.hurt((t.melee?t.dmg:10)*am,this.x,this.z);p.vx+=dx/d*(t.smash?11:4);p.vz+=dz/d*(t.smash?11:4);if(t.smash)this.smashNear(3);}}
     if(this.disarmed||t.melee&&!t.rocket||t.rocket&&!this.has('cannon'))return;
     if(this.wind>0){this.wind-=dt;this.tele();if(this.wind<=0){if(this.vol)this.volley();else this.shots=t.burst;this.sh=0;}}
