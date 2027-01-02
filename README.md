@@ -10,6 +10,13 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 - js/missions.js: capture (three rooms, three bosses), survival and weapons playground scripts, upgrades
 - js/orders.js: mission orders (text, markers, floor arrows, goals and timers); how to use them is at the top of the file. js/greenscreen.js: the green terminal look they are drawn in, after the ASCII/CRT scene in henders23/animation. js/vt323.js: its font (SIL Open Font License, fonts/OFL-VT323.txt)
 - js/levels.js: the two maps. js/world.js: level kit, collision, navigation, destruction
+- js/places/: nine new places, the walkthrough and remixed missions
+  - index.js: the list of places, their light and sky, and the walkthrough; js/missions/places.js makes missions of them
+  - rooms.js: seven handmade rooms, each with a possible doorway in the middle of every side. planets.js and land.js: two planet surfaces, with ground, sky, sun and weather
+  - join.js: `join(world,['ward','pit','cargo'],random)` lays rooms out with corridors and returns their doors, entry points and clear outer walls
+  - remix.js: `remix({rooms,jobs,boss,seed})` is a whole mission; anything left out is drawn from the seed. Jobs are clear, wreck and hold
+  - parts.js: about 40 destructible things. chaos.js: what they do when they go (topple, roll, fly, flood, feed the crusher)
+  - a level uses them after `wake(world)` from join.js. Tests: test/places.mjs, test/setpieces.mjs, test/remix.mjs, test/walk.mjs
 - js/gfx.js: quality presets, baked light grid, materials, post-processing
 - js/skins.js, models/: the player, eight enemy robots, the Dreadnought and the machine pistols (made in Tripo, cut into rigid parts on the game's joints, with a lighter far version of each)
 - tex/: scanned metal and floor surfaces, loaded by `loadSurfaces` in js/gfx.js before the game starts
@@ -25,7 +32,7 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 
 `tools/` holds the scripts that turned the Tripo models (`tools/tripo`, `packr.mjs` with the cutting rules in `cfg2.mjs`) and the scanned textures (`tex.cjs`, `hero.cjs`) into game files. Paths inside them point at the machine they were written on.
 
-Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; metal_plate_02 and rusty_metal_04 from Poly Haven.
+Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; metal_plate_02 and rusty_metal_04 from Poly Haven. For the planets: gravelly_sand, rock_face_03 and snow_02 from Poly Haven and Ice001 from ambientCG, colour-balanced so the game can tint them.
 
 ## Robot upgrades
 - js/upgrades.js: experience, ranks, points, the 18 upgrades and what they do in play. Missions call `Progress.award(xp, [[label, xp]])`; `Progress.rank` and `Progress.points` are readable. Saved in localStorage as `sb5_bot`.
@@ -52,3 +59,11 @@ js/hud.js is the in-game display (it builds its own elements inside #hud) and js
 ## Arriving by torpedo
 - `G.arrive({outdoor})` at the top of a mission's `start()`: a torpedo stands where the player starts, leaks light, bursts open, and the robot stands up in control after 3 seconds. Any key skips. `outdoor:true` is for planets. The mission's own `update` begins when the player has control.
 - `js/torpedo.js` is the torpedo by itself and needs only three.js; its first lines show how to use it elsewhere. `ships/torpedo_burst.js` holds the pieces and their motion at 30 frames a second, made by `tools/physika/torpedo.py`. `test/torp.mjs in|out` takes pictures.
+
+Robot dinosaurs: js/dinos.js holds the Tyrant, the Ram and the raptors (how to spawn them, how much room they need and how the player beats them is at the top of the file), js/dinopose.js moves them, js/dinopit.js is the Dinosaur pit mode. Nothing loads until `loadDinos(game)` is called. The models were made in code by `tools/dino` (`node tyrant.mjs` rewrites models/tyrant.js; js/dinomodel.js unpacks it), with no outside assets. `test/dino.mjs <quality> 'name,name'` takes pictures of every move, and `test/bot.mjs dinos 120 normal 2` plays from round 3.
+
+## Start screen
+- `js/start.js` is the screen, `js/title3d.js` the steel title. The top of start.js says how they join the game: `game.start.open()` (called by `title()`), `close()`, `leave(fn)`.
+- The menu is whatever buttons are in `#menu nav`, in order; a `<small>` inside a button is its description and class `hot` marks the first choice. Anything that takes over the screen without going through `begin()` or the repair yard must call `game.start.close()` first.
+- The title's letters come from Rajdhani Bold: `python3 tools/title_glyphs.py font.woff2 "LETTERS"`, pasted into title3d.js.
+- `test/start.mjs <quality> <seconds,...> <width> <height>` takes pictures, `test/start_use.mjs` works the menu with the keyboard.

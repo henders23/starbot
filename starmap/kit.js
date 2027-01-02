@@ -1,0 +1,23 @@
+// Small drawing helpers shared by the galaxy, the ships, the planets and the launch.
+import * as T from '../vendor/three.module.min.js';
+import {SRC} from './hulls.js';
+export const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),seg=(t,a,b)=>cl((t-a)/(b-a)),ss=k=>k*k*(3-2*k),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+export const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))%9973,7)/9973;
+export const seeded=(s=1)=>()=>{s=(s*16807)%2147483647;return s/2147483647;};
+export const NOISE='float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}float fb(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}';
+const tex=(f,s=64)=>{const c=document.createElement('canvas');c.width=c.height=s;f(c.getContext('2d'),s);return new T.CanvasTexture(c);};
+export const GLOW=tex((g,s)=>{const q=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);q.addColorStop(0,'#fff');q.addColorStop(.25,'#ffffff90');q.addColorStop(.6,'#ffffff1c');q.addColorStop(1,'#fff0');g.fillStyle=q;g.fillRect(0,0,s,s);});
+export const PUFF=tex((g,s)=>{const r=seeded(7);for(let i=0;i<46;i++){const a=r()*6.3,d=r()*s*.24,x=s/2+Math.cos(a)*d,y=s/2+Math.sin(a)*d,w=s*(.1+r()*.15),q=g.createRadialGradient(x,y,0,x,y,w);q.addColorStop(0,'#ffffff30');q.addColorStop(1,'#fff0');g.fillStyle=q;g.fillRect(0,0,s,s);}},128);
+export const pts=(pos,col,size,atten=true)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));const m=new T.PointsMaterial({map:GLOW,color:col,size,sizeAttenuation:atten,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,fog:false});return new T.Points(g,m);};
+export const spr=(col,s,o=1)=>{const m=new T.Sprite(new T.SpriteMaterial({map:GLOW,color:col,opacity:o,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,fog:false}));m.scale.setScalar(s);return m;};
+export const puff=(col,s,o=1)=>{const m=new T.Sprite(new T.SpriteMaterial({map:PUFF,color:col,opacity:o,transparent:true,depthWrite:false}));m.scale.setScalar(s);return m;};
+// dashed light that flows along a path
+export const FL=[];
+export const flow=(P,rad,col,sp,dash,curve)=>{const c=curve||P.slice(1).reduce((c,p,i)=>{if(p.distanceTo(P[i])>1e-5)c.add(new T.LineCurve3(P[i],p));return c;},new T.CurvePath()),L=c.getLength(),m=new T.ShaderMaterial({uniforms:{c:{value:new T.Color(col)},t:{value:0},n:{value:L/dash},o:{value:1}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:'varying float u;void main(){u=uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float u;uniform vec3 c;uniform float t,n,o;void main(){float d=fract(u*n-t);gl_FragColor=vec4(c*(.28+1.5*smoothstep(.45,.55,d)*(1.-smoothstep(.92,1.,d))),o);}'});const q=new T.Mesh(new T.TubeGeometry(c,Math.min(900,Math.ceil(L/(curve?.15:.012))),rad,5,false),m);q.userData={sp,c};FL.push(q);return q;};
+export const unflow=l=>{l.parent?.remove(l);l.geometry.dispose();l.material.dispose();const i=FL.indexOf(l);if(i>=0)FL.splice(i,1);};
+// hull materials, one per ship and colour
+export const MATS=new Map(),mat=(k,tint,key,o={})=>{const id=k+key;if(!MATS.has(id)){const m=SRC[k].m.clone();m.color.set(tint);m.metalness=Math.min(m.metalness,.55);Object.assign(m,o);m.envMapIntensity=2.1;MATS.set(id,m);}return MATS.get(id);};
+export const TINT={tin:0xf0c8a8,mule:0xd8c49a,margin:0xe0a070,iron:0xffc9a0,nurse:0xe8f0f4,cold:0x9fc0dc,hive:0xb0d0e8,knife:0xbfd8ff,twin:0xe08078,wake:0xd89a90,crown:0xf0b0a0,mile:0xe8b070,deep:0xe4e8ea,pit:0xa8a0b8,tall:0xd89080,gift:0xd8c0a0,bye:0xcfe4ec};
+// scanned metal from the game (CC0 scans), for walls, guns and floors
+export const TEX={};const pic=async(n,c)=>{const q=await fetch(new URL('../tex/'+n+'.webp',import.meta.url));if(!q.ok)throw new Error(n);const url=URL.createObjectURL(await q.blob()),i=new Image();i.src=url;await i.decode();const k=document.createElement('canvas');k.width=i.width;k.height=i.height;k.getContext('2d').drawImage(i,0,0);URL.revokeObjectURL(url);const t=new T.CanvasTexture(k);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=6;if(c)t.colorSpace=T.SRGBColorSpace;return t;};
+export const loadTex=()=>Promise.all(['hull','floor','armor'].flatMap(n=>[['c',1],['n',0]].map(async([s,c])=>{TEX[n+s]=await pic(n+'_'+s,c);})));

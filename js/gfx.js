@@ -10,7 +10,7 @@ export const QUALITY={
   high:{scale:1,msaa:4,shadow:2048,refl:.5,ao:12,lod:20,bloom:1,parts:1500,debris:600,cones:true,detail:true}};
 
 export const LG=.25; // light grid texel size in metres
-export const U={uLG:{value:null},uLGR:{value:new THREE.Vector4(0,0,1,1)},uTint:{value:new THREE.Vector3(1,1,1)},uAmb:{value:new THREE.Vector3(.165,.175,.188)},uTime:{value:0},uFog:{value:new THREE.Vector4(.024,.027,.031,.012)},uRef:{value:null},uRefM:{value:new THREE.Matrix4()},uRefK:{value:0},uGr:{value:null},uRu:{value:null},uSunD:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(0,0,0)}};
+export const U={uLG:{value:null},uLGR:{value:new THREE.Vector4(0,0,1,1)},uTint:{value:new THREE.Vector3(1,1,1)},uAmb:{value:new THREE.Vector3(.165,.175,.188)},uTime:{value:0},uDay:{value:0},uFog:{value:new THREE.Vector4(.024,.027,.031,.012)},uRef:{value:null},uRefM:{value:new THREE.Matrix4()},uRefK:{value:0},uGr:{value:null},uRu:{value:null},uSunD:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(0,0,0)}};
 
 // ---------- scanned surfaces ----------
 // Real metal and paint, photographed (CC0, see README). Colour maps are neutral and take their tint from the model;

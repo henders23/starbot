@@ -1,6 +1,6 @@
 // Plays the wreck mission by itself without drawing. node wbot.mjs [easy|normal|hard] [checkpoint] [seconds]
 import {open} from './h.mjs';const[,,diff='normal',cp=0,lim=420]=process.argv;const p=await open({q:'low'});
-await p.evaluate(async({diff,cp})=>{const G=game;G.opt.diff=diff;G.pause=()=>{};await G.hull('raider');G.begin('wreck');if(cp)G.begin('wreck',cp);window.B={t:0,log:[],deaths:0,cpu:0,max:0,n:0,ph:{}};const L=s=>B.log.push(Math.round(B.t)+'s '+s+' hp '+Math.round(G.player.hp)+' at '+[G.player.x,G.player.y,G.player.z].map(Math.round));
+await p.evaluate(async({diff,cp})=>{const G=game;G.opt.diff=diff;G.pause=()=>{};await (await import('/js/missions/index.js')).loadMission('wreck',G);G.begin('wreck');if(cp)G.begin('wreck',cp);window.B={t:0,log:[],deaths:0,cpu:0,max:0,n:0,ph:{}};const L=s=>B.log.push(Math.round(B.t)+'s '+s+' hp '+Math.round(G.player.hp)+' at '+[G.player.x,G.player.y,G.player.z].map(Math.round));
  const say=G.say.bind(G);G.say=t=>{L(t);say(t);};G.hurtBy={};
  window.step=()=>{const P=G.player,W=G.world,K=G.keys,S=G.mission.S;for(const k in K)K[k]=false;G.I.fire=false;if(G.state==='perk')return G.take(0);if(G.state==='over'){if(G.won){B.end=1;return;}B.deaths++;L('DIED '+S.ph);G.begin('wreck',G.cp);return;}
   if(S.ph!==B.lp){B.lp=S.ph;L('-- '+S.ph);}B.ph[S.ph]=(B.ph[S.ph]||0)+1/30;

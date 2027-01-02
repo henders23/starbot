@@ -67,7 +67,13 @@ export class SoundBank{
     this.reset();
     if(mode==='wreck')this.prepare(wreck);
     if(mode==='garage')this.prepare(yard);
+    if(mode==='dinos')this.some(/^(rex|rap[SCPD]|ram[SRHAD]|furnace|partOff|ambPit|crowd)/);
+    if(mode==='map')this.some(/^(map|musMap|deckOpen|torp|botRise)/);
   }
+  // fetch every sound whose name matches
+  some(re){this.ready.then(()=>this.prepare(Object.keys(this.entries).filter(n=>re.test(n))));}
+  // a room from js/places has its own hum, named after its key: ward, ambWard
+  hum(W,r){const k=W.stops?.find(q=>q.room===r)?.key,n=k&&'amb'+k[0].toUpperCase()+k.slice(1);return this.entries[n]?n:rooms[r?.theme]||'ambHall';}
   reset(){
     this.generation++;
     for(const handle of this.voices)handle.stop(.045);
@@ -140,7 +146,7 @@ export class SoundBank{
       if(y.welding||y.yard.torchOn)want('weldLoop',null,y.welding?.85:.29);
     }else if(active){
       const space=G.space.on;
-      want(space?'ambSpace':rooms[G.world.roomAt(p.x,p.z)?.theme]||'ambHall');
+      want(space?'ambSpace':G.mode==='dinos'?'ambPit':this.hum(G.world,G.world.roomAt(p.x,p.z)));
       if(p.spinG>.08)want('spinLoop',null,p.spinG,.5+p.spinG*.5);
       if(p.alive&&p.hp<p.max*.22)want('lowHull');
       if(G.ars.held)want('gravHold');
