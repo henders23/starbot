@@ -96,6 +96,13 @@ The player is the giant: the robot stays its normal size and the city is a minia
 - `tools/starbase_lite.mjs` writes a small copy of the starbase for the war map.
 - Tests: `wedge.mjs` checks the player can always fly free of the hull. `wbot.mjs normal 0 260 ram [frigate:680]` plays it, `rams.mjs` and `ram.mjs` take pictures of the mission and of the crash.
 
+## David and Goliath, walking machines and the city
+A tower in the enemy capital stands up and walks. You break two of its legs, climb its back while it tries to shake you off, wreck its balance and its heart from inside, and jump as it falls. `js/missions/goliath.js` is the definition, `js/goliath/map.js` the four places, `js/goliath/hull.js` the machine's shapes, `js/goliath/script.js` what happens. It opens the place "Tall Order" on the war map.
+- `js/giants.js`, for any very large walker: `new Giant(world,{...parts})`, then `step(leg,x,z,{T,lift,land})` and `update(dt)`. The legs bend by themselves and are solid. `Weak` is a part you can shoot, with armour plates that fall off first. It goes straight into an order's `kill` list.
+- `js/city.js`: `new City(world,{hole,seed,lit})` is a whole city in one draw call, with streets and traffic. `crush(x,z,r,dx,dz)` knocks towers over and `tilt(pos,quat)` turns it under a place that is meant to be moving.
+- `w.lvl=(x,z)=>height` tells robots and pickups about floors that are not at ground level. A room with `probe=false` takes no reflection picture, for open places.
+- Tests: `gbot.mjs [easy|normal|hard] [checkpoint] [seconds]` plays it, `gagain.mjs` runs it twice and checks nothing is left behind, `gol.mjs <folder> medium street,wake1,fight,climb,heart,ride,out3` takes pictures.
+
 ## Arriving by torpedo
 - `G.arrive({outdoor})` at the top of a mission's `start()`: a torpedo stands where the player starts, leaks light, bursts open, and the robot stands up in control after 3 seconds. Any key skips. `outdoor:true` is for planets. The mission's own `update` begins when the player has control.
 - `js/torpedo.js` is the torpedo by itself and needs only three.js; its first lines show how to use it elsewhere. `ships/torpedo_burst.js` holds the pieces and their motion at 30 frames a second, made by `tools/physika/torpedo.py`. `test/torp.mjs in|out` takes pictures.
