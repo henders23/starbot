@@ -150,7 +150,7 @@ function script(G){
   const arm=cp=>{const q=p();for(const i of[[],[2],[2,4],[2,4,5,1],[2,4,5,1,3,7]][Math.min(cp,4)])q.give(i);};
   const open2=()=>{go('guns');if(!p().own[2])G.pickup('gun',101,13,2);G.pickup('hp',79,-16);G.pickup('hp',108,15.5);G.pickup('ammo',86,13);S.stage=1;S.sp=1;G.calm=false;G.alarm=true;K.shown=true;put([204,4,0],[-1,0,0]);K.eye.lid=1;K.reach=1;};
 
-  return{S,T,K,start(cp=0){S.stage=cp;G.calm=!cp;G.boss=K.boss;K.boss.alive=false;const sv=G.stats.krak;if(cp&&sv){S.hull=Math.max(.6,sv.hull);}buttons();arm(cp);const q=p();
+  return{S,T,K,start(cp=0){S.stage=cp;G.calm=!cp;G.boss=K.boss;K.boss.alive=false;G.ui.bossScan('kraken',Object.values(K.boss.parts)); /* now, not in the middle of the action */const sv=G.stats.krak;if(cp&&sv){S.hull=Math.max(.6,sv.hull);}buttons();arm(cp);const q=p();
       if(!cp){panes();G.pickup('gun',139,-3,2);G.orders.give({text:'Wait for repairs',sub:'Forty minutes, they said',icon:'time',quiet:true});}
       else{G.orders.gauge('Your ship',()=>S.hull);K.boss.alive=true;bowOff(true);ship().lose(B);
         if(cp===1){q.x=84;q.z=3;q.yaw=HP;open2();}
