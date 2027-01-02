@@ -31,10 +31,10 @@ export class War{
     for(let i=0;i<8;i++)G.dly.push({t:.9+i*.17,f:()=>{if(G.state!=='play')return;const x=a.x+rnd(-5,5)*(i>0),z=a.z+rnd(-5,5)*(i>0),y=a.y;G.fx.streak?.(x,y+6,z,0,12,0,.3,12,7,3);G.explode(x,y+.3,z,4.6,210,[1,.6,.2],null,true);}});}
   // the result of the mission just played. Saved at once, so closing the page loses nothing
   settle(won,xp){const op=this.G.op,q=D.NODE[op.place];if(this.done)this.done.xp+=xp;else this.done={q,type:op.type,won:false,xp,prev:this.S};const d=this.done;if(!won||d.won)return;d.won=true;d.raid=op.raid;const r=D.win(this.S,q,op.type,this.G.stats.kills);d.msg=[`+${d.xp.toLocaleString('en-US')} XP.`,...r.msg.slice(1)];this.S=r.S;this.save();}
-  async open(result){const G=this.G;if(this.on||this.opening)return;this.opening=true;const was=G.state;G.state='map';document.exitPointerLock?.();for(const i of['menu','hud','over','pause','perks'])$(i).hidden=true;document.body.className='';
+  async open(result){const G=this.G;if(this.on||this.opening)return;this.opening=true;G.start.close();G.state='map';document.exitPointerLock?.();for(const i of['menu','hud','over','pause','perks'])$(i).hidden=true;document.body.className='';
     try{if(!this.map){const w=document.createElement('div');w.id='boot';w.style.zIndex=9;w.textContent='Bringing the fleet in';document.body.append(w);try{const{makeMap}=await import('../starmap/map.js');this.map=await makeMap(this.host());}finally{w.remove();}}
-      G.start?.close?.();this.on=true;this.opening=false;G.snd.start();this.map.show(result);}
-    catch(e){console.error(e);this.opening=false;this.on=false;G.state=was;G.load('capture');G.title();const t=$('bWar')?.querySelector('small');if(t)t.textContent='The war map did not load. Press again to retry.';}}
+      this.on=true;this.opening=false;G.snd.start();this.map.show(result);}
+    catch(e){console.error(e);this.opening=false;this.on=false;G.load('capture');G.title();const t=$('bWar')?.querySelector('small');if(t)t.textContent='The war map did not load. Press again to retry.';}}
   // from a mission, won, lost or abandoned, back to the map
   back(){const d=this.done;this.done=null;this.G.op=FREE;this.G.alarm=false;return this.open(d||{q:D.NODE[this.at],won:false,xp:0});}
   close(){this.on=false;this.map.hide();}

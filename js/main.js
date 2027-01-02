@@ -23,6 +23,7 @@ import {Hud} from './hud.js';
 import {Orders} from './orders.js';
 import {PERKS} from './missions.js';
 import {Garage} from './garage.js';
+import {Start} from './start.js';
 import {Progress,missionXp,fit,power} from './upgrades.js';
 import {look} from './places/index.js';
 
@@ -46,7 +47,7 @@ class Game{
     this.pickGeo();
     this.I={mx:0,mz:0,fire:false,aim:false,nade:false,shock:false};this.keys={};this.time=0;this.ts=1;this.state='menu';this.mode='capture';this.op=FREE;this.cp=0;this.best=store.get('best',{});
     this.shakeV=0;this.kick=0;this.camD=3.4;this.camP=new THREE.Vector3();this.cin=null;this.hurtA=0;this.slowA=0;this.stats={};this.diff=DIFF[this.opt.diff]||DIFF.normal;
-    this.touch=touch;this.orders=new Orders(this);this.ui=new Hud(this);this.load('capture');this.garage=new Garage(this);this.war=new War(this);this.title();this.input();this.menus();
+    this.touch=touch;this.orders=new Orders(this);this.ui=new Hud(this);this.load('capture');this.garage=new Garage(this);this.war=new War(this);this.start=new Start(this);this.title();this.input();this.menus();
     addEventListener('resize',()=>{this.g.resize();});
     this.last=performance.now();this.ft=16;this.ftN=0;
     this.g.r.compile(s,this.cam);requestAnimationFrame(t=>this.loop(t));$('boot').remove();
@@ -68,9 +69,9 @@ class Game{
   // ---- menus ----
   title(){this.state='menu';this.op=FREE;this.war.label();document.body.className='menu';$('menu').hidden=false;$('hud').hidden=true;$('over').hidden=true;$('pause').hidden=true;$('perks').hidden=true;
     if(this.mode!=='capture'||this.cp||this.world.damage)this.load('capture');const p=this.player;p.x=10;p.z=-7.4;p.yaw=-.5;p.relaxed=true;this.cp=0;
-    const b=this.best;$('best').textContent=[b.time&&`Best capture: ${fmt(b.time)}`,b.wave&&`Best survival: wave ${b.wave}`].filter(Boolean).join('. ');document.exitPointerLock?.();}
+    const b=this.best;$('best').textContent=[b.time&&`Best capture: ${fmt(b.time)}`,b.wave&&`Best survival: wave ${b.wave}`].filter(Boolean).join('. ');document.exitPointerLock?.();this.start.open();}
   // start a mission whose code is already loaded. op says where on the war map it is; see js/missions/README.md
-  begin(mode,cp=0,op=cp?this.op:FREE){this.snd.start();this.cp=cp;this.op=op;this.setDiff();const keep=cp&&this.player?this.player:null,dmg=cp?this.world.damage:0,st=cp?this.stats:null;
+  begin(mode,cp=0,op=cp?this.op:FREE){this.start.close();this.snd.start();this.cp=cp;this.op=op;this.setDiff();const keep=cp&&this.player?this.player:null,dmg=cp?this.world.damage:0,st=cp?this.stats:null;
     this.load(mode);if(st){this.stats=st;this.world.damage=dmg;}this.state='play';if(!op.free)this.war.equip(this.player,op,cp);this.mission.start(cp);if(!cp&&!op.free&&this.def.arrive&&!this.arr)this.arrive(this.def.arrive);if(keep)this.player.ammo=keep.ammo.map((a,i)=>({m:GUNS[i].mag,r:Math.max(a.r,GUNS[i].res||0)}));
     for(const i of['menu','over','pause','perks'])$(i).hidden=true;$('hud').hidden=false;document.body.className='play'+(touch?' touch':'');this.lock();this.ui.start();this.camP.set(0,0,0);
     if(!cp&&this.def.opening)this.say(this.def.opening);}
@@ -95,15 +96,13 @@ class Game{
   offerPerk(){const own=[...PERKS].sort(()=>Math.random()-.5).slice(0,3);this.dly.push({t:1.6,f:()=>{if(this.state!=='play')return;this.state='perk';this.I.fire=false;document.exitPointerLock?.();this.offer=own;$('cards').replaceChildren(...own.map((p,i)=>{const b=document.createElement('button'),h=document.createElement('b'),s=document.createElement('span'),k=document.createElement('kbd');h.textContent=p[0];s.textContent=p[1];k.textContent=i+1;b.append(h,s,k);b.onclick=()=>this.take(i);return b;}));$('perks').hidden=false;}});}
   take(i){if(this.state!=='perk')return;const p=this.offer[i];p[2](this.player.mod);this.sound('goal');$('perks').hidden=true;this.state='play';this.lock();this.say(p[0]+' installed');}
   menus(){const on=(i,f)=>$(i).addEventListener('click',f);
-    const go=(b,id)=>on(b,async()=>{const t=$(b).querySelector('small'),x=t?.textContent;if(this.busy)return;this.busy=true;try{if(t)t.textContent='Loading';await loadMission(id,this);this.leave(()=>this.begin(id));if(t)t.textContent=x;}catch(e){console.error(e);if(t)t.textContent='It did not load. Press again to retry.';}this.busy=false;});
-    go('bCap','capture');go('bWrk','wreck');go('bSur','survive');go('bRng','range');go('bMix','remix');go('bDin','dinos');go('bTour','tour');on('bWar',()=>this.leave(()=>this.war.open()));const quick=q=>{$('quick').hidden=!q;for(const b of document.querySelectorAll('#menu nav>button:not([data-q])'))b.hidden=q;($(q?'bCap':'bQck')).focus();};on('bQck',()=>quick(true));on('bQbk',()=>quick(false));
+    const go=(b,id)=>on(b,async()=>{const t=$(b).querySelector('small'),x=t?.textContent;if(this.busy)return;this.busy=true;try{if(t)t.textContent='Loading';await loadMission(id,this);this.begin(id);if(t)t.textContent=x;}catch(e){console.error(e);if(t)t.textContent='It did not load. Press again to retry.';}this.busy=false;});
+    go('bCap','capture');go('bWrk','wreck');go('bSur','survive');go('bRng','range');go('bMix','remix');go('bDin','dinos');go('bTour','tour');on('bWar',()=>this.war.open());const quick=q=>{$('quick').hidden=!q;for(const b of document.querySelectorAll('#menu nav>button:not([data-q])'))b.hidden=q;this.start.buttons();this.start.select(this.start.list().indexOf($(q?'bCap':'bQck')));};on('bQck',()=>quick(true));on('bQbk',()=>quick(false));
     on('bOpt',()=>{$('opts').hidden=false;});on('bOpt2',()=>{$('opts').hidden=false;});on('optX',()=>{$('opts').hidden=true;});
     on('bRes',()=>this.resume());const home=()=>{if(!this.op.free){$('pause').hidden=$('over').hidden=true;return this.war.back();}this.load('capture');this.title();};on('bQuit',home);on('bHome',home);on('again',()=>this.begin(this.mode,this.won||this.def.checkpoints===false?0:this.cp,this.op));
     const o=this.opt,bind=(i,k,get,ap)=>{const e=$(i);if(e.type==='checkbox')e.checked=o[k];else e.value=o[k];e.addEventListener('input',()=>{o[k]=e.type==='checkbox'?e.checked:get(e.value);store.set('opt',o);ap?.();});};
     bind('oQ','quality',String,()=>{this.auto=o.quality==='auto';this.setQ(this.auto?'medium':o.quality);});bind('oS','sens',Number);bind('oV','vol',Number,()=>this.snd.setVol(o.vol));bind('oD','diff',String,()=>this.setDiff());bind('oI','invert',Boolean);bind('oF','fps',Boolean);}
-  // the start screen may play a short exit first
-  leave(f){this.start?.leave?this.start.leave(f):f();}
-  setQ(n){this.g.quality(n);this.sun.castShadow=this.g.q.shadow>0;this.sun.shadow.mapSize.setScalar(this.g.q.shadow||512);this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.fx.limit(this.g.q.parts);this.scene.traverse(o=>{if(o.material?.isMeshStandardMaterial)o.material.needsUpdate=true;});}
+  setQ(n){this.g.quality(n);this.sun.castShadow=this.g.q.shadow>0;this.sun.shadow.mapSize.setScalar(this.g.q.shadow||512);this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.fx.limit(this.g.q.parts);this.start?.refresh();this.scene.traverse(o=>{if(o.material?.isMeshStandardMaterial)o.material.needsUpdate=true;});}
   input(){const K=this.keys,I=this.I,view=$('view');
     addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;const k=e.code;if(this.state==='play'&&/^(Space|Tab|Arrow|Key|Digit)/.test(k)&&!e.ctrlKey&&!e.metaKey)e.preventDefault();if(e.repeat)return;this.keys[k]=true;
       if(this.state==='perk'){const i=['Digit1','Digit2','Digit3'].indexOf(k);if(i>=0)this.take(i);return;}
@@ -266,12 +265,12 @@ class Game{
     if(this.opt.fps){$('fps').hidden=false;set('fps',`${Math.round(1000/this.ft)} fps, ${this.g.W}×${this.g.H}, ${this.g.qn}`);}else $('fps').hidden=true;}
   // ---- frame ----
   loop(t){requestAnimationFrame(x=>this.loop(x));const raw=t-this.last;this.last=t;if(raw<=0)return;this.ft=lerp(this.ft,Math.min(raw,100),.06);this.tune(raw);this.tick(Math.min(raw/1000,.05));this.draw();}
-  draw(){if(this.garage.on)return this.garage.draw();if(this.war.on)return this.war.draw();this.g.render(this.scene,this.space.on||this.cin?[]:this.world.floors?.filter(f=>f.visible));}
+  draw(){if(this.garage.on)return this.garage.draw();if(this.war.on)return this.war.draw();if(this.start.on)return this.start.draw();this.g.render(this.scene,this.space.on||this.cin?[]:this.world.floors?.filter(f=>f.visible));}
   // drop resolution, then quality, until the frame rate holds
-  tune(raw){if(this.state!=='play'&&this.state!=='garage'||document.hidden||raw>250)return;this.ftN+=raw;if(this.ftN<1600)return;this.ftN=0;const g=this.g;
+  tune(raw){if(this.state!=='play'&&this.state!=='garage'&&!this.start.on||document.hidden||raw>250)return;this.ftN+=raw;if(this.ftN<1600)return;this.ftN=0;const g=this.g;
     if(this.ft>20.5){if(g.dyn>.62){g.dyn=Math.max(.6,g.dyn-.12);this.capD=g.dyn;g.resize();}else if(this.auto&&g.qn!=='low'){this.setQ(g.qn==='high'?'medium':'low');this.capD=1;}}
     else if(this.ft<12&&g.dyn<1&&g.dyn<(this.capD||1)+.12){g.dyn=Math.min(1,g.dyn+.06);g.resize();}}
-  tick(rdt){if(this.garage.on)return this.garage.tick(rdt);if(this.war.on)return this.war.tick(rdt);
+  tick(rdt){if(this.garage.on)return this.garage.tick(rdt);if(this.war.on)return this.war.tick(rdt);if(this.start.on)return this.start.tick(rdt);
     const p=this.player,W=this.world,I=this.I,act=this.state==='play'||this.state==='dead'||this.state==='won';
     if(this.state==='pause'||this.state==='perk'||this.state==='over'){this.present(0,rdt);return;}
     // time control
