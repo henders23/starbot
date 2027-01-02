@@ -196,6 +196,7 @@ export class SoundBank{
       if(space&&G.space.thrust)want('thrustLoop');
       for(const q of G.mission.loops?.()||[])want(...q);
       const m=G.mission.S;
+      if(m?.loop)want(m.loop);
       if(G.mode==='ram'&&(m.ph==='smash'||m.ph==='out'))want('thrustLoop',null,.67,.65+m.power*.35);
       if(G.mode==='wreck'&&m.ph==='run')want('reactorLoop',null,1,1.65-.65*m.left/55);
     }

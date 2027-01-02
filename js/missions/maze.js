@@ -81,7 +81,7 @@ function script(G,op){const W=G.world,M=W.maze,fx=G.fx,S={ph:'dark',t:0,stage:0,
   // the block has done its work: it stays on the floor
   function fly(){const t=T.lift;t.ready=false;M.load.position.y=1.8;M.load.rotation.z=.08;if(t.box){W.remove(t.box);}t.box=W.solid(M.freight.x-2.3,0,M.freight.z-2.3,M.freight.x+2.3,3.3,M.freight.z+2.3,{});}
   function finish(){const B=boss;B.hold=false;B.floor=0;G.kill(B,0,4,0,'gun');if(S.last==='lift')M.load.position.y=1.8;done();}
-  function done(){phase('won');music(false);G.orders.clear();for(const e of G.enemies)if(e.alive&&!e.boss)e.zap=9;later(S.last==='lock'?1.6:4.2,()=>{say('The Lamplighter is lit');M.beamK=1;M.turnK=1.2;});later(S.last==='lock'?4.6:7,()=>G.win());}
+  function done(){phase('won');music(false);G.orders.clear();for(const e of G.enemies)if(e.alive&&!e.boss)e.zap=9;later(S.last==='lock'?1.6:4.2,()=>{say('The relay is dead. So is the shield');M.beamK=0;M.turnK=0;G.sound('shutdown',null,1.2);});later(S.last==='lock'?4.6:7,()=>G.win());}
 
   // ---------- between the two rounds ----------
   function lull(){phase('lull');S.stage=2;G.checkpoint(2);music(false);S.made=0;S.sp=2.5;supplies();later(2.2,()=>{say('It is hurt, and it is in the ceiling');give({icon:'hold',text:'Scavengers inbound',sub:'Clear them out before it comes back',head:'It has pulled back to mend itself'});});}

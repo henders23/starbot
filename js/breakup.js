@@ -12,6 +12,8 @@ import {P} from './fx.js';
 
 const v=new THREE.Vector3(),u=new THREE.Vector3(),q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),I4=new THREE.Quaternion();
 
+// how many creases one ship can have (see Ship.grip)
+export const GRIPS=16;
 // ---------- pieces ----------
 // a body is a rigid group of pieces: one section of a ship, or several still joined together
 export class Body{constructor(c=[0,0,0]){this.c=new THREE.Vector3(...c);this.p=this.c.clone();this.v=new THREE.Vector3();this.w=new THREE.Vector3();this.q=new THREE.Quaternion();this.qi=new THREE.Quaternion();this.moving=false;}
@@ -25,7 +27,7 @@ const turn=(q,w,dt)=>{const l=w.length();if(l>1e-4)q.premultiply(q1.setFromAxisA
 
 export class Shards{
   constructor(piv,body){const n=this.n=piv.length;this.W=Math.min(n,1024);this.H=Math.ceil(n/this.W);this.a=new Float32Array(this.W*this.H*3*4);
-    this.tex=new THREE.DataTexture(this.a,this.W,this.H*3,THREE.RGBAFormat,THREE.FloatType);this.u={value:this.tex};
+    this.tex=new THREE.DataTexture(this.a,this.W,this.H*3,THREE.RGBAFormat,THREE.FloatType);this.u={value:this.tex};this.gp={value:new Float32Array(GRIPS*2)};
     this.b=piv.map((p,i)=>({i,c:new THREE.Vector3(...p),body:typeof body==='function'?body(i):body,free:null,heat:0,sc:1}));this.loose=[];for(const b of this.b)this.write(b);this.tex.needsUpdate=true;}
   write(b){const A=this.a,i=(b.i%this.W)*4+(b.i/this.W|0)*this.W*12,r=this.W*4,f=b.free;let p,q;if(f){p=f.p;q=f.q;}else if(b.body){p=b.body.out(u.copy(b.c));q=b.body.q;}else{p=b.c;q=I4;}
     A[i]=p.x;A[i+1]=p.y;A[i+2]=p.z;A[i+3]=b.sc;A[i+r]=q.x;A[i+r+1]=q.y;A[i+r+2]=q.z;A[i+r+3]=q.w;A[i+r*2]=b.c.x;A[i+r*2+1]=b.c.y;A[i+r*2+2]=b.c.z;A[i+r*2+3]=b.heat;this.dirty=true;}
@@ -56,17 +58,18 @@ export async function loadBreaks(k){if(BREAKS[k])return BREAKS[k];const d=struct
 
 // make a material move its pieces and glow along fresh tears
 export function shardMat(m,S,lit){const old=m.onBeforeCompile,key=m.customProgramCacheKey();m.side=THREE.DoubleSide;
-  m.onBeforeCompile=(s,r)=>{old.call(m,s,r);s.uniforms.uPc=S.u;s.uniforms.uGr=U.uGr;
+  m.onBeforeCompile=(s,r)=>{old.call(m,s,r);s.uniforms.uPc=S.u;s.uniforms.uGp=S.gp;s.uniforms.uGr=U.uGr;
     s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
-      attribute float aPc,aEdge;uniform highp sampler2D uPc;varying float vHeat;varying vec3 vOP;vec3 pcq(vec4 q,vec3 a){return a+2.*cross(q.xyz,cross(q.xyz,a)+q.w*a);}`)
+      attribute float aPc,aEdge;attribute vec4 aGrip,aGripN;uniform vec2 uGp[${GRIPS}];uniform highp sampler2D uPc;varying float vHeat,vDent;varying vec3 vOP;vec3 pcq(vec4 q,vec3 a){return a+2.*cross(q.xyz,cross(q.xyz,a)+q.w*a);}`)
       .replace('#include <beginnormal_vertex>',`ivec2 pcS=textureSize(uPc,0);int pcI=int(aPc+.5),pcX=pcI%pcS.x,pcY=(pcI/pcS.x)*3;vec4 pcP=texelFetch(uPc,ivec2(pcX,pcY),0),pcQ=texelFetch(uPc,ivec2(pcX,pcY+1),0),pcC=texelFetch(uPc,ivec2(pcX,pcY+2),0);
       #include <beginnormal_vertex>
-      objectNormal=pcq(pcQ,objectNormal);`)
+      vec2 gp=uGp[int(clamp(aGrip.w,0.,${GRIPS-1}.)+.5)]*step(.0001,dot(aGrip.xyz,aGrip.xyz)+dot(aGripN.xyz,aGripN.xyz));
+      objectNormal=normalize(objectNormal+aGripN.xyz*gp.x);objectNormal=pcq(pcQ,objectNormal);`)
       .replace('#include <begin_vertex>',`#include <begin_vertex>
-      vOP=position;vHeat=aEdge*pcC.w;transformed=pcq(pcQ,(position-pcC.xyz)*pcP.w)+pcP.xyz;`);
+      vOP=position;vHeat=max(aEdge*pcC.w,(1.-aGripN.w)*gp.y);vDent=clamp(length(aGrip.xyz)*gp.x*.3,0.,1.);transformed=pcq(pcQ,(position+aGrip.xyz*gp.x-pcC.xyz)*pcP.w)+pcP.xyz;`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-      varying float vHeat;varying vec3 vOP;${lit?'':'uniform sampler2D uGr;'}`)
-      .replace('vec2 lp=vWP.xz','vec2 lp=vOP.xz').replace('float sy=vWP.y','float sy=vOP.y').replace('#include <lights_physical_fragment>',`if(!gl_FrontFacing)diffuseColor.rgb*=.35;
+      varying float vHeat,vDent;varying vec3 vOP;${lit?'':'uniform sampler2D uGr;'}`)
+      .replace('vec2 lp=vWP.xz','vec2 lp=vOP.xz').replace('float sy=vWP.y','float sy=vOP.y').replace('#include <lights_physical_fragment>',`if(!gl_FrontFacing)diffuseColor.rgb*=.35;diffuseColor.rgb*=1.-.5*vDent;
       if(vHeat>.01){float hn=texture2D(uGr,vOP.xz*.11+vOP.y*.07).g,hk=clamp((vHeat-.5-hn*.45)*2.2,0.,1.);totalEmissiveRadiance+=mix(vec3(.9,.06,.008),vec3(4.2,1.35,.26),hk*hk)*hk*hk;diffuseColor.rgb*=1.-min(1.,vHeat*1.3)*.8;}
       #include <lights_physical_fragment>`);};
   m.customProgramCacheKey=()=>key+'|shard'+(lit?1:0);return m;}
@@ -229,9 +232,20 @@ export class Ship{
   // long-lived fires that stay with the section they were lit on
   fire(x,y,z,s,life=60){let b=null,bd=1e9;const p=new THREE.Vector3(x,y,z);this.S.b.forEach((q,i)=>{const d=this.S.at(q,u).distanceToSquared(p);if(!q.free&&d<bd){bd=d;b=q;}});const B=b?.body||this.root;if(B.moving)B.in(p);this.fires.push({p,B,s,l:life,n:0});if(this.fires.length>26)this.fires.shift();}
   burnFace(o,c){const s=this.gut[o.name]||this.gut.rest;if(!s)return;const L=s.S.b.filter(b=>!b.free&&(o.at===undefined?b.c.distanceTo(c)<70:Math.abs(b.c.x-o.at)<14));for(let i=0;i<9&&L.length;i++){const b=L.splice(Math.random()*L.length|0,1)[0];this.fires.push({p:b.c.clone(),B:b.body,s:rnd(3,7),l:rnd(40,90),n:0});}}
+  // ---- metal bending under something that squeezes the hull, such as a tentacle ----
+  // grip(points,radius,depth): points is the centre line of the thing, [x,y,z] in the world, lying on or close to the plating. The plates under it sink in
+  // by depth metres, the metal beside it rides up, and the crease glows while it deepens. Call it again with the same points array and a new depth as often as
+  // you like: that changes one number. The first call for a path does the work (some milliseconds), so call gripPrep([[points,radius],...]) while loading.
+  // Dents stay with their pieces when the ship breaks. Up to 16 paths; where two cross, the deeper-set one wins. Collision keeps the old shape.
+  grip(points,radius,depth){let g=this.grips?.find(g=>g.key===points);if(!g){this.gripPrep([[points,radius]]);g=this.grips.find(g=>g.key===points);if(!g)return false;}
+    const A=this.S.gp.value,i=g.i*2;if(depth>A[i])A[i+1]=Math.min(1.18,A[i+1]+(depth-A[i])*1.4);A[i]=depth;return true;}
+  gripPrep(list){const G=this.grips||=[];let add=0;for(const[key,radius]of list){if(G.length>=GRIPS){console.warn('grip: only '+GRIPS+' paths fit on one ship');break;}if(G.some(g=>g.key===key)||key.length<2)continue;
+      // the path as each part of the ship sees it, in the ship's own unbroken space
+      const sets=this.bodies.map(B=>key.map(q=>{const a=new THREE.Vector3(q[0],q[1],q[2]);return B.moving?B.in(a):a;}));G.push({key,R:radius,i:G.length,sets,of:this.S.b.map(b=>b.free?-1:this.bodies.indexOf(b.body))});add++;}
+    if(add)crease(this.mesh.geometry,G.slice(-add),G,this.w.gfx?.qn==='low'?2.6:1.5);return add;}
   // the end: a chain of explosions, then everything lets go
   blow(x,y,z){const C=BREAKS[this.kind];this.end={t:0,n:0,x,y,z,baked:!!C};if(C)for(const s of['bow','fore','aft','tail'])if(C['end:'+s])this.track(C['end:'+s],b=>b?b.body:this.body[s]);}
-  update(dt,fx,G){for(const B of this.bodies)B.step(dt);for(const q of this.sets)if(q.mesh?.visible!==false)q.S.update(dt);
+  update(dt,fx,G){for(const B of this.bodies)B.step(dt);if(this.grips){const A=this.S.gp.value;for(let i=1;i<A.length;i+=2)if(A[i]>0)A[i]=Math.max(0,A[i]-dt*.16);}for(const q of this.sets)if(q.mesh?.visible!==false)q.S.update(dt);
     for(const{r,sec}of this.rooms){const B=this.body[sec];if(B.moving&&!r.gone)this.lose(r);}
     for(let i=this.q.length-1;i>=0;i--){const e=this.q[i];if((e.t-=dt)<=0){this.q.splice(i,1);if(e.B.moving)e.B.out(e.p);G.space.blast(e.p.x,e.p.y,e.p.z,e.r);if(e.r<50)this.fire(e.p.x,e.p.y,e.p.z,e.r*.16,20);}}
     const cam=G.cam.position;for(let i=this.fires.length-1;i>=0;i--){const f=this.fires[i];f.l-=dt;if(f.l<=0){this.fires.splice(i,1);continue;}u.copy(f.p);if(f.B.moving)f.B.out(u);const d=u.distanceTo(cam);f.n+=dt*(d>220?2.5:6)*Math.min(1,f.l*.1);while(f.n>1){f.n--;const s=f.s;fx.add(P.FIRE,u.x+rnd(-s,s)*.5,u.y+rnd(-s,s)*.4,u.z+rnd(-s,s)*.5,rnd(-1,1)*s*.5,rnd(-1,1)*s*.5,rnd(-1,1)*s*.5,rnd(.7,1.3),s*.5,s*1.1,2.6,2.6,2.6,1,0,.6);if(Math.random()<.3)fx.add(P.SMOKE,u.x,u.y,u.z,rnd(-2,2),rnd(-2,2),rnd(-2,2),rnd(2,4),s*.6,s*2,.06,.055,.05,.5);if(Math.random()<.25)for(let k=0;k<3;k++)fx.add(P.SPARK,u.x,u.y,u.z,rnd(-14,14),rnd(-14,14),rnd(-14,14),rnd(.6,1.6),.07,.02,12,7,2.5,1,0,0);}}
@@ -239,4 +253,27 @@ export class Ship{
       else{e.done=true;this.emit('blown');for(const q of this.sets){if(q.mesh)q.mesh.visible=true;if(q.all){continue;}for(const b of q.S.b){b.sc=1;if(b.free){b.free.v.multiplyScalar(1.5);b.heat=Math.max(b.heat,rnd(.4,1.1));continue;}q.S.at(b,u);const dx=u.x-e.x,dy=u.y-e.y,dz=u.z-e.z,l=Math.hypot(dx,dy,dz)||1,s=rnd(.5,1.25)*(26+2600/(l+40));q.S.free(b,dx/l*s+rnd(-5,5),dy/l*s+rnd(-5,5),dz/l*s+rnd(-5,5),1.1,{heat:rnd(.4,1.25)});}}for(const{r}of this.rooms){if(!r.gone)this.lose(r);r.blown=true;}this.fires.length=0;}}}
   dispose(){for(const q of this.sets){q.S.dispose();}}
 }
+// nearest point of a path: fills N with the distance squared, segment and place along it
+const N={d:0,s:0,t:0};
+function near(P,x,y,z){N.d=1e18;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],X=b.x-a.x,Y=b.y-a.y,Z=b.z-a.z,t=clamp(((x-a.x)*X+(y-a.y)*Y+(z-a.z)*Z)/(X*X+Y*Y+Z*Z||1),0,1),d=(a.x+X*t-x)**2+(a.y+Y*t-y)**2+(a.z+Z*t-z)**2;if(d<N.d){N.d=d;N.s=i;N.t=t;}}return N;}
+// cut the plating finer beside new paths, then work out for every vertex which way it gives and how its surface turns
+function crease(g,fresh,all,fine){const REACH=3.3,names=Object.keys(g.attributes).filter(k=>k!=='aGrip'&&k!=='aGripN'),A=names.map(k=>({k,s:g.attributes[k].itemSize,a:Array.from(g.attributes[k].array)})),pos=A[names.indexOf('position')].a,pc=A[names.indexOf('aPc')].a;let ix=Array.from(g.index.array),cnt=pos.length/3;
+  const boxes=fresh.map(q=>q.sets.map(P=>{const b=new THREE.Box3().setFromPoints(P);return b.expandByScalar(q.R*REACH);}));
+  const want=(i,j)=>{const ax=pos[i*3],ay=pos[i*3+1],az=pos[i*3+2],bx=pos[j*3],by=pos[j*3+1],bz=pos[j*3+2],l=Math.hypot(ax-bx,ay-by,az-bz),x=(ax+bx)/2,y=(ay+by)/2,z=(az+bz)/2;for(let n=0;n<fresh.length;n++){const q=fresh[n];if(l<q.R*fine)continue;for(let k=0;k<q.sets.length;k++){const b=boxes[n][k],h=l/2;if(x<b.min.x-h||x>b.max.x+h||y<b.min.y-h||y>b.max.y+h||z<b.min.z-h||z>b.max.z+h)continue;const d=Math.sqrt(near(q.sets[k],x,y,z).d);if(d<q.R*2+h*.6||l>q.R*fine*2.4&&d<q.R*REACH+h)return true;}}return false;};
+  for(let pass=0;pass<6;pass++){const mid=new Map(),out=[];let any=false;const M=(i,j)=>{const k=i<j?i*4194304+j:j*4194304+i;let m=mid.get(k);if(m===undefined){m=-1;if(want(Math.min(i,j),Math.max(i,j))){m=cnt++;any=true;for(const t of A)for(let c=0;c<t.s;c++)t.a.push((t.a[i*t.s+c]+t.a[j*t.s+c])/2);}mid.set(k,m);}return m;};
+    for(let t=0;t<ix.length;t+=3){let a=ix[t],b=ix[t+1],c=ix[t+2],x=M(a,b),y=M(b,c),z=M(c,a);const n=(x>=0)+(y>=0)+(z>=0);if(!n){out.push(a,b,c);continue;}if(n===3){out.push(a,x,z,x,b,y,z,y,c,x,y,z);continue;}
+      while(n===1?x<0:z>=0){[a,b,c]=[b,c,a];[x,y,z]=[y,z,x];}if(n===1)out.push(a,x,c,x,b,c);else out.push(x,b,y,a,x,y,a,y,c);}
+    ix=out;if(!any)break;}
+  const nor=A[names.indexOf('normal')].a,D=new Float32Array(cnt*4),E=new Float32Array(cnt*4),top=new Float32Array(cnt);for(let i=0;i<cnt;i++)E[i*4+3]=1;
+  for(const q of all){const R=q.R,far=R*REACH;q.hit||=q.sets.map(()=>null);
+    q.sets.forEach((P,k)=>{const box=new THREE.Box3().setFromPoints(P).expandByScalar(far),L=[];for(let i=0;i<cnt;i++){if(q.of[Math.round(pc[i])]!==k)continue;const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2];if(x<box.min.x||x>box.max.x||y<box.min.y||y>box.max.y||z<box.min.z||z>box.max.z)continue;const n=near(P,x,y,z);if(n.d<far*far)L.push(i,n.s,n.t);}
+      if(!L.length)return;
+      // which way is in, at each point of the path: against the average plate there, smoothed along it
+      let I=q.hit[k];if(!I){I=P.map(()=>new THREE.Vector3());for(let n=0;n<L.length;n+=3){const i=L[n],s=L[n+1],t=L[n+2];for(const[j,w]of[[s,1-t],[s+1,t]]){I[j].x-=nor[i*3]*w;I[j].y-=nor[i*3+1]*w;I[j].z-=nor[i*3+2]*w;}}
+        for(let m=0;m<3;m++)I=I.map((a,j)=>a.clone().addScaledVector(I[Math.max(0,j-1)],.6).addScaledVector(I[Math.min(I.length-1,j+1)],.6));I.forEach((a,j)=>{if(a.lengthSq()<1e-6)a.set(0,-P[j].y,-P[j].z);a.normalize();});q.hit[k]=I;}
+      const C=new THREE.Vector3(),W=new THREE.Vector3(),T=new THREE.Vector3();for(let n=0;n<L.length;n+=3){const i=L[n],s=L[n+1],t=L[n+2];C.lerpVectors(P[s],P[s+1],t);W.lerpVectors(I[s],I[s+1],t).normalize();T.set(pos[i*3],pos[i*3+1],pos[i*3+2]).sub(C);const h=T.dot(W);if(Math.abs(h)>R*2.6)continue;T.addScaledVector(W,-h);const l=T.length(),a=l/R,f=dent(a)*(.86+.14*Math.sin((C.x+C.y*1.3+C.z)*1.9/R)),st=Math.abs(f)+.001;if(a>REACH||st<top[i])continue;top[i]=st;
+        D[i*4]=W.x*f;D[i*4+1]=W.y*f;D[i*4+2]=W.z*f;D[i*4+3]=q.i;const df=(dent(a+.05)-dent(Math.max(0,a-.05)))/(.1*R),face=Math.max(0,-(nor[i*3]*W.x+nor[i*3+1]*W.y+nor[i*3+2]*W.z));if(l>1e-4)T.multiplyScalar(df*face/l);E[i*4]=T.x;E[i*4+1]=T.y;E[i*4+2]=T.z;E[i*4+3]=1-Math.exp(-(((a-1.15)/.4)**2));}});}
+  for(const t of A)g.setAttribute(t.k,new THREE.BufferAttribute(Float32Array.from(t.a),t.s));g.setAttribute('aGrip',new THREE.BufferAttribute(D,4));g.setAttribute('aGripN',new THREE.BufferAttribute(E,4));g.setIndex(new THREE.BufferAttribute(cnt>65535?Uint32Array.from(ix):Uint16Array.from(ix),1));}
+// how far metal moves, by distance from the middle of the path in radii: in at the middle, up at the rim, back to flat
+const sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);},dent=a=>1-sm(.45,1.65,a)-.3*sm(1.2,1.9,a)*(1-sm(1.9,3.2,a));
 const TRI=new THREE.Triangle(),CP=new THREE.Vector3(),NV=new THREE.Vector3();
