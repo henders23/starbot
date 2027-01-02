@@ -83,3 +83,9 @@ Tests: `node test/zbot.mjs [easy|normal|hard] [checkpoint] [seconds]` plays the 
 ## Friends and scrap arms
 
 In act two two robots, Nut and Bolt (`js/mates.js`, `G.mates`), join the player in capture, wreck, defend, drop, stand and ram missions. Put `mates:false` in the mission's def if they would get in the way. In act three a heavy's gun can be picked up and worn on the shoulder (`G.worns`). Both are set up by `js/war.js`, from `op.crew` and `op.scrap`.
+
+## Waves (js/waves.js)
+
+`survive` is endless in the arena, `raid` is the counterattack: two waves in one room of the ship, then a run to the next room for three more. Each wave is a kind from `KIND`: its order, the warning before it, its light (`tint`, `amb`), who comes (`who(n)`) and what happens on a timer (`every`). Add a kind there and put its name in `LINE` (the fixed first twelve), in the `pick` list in `survive`, or in the list in `raid`.
+
+To look through a whole mission: `FILM=/tmp/pics EVERY=5 QUAL=medium node test/bot.mjs raid 200` (also trainbot.mjs and heist.mjs) saves a picture every five seconds of play.

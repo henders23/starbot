@@ -299,7 +299,7 @@ class Game{
       this.space.update(dt,rdt);this.arr?.update(dt,rdt);this.hz.update(dt);this.ars.update(dt);this.air.update(dt);this.sq.update(dt);
       for(let i=0;i<this.enemies.length;i++){const e=this.enemies[i];if(!e.gone)e.update(dt);if(e.alive&&e.t.smash&&!e.out){const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz)||1,R=e.rad*.8+.4;if(d<R&&p.y<e.y+e.h*.7){p.x+=dx/d*(R-d);p.z+=dz/d*(R-d);W.push(p,p.rad,1.8);}}}this.enemies=this.enemies.filter(e=>!e.gone);this.mates.update(dt);this.worns.update(dt);this.bullets(dt);power(this,dt,rdt);
       if(this.state==='play'&&(!this.arr||this.arr.ctl)){this.mission.update(dt);this.orders.update(dt);}if(this.comboT>0&&(this.comboT-=dt)<=0)this.combo=0;
-      if(this.state!=='play'&&(this.overT-=rdt)<=0)this.over();}
+      if((this.state==='dead'||this.state==='won')&&(this.overT-=rdt)<=0)this.over();/* not while an upgrade is being picked */}
     W.update(dt,this.time);
     // idle sparks from wrecked ceilings, alarm pulse
     this.present(dt,rdt);}

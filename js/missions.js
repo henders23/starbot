@@ -32,15 +32,7 @@ export const PERKS=[
   ['Bigger bangs','Your explosions grow 35%',m=>m.boom*=1.35],['Scrap eater','Every kill repairs 4 health',m=>m.leech+=4],['Overclock','Slow motion lasts 45% longer',m=>m.focus*=1.45],
   ['Ablative plating','Take 22% less damage',m=>m.armor*=.78],['Servo boost','Move and dive 15% faster',m=>m.speed*=1.15],['Ricochet','Bullets bounce once more off walls',m=>m.bounce+=1],['Wide bore','The Breaker fires 3 more pellets',m=>m.pel+=1],['Ammo printer','Every kill makes a few rounds for each gun',m=>m.print+=.03]];
 
-export function survive(G,last=0){const W=G.world,S={wave:0,t:2.5,q:[],rest:true},doors=[[0,-20],[0,20],[20,0],[-20,0]],BIG=['marauder','foreman','dread'];
-  const begin=()=>{S.wave++;S.rest=false;const n=S.wave;S.q=mix({trooper:5+Math.floor(n*1.6),hunter:n>1?n:0,reaper:n>1?n:1,crusher:n>2?Math.ceil(n/2):0,grinder:n>2?Math.ceil(n/3):0,wasp:n>3?Math.ceil(n/3):0,heavy:n>3?Math.floor(n/3):0});
-    if(n%4===0)S.q.splice(S.q.length>>1,0,BIG[(n/4-1)%3]);S.total=S.q.length;S.sp=0;G.say('Wave '+n);G.sound('waveStart');G.alarm=n%4===0;};
-  return{S,start(){W.stock();G.goal('Get ready',null);},
-    update(dt){if(S.rest){S.t-=dt;G.goal('Next wave in',null,Math.max(0,Math.ceil(S.t))+' s');if(S.t<=0)begin();return;}
-      S.sp-=dt;const n=live(G);
-      if(S.q.length&&S.sp<0&&n<9+Math.min(9,S.wave)){S.sp=n<6?.15:Math.max(.2,.8-S.wave*.07);const k=S.q.pop(),big=BIG.includes(k),side=pick(doors),air=big||k==='wasp'||Math.random()<.4;const a=rnd(6.28),r=rnd(7,13),e=G.spawn(k,air?Math.cos(a)*r:side[0]+rnd(-.8,.8),air?Math.sin(a)*r:side[1]+rnd(-.8,.8),{drop:air?10:undefined,hp:1+S.wave*.04});if(big){G.boss=e;G.intro(e);}}
-      G.goal('Wave '+S.wave+(last?' of '+last:''),null,`${S.q.length+n} left`,1-(S.q.length+n)/S.total);
-      if(!S.q.length&&!n){S.rest=true;S.t=5;G.alarm=false;G.boss=null;W.stock();const w=S.wave;G.stats.wave=w;G.pickup('hp',1,2.2);G.pickup('ammo',-1,2.2);G.pickup('ammo',0,3);if(w%2===0)G.pickup('nade',0,-2);if(w===last){G.orders.give({icon:'done',text:'They are pulling back'});G.sound('waveDone');G.win();return;}const g=[2,5,4,6,3,7,9,8][w-1];if(g&&!G.player.own[g])G.pickup('gun',0,1,g);G.sound('waveDone');G.offerPerk();}}};}
+// the waves are in js/waves.js
 
 // Every weapon, endless ammo and a steady supply of volunteers
 export function range(G){const W=G.world,S={q:[],k:0,sp:0},KINDS=['trooper','trooper','hunter','reaper','trooper','crusher','grinder','hunter','heavy','wasp','reaper'];
