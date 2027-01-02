@@ -63,11 +63,11 @@ export class SoundBank{
     const rest=Object.keys(this.entries).filter(n=>this.entries[n].batch===1&&!n.startsWith('amb')&&!yard.includes(n));
     await this.prepare([...new Set([...first,...stems,...rest])]);
   }
-  scene(mode){
+  scene(mode,more){
     this.reset();
+    if(more)this.some(more);
     if(mode==='wreck')this.prepare(wreck);
     if(mode==='garage')this.prepare(yard);
-    if(mode==='dinos')this.some(/^(rex|rap[SCPD]|ram[SRHAD]|furnace|partOff|ambPit|crowd)/);
     if(mode==='map')this.some(/^(map|musMap|deckOpen|torp|botRise)/);
   }
   // fetch every sound whose name matches
