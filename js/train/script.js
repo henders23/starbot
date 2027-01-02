@@ -22,7 +22,7 @@ const CREW=[[['trooper',15,1.5],['trooper',19,-2],['hunter',23,2],['trooper',24,
   [['trooper',12,2],['grinder',23,2.5],['grinder',24,-1.5],['hunter',17,4]],
   [],[['trooper',15,0],['trooper',20,2],['hunter',23,-3]],
   [['heavy',17,0],['trooper',12,-3],['trooper',13,4],['hunter',22,1],['trooper',23,-4]],[]];
-const GOAL=[['Fight forward along the roofs','Nine cars, then the engine'],['Clear the container car','Low beams cross the line. Dive under them'],['Get across the fuel car','Anything yellow burns'],['Get through the robot transport','Most of the cargo is asleep'],['Hold the ore car',''],['Clear the scrap car','Let the grinders miss'],['Get past the Marauder','Kill him, or cut his car loose'],['Cross the loose freight','Nothing here is tied down'],['Destroy the three regulators','They feed the shield round the engine'],['Kill the Conductor','']];
+const GOAL=[[op.order||'Stop the convoy','Armour plate for the Ironmonger. Fight forward to the engine'],['Clear the container car','Low beams cross the line. Dive under them'],['Get across the fuel car','Anything yellow burns'],['Get through the robot transport','Most of the cargo is asleep'],['Hold the ore car',''],['Clear the scrap car','Let the grinders miss'],['Get past the Marauder','Kill him, or cut his car loose'],['Cross the loose freight','Nothing here is tied down'],['Destroy the three regulators','They feed the shield round the engine'],['Kill the Conductor','']];
 const GATES=[1,3,4,5,7,8];
 
 // a sheet of force across the front of a car
