@@ -6,6 +6,8 @@ import {P} from './fx.js';
 import {U} from './gfx.js';
 import {ROOMS} from './places/rooms.js';
 import {join} from './places/join.js';
+import {Prize} from './prize.js';
+import {Boarding} from './boarding.js';
 const live=G=>G.enemies.filter(e=>!e.gone).length,mix=o=>{const L=[];for(const k in o)for(let i=0;i<Math.round(o[k]);i++)L.push(k);return L.sort(()=>Math.random()-.5);};
 // name and text go on the orders panel, next is the warning while you wait, tint and amb are the light, who(n) the robots for wave n
 const PLAIN=n=>({trooper:5+n*1.3,hunter:n>1?1+n*.6:0,reaper:n>1?1+n*.5:1,crusher:n>2?n*.3:0,grinder:n>3?n*.25:0,heavy:n>4?n*.2:0,wasp:n>5?1:0});
@@ -61,15 +63,18 @@ let seed=1,kept=null;
 export const raidMap=w=>{const G=w.game;if(!G.cp)seed=G.op.seed||1+Math.floor(Math.random()*1e6);const R=seeded(seed+11);join(w,PAIR[seed%PAIR.length],R);};
 export function raid(G,op={}){const W=G.world,p=()=>G.player,R=seeded(seed+5),name=i=>ROOMS[W.stops[i].key].name.toLowerCase(),L=['rush','dark','grav','fire','armour','air'].sort(()=>R()-.5),plan=['board',L[0],L[1],L[2],'boss'];let at=0,go=false,won=false;
   const spots=()=>W.dropsBy[W.stops[at].room.id],far=(m=7)=>{const a=spots(),b=a.filter(([x,z])=>Math.hypot(x-p().x,z-p().z)>m);return pick(b.length?b:a);};
+  // what else they bring: crates of robots through the roof, and charges that damage the ship
+  const EXTRA=[{},{charges:2},{pods:2},{charges:3},{pods:3}];
   const S=waves(G,{kind:n=>plan[n-1],boss:()=>BIG[Math.min(2,(op.sector||0)+(op.threat>3?1:0))],level:n=>n+2+(op.sector||0),head:n=>`Wave ${n} of 5. ${ROOMS[W.stops[at].key].name}`,here:q=>{const r=W.stops[at].room;return q.x>r.x-1&&q.x<r.x+r.w+1&&q.z>r.z-1&&q.z<r.z+r.d+1;},spot:()=>{const[x,z]=pick(spots());return[x+rnd(-3,3),z+rnd(-3,3)];},
     spawn(k){const[x,z]=far();return G.spawn(k,x+rnd(-1.2,1.2),z+rnd(-1.2,1.2),{drop:Math.min(10,W.stops[at].room.h-1),hp:BIG.includes(k)?op.bossHp:1});},
     done(w){const q=p();gift(G,w,q.x,q.z+1.4);const g=[2,5,4,3][w-1];if(g&&!q.own[g])G.pickup('gun',q.x,q.z-1.4,g);
-      if(w===5){won=true;G.sound('goal');G.orders.give({icon:'done',text:'They are pulling back',sub:'The ship is yours for good'});G.say('The last of them');G.slowT=1;for(let i=0;i<5;i++)G.dly.push({t:.4+i*.35,f:()=>{G.shake(.25);G.sound('boom',null,.5);}});G.dly.push({t:3,f:()=>G.win()});return;}
+      if(w===5){won=true;G.sound('goal');G.orders.give({icon:'done',text:'They are pulling back',sub:'The ship is yours for good'});G.say('The last of them');G.slowT=1;for(let i=0;i<5;i++)G.dly.push({t:.4+i*.35,f:()=>{G.shake(.25);G.sound('boom',null,.5);}});B.clear();G.stats.hull=B.hull;G.dly.push({t:2.2,f:()=>{/* your ship answers */G.orders.clear();G.orders.gauge();G.prize=prize=new Prize(G,{end:'broadside',done:()=>G.win()});if(!prize.ok)G.win();else G.dly.push({t:.5,f:()=>G.say('Send them home in pieces')});}});return;}
       if(w===2){move();G.offerPerk();return;}S.wait(5.5,`Wave ${w} beaten`);G.offerPerk();}});
+  let prize=null,seen=0;const B=new Boarding(G,{name:op.name,spots,high:()=>W.stops[at].room.h,take:n=>S.q.splice(-n,n)});
   // the rest of them land further in: run there before they get to work
   const move=()=>{const d=W.stops[0].out,n=W.stops[1];go=true;d.locked=false;d.hold=true;G.sound('gateOpen');G.orders.give({icon:'go',urgent:true,head:'They have cut through further in',text:'Get to the '+name(1),sub:'Be there before they are',at:[n.entry.x,1,n.entry.z],label:ROOMS[n.key].name,trail:true});};
   const inside=i=>{const r=W.stops[i].room,q=p();return q.x>r.x+1&&q.x<r.x+r.w-1&&q.z>r.z+1&&q.z<r.z+r.d-1;};
-  return{S,start(n=0){const q=p();if(n){at=1;S.wave=2;W.stops[0].out.locked=false;W.stops[0].out.hold=true;Object.assign(q,W.stops[1].entry);q.give(2);q.give(5);if(kept)Object.assign(q.mod,kept);G.calm=true;S.wait(4,'Counterattack');return;}
+  return{S,B,start(n=0){const q=p();B.gauge();if(n){S.wave=seen=2;at=1;S.wave=2;W.stops[0].out.locked=false;W.stops[0].out.hold=true;Object.assign(q,W.stops[1].entry);q.give(2);q.give(5);if(kept)Object.assign(q.mod,kept);G.calm=true;S.wait(4,'Counterattack');return;}
       kept=null;Object.assign(q,W.stops[0].entry);S.wait(7,op.order||'They want the ship back');},
-    update(dt){if(won)return;if(go){if(inside(1)){go=false;at=1;kept={...p().mod};G.checkpoint(1);G.sound('alarm');G.shake(.5);const r=W.stops[1].room;for(let i=0;i<3;i++){const[x,z]=pick(spots());G.dly.push({t:.5+i*.5,f:()=>{G.fx.blast(x,r.h-1.5,z,2.2);G.sound('boom',{x,z},1);G.shake(.3);}});}S.wait(4,'You got here first');}return;}S.step(dt);},
-    present:dt=>S.light(dt),dispose:()=>S.off()};}
+    update(dt){if(won){prize?.update(dt,dt);return;}B.update(dt);if(seen!==S.wave){seen=S.wave;B.bring(EXTRA[seen-1]);}if(go){if(inside(1)){go=false;at=1;kept={...p().mod};G.checkpoint(1);G.sound('alarm');G.shake(.5);const r=W.stops[1].room;for(let i=0;i<3;i++){const[x,z]=pick(spots());G.dly.push({t:.5+i*.5,f:()=>{G.fx.blast(x,r.h-1.5,z,2.2);G.sound('boom',{x,z},1);G.shake(.3);}});}S.wait(4,'You got here first');}return;}S.step(dt);},
+    present:dt=>S.light(dt),dispose:()=>{S.off();prize?.dispose();G.prize=null;}};}

@@ -94,7 +94,7 @@ class Game{
   die(){this.grudge.lost();this.sound('playerDie');this.sound('musLose');this.state='dead';this.hitStop=0;this.overT=2.2;}
   win(){this.sound('musWin');this.state='won';this.overT=.6;const t=this.stats.t;if(this.mode!=='capture')return;if(!this.best.time||t<this.best.time){this.best.time=t;store.set('best',this.best);}}
   over(){const won=this.state==='won',s=this.stats,sv=this.mode==='survive';this.state='over';document.exitPointerLock?.();if(sv){const w=this.mission.S.wave-1;if(w>(this.best.wave||0)){this.best.wave=w;store.set('best',this.best);}}
-    const D=this.def,war=!this.op.free;$('overT').textContent=(won?D.won:typeof D.lost==='function'?D.lost(this):D.lost)||(won?'Mission complete':'Scrapped');
+    const D=this.def,war=!this.op.free;const end=won?D.won:D.lost;$('overT').textContent=(typeof end==='function'?end(this):end)||(won?'Mission complete':'Scrapped');
     $('again').textContent=won?'Play again':this.cp?'Retry from checkpoint':'Try again';$('again').hidden=war&&won;$('bHome').textContent=war?'Back to the war map':'Title screen';$('bHome').className=war&&won?'hot':'thin';
     const acc=s.shots?Math.round(Math.min(1,s.hits/s.shots)*100):0;
     this.sound('billTick');$('tally').replaceChildren(...[['Damage bill',money(this.world.damage)],['Robots scrapped',s.kills],['Blown into space',s.space],['Best combo','×'+s.bestCombo],['Accuracy',acc+'%'],['Time',fmt(s.t)]].map(([a,b])=>{const d=document.createElement('div'),x=document.createElement('dt'),y=document.createElement('dd');x.textContent=a;y.textContent=b;d.append(x,y);return d;}));
