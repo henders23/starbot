@@ -135,7 +135,7 @@ export function build(w){const q=w.gfx.q,lite=w.gfx.qn==='low',hi=w.gfx.qn==='hi
   a.crowd=new Crowd(w,seats);a.seats=seats.filter(s=>s[1]<WALL+4);
   // ---- lights that swing ----
   {const cg=new THREE.CylinderGeometry(.12,1,1,18,1,true).translate(0,-.5,0),n=lite?3:6;a.beams=[];for(let i=0;i<n;i++){const t=(i+.5)/n*TAU,m=new THREE.Mesh(cg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{c:{value:new THREE.Vector3(1,.86,.62)},k:{value:1}},vertexShader:'varying float h;varying vec3 n,e;void main(){h=uv.y;vec4 m=modelViewMatrix*vec4(position,1.);e=-m.xyz;n=mat3(modelViewMatrix)*vec3(normal.x,0.,normal.z);gl_Position=projectionMatrix*m;}',fragmentShader:'uniform vec3 c;uniform float k;varying float h;varying vec3 n,e;void main(){float f=abs(dot(normalize(n),normalize(e)));gl_FragColor=vec4(c*k*pow(f,2.)*(.05+.5*h*h)*.6*smoothstep(0.,.1,h)*smoothstep(1.,6.,length(e)),1.);}'}));m.renderOrder=6;m.frustumCulled=false;w.scene.add(m);
-      const o=new THREE.Mesh(new THREE.PlaneGeometry(2,2).rotateX(-HP),new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,blending:THREE.AdditiveBlending,uniforms:m.material.uniforms,vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 c;uniform float k;varying vec2 v;void main(){float r=length(v);gl_FragColor=vec4(c*k*smoothstep(1.,.75,r)*(.1+.1*r),1.);}'}));o.renderOrder=3;w.scene.add(o);
+      const o=new THREE.Mesh(new THREE.PlaneGeometry(2,2).rotateX(-HP),new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,blending:THREE.AdditiveBlending,uniforms:m.material.uniforms,vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 c;uniform float k;varying vec2 v;void main(){float r=length(v);gl_FragColor=vec4(c*k*smoothstep(1.,.75,r)*(.045+.06*r),1.);}'}));o.renderOrder=3;w.scene.add(o);
       a.beams.push({m,o,x:Math.sin(t)*35,y:39,z:Math.cos(t)*35,tx:0,ty:0,tz:0,R:2.4,ph:t,to:null,crowd:i%3===2});}}
   // ---- screens: a cube over the pit and a ribbon round the stands ----
   a.board=board(w,lite);a.ribbon=ribbon(w);a.claw=claw(w);a.box=ownerBox(w);
@@ -174,7 +174,7 @@ function ownerBox(w){const o=new THREE.Group(),g=new Geo(.6),c=0x3a2420;g.box(0,
   w.scene.add(o);return{o,T,guns,Y,Z,vy:0,st:'up'};}
 
 // ---------- making it all move ----------
-function works(a){const w=a.w,W=w,v=new THREE.Vector3(),d=new THREE.Vector3(),UPV=new THREE.Vector3(0,-1,0);let lava=0,lavaOn=false,pools=false,bl=false,junk=[];
+function works(a){const w=a.w,W=w,v=new THREE.Vector3(),d=new THREE.Vector3(),UPV=new THREE.Vector3(0,-1,0);let lava=0,lavaOn=false,pools=false,bl=false;
   const poolsSet=on=>{if(on===pools)return;pools=on;if(on){W.pools.push(...a.pl);}else W.pools=W.pools.filter(p=>!a.pl.includes(p));for(const p of a.pl)for(let j=Math.floor((p.z0-.3-W.z0)*2);j<(p.z1+.3-W.z0)*2;j++)for(let i=Math.floor((p.x0-.3-W.x0)*2);i<(p.x1+.3-W.x0)*2;i++)W.nav[j*W.nx+i]+=on?3:-3;};
   a.pl=MOAT.map(([x0,z0,x1,z1])=>({x0,z0,x1,z1}));
   return{
