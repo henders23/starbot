@@ -1,6 +1,7 @@
 // The campaign: where the war stands, what a place on the map means for its mission, and the way between the two.
 // The map itself is in starmap/ and its rules are in starmap/data.js. Missions read game.op (see js/missions/README.md).
 import * as D from '../starmap/data.js';
+import {WHY,RAID_WHY} from '../starmap/why.js';
 import {missionFor,loadMission,peek} from './missions/index.js';
 import {Progress} from './upgrades.js';
 import {GUNS} from './actors.js';
@@ -19,7 +20,7 @@ export class War{
   label(){const b=$('bWar');if(!b)return;const n=this.begun,i=D.SECTORS.findLastIndex((s,i)=>D.secOpen(this.S,i)),t=b.querySelector('small');b.firstChild.textContent=n?'Continue campaign':'Campaign';if(t)t.textContent=n?`${D.SECTORS[i].name}. ${n} ${n===1?'place':'places'} won, ${Object.keys(this.S.ships).length} ships in your fleet`:'Thirty places to fight for on a galactic war map';}
   // everything a mission needs to know about the place it is played at
   op(q,t){const S=this.S,cut=D.cuts(S,q.sec),open=Object.keys(D.DEF).filter(k=>{const n=D.SECTORS[q.sec].nodes.find(n=>n.cut===k);return n&&D.built(n)&&!cut.includes(k);}),up=q.flag?open:[],raid=!!S.raid[q.id],ship=id=>!!S.ships[id];
-    return{free:false,place:q.id,name:q.name,type:t,raid,sector:q.sec,threat:q.threat,flagship:!!q.flag,seed:[...q.id].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),outdoor:D.onPlanet(q),biome:q.biome||null,hull:q.hull,replay:!!S.seen[q.id]&&!raid,
+    const why=raid?RAID_WHY[q.id]||RAID_WHY.any:WHY[q.id]?.[t];return{free:false,why:why?.why||'',order:why?.order||'',place:q.id,name:q.name,type:t,raid,sector:q.sec,threat:q.threat,flagship:!!q.flag,seed:[...q.id].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),outdoor:D.onPlanet(q),biome:q.biome||null,hull:q.hull,replay:!!S.seen[q.id]&&!raid,
       pay:Math.round(D.xpFor(q,kind(S,q,t))*(S.seen[q.id]&&!raid?.5:1)),guns:[...S.guns],defences:up,foes:up.includes('escorts')?1.35:1,bossHp:up.includes('shields')?1.35:1,strikes:(ship('tin')?1:0)+(ship('twin')?1:0),full:ship('margin')};}
   // guns you have found, ships that help, and defences you left standing
   equip(p,op,cp){for(const g of op.guns)p.give(g);if(op.full){GUNS.forEach((g,i)=>{if(p.own[i])p.ammo[i]={m:p.magOf(i),r:g.max};});p.nades=6;}this.left=op.strikes;const G=this.G;
