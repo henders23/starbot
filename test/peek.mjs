@@ -1,0 +1,5 @@
+// Camera against a big boss. node peek.mjs <out folder>: stands the player right against each boss and looks from four sides
+import {open} from './h.mjs';import fs from 'fs';const out=process.argv[2]||'/tmp/peek';fs.mkdirSync(out,{recursive:true});const p=await open({q:'medium'});
+await p.evaluate(async()=>{game.pause=()=>{};await game.play('range');});
+for(const b of['dread','foreman'])for(const[i,a]of[0,1.57,3.14].entries()){const r=await p.evaluate(([b,a])=>{const G=game,P=G.player;G.mission.update=()=>{};G.enemies.length=0;const e=G.boss=G.spawn(b,0,8,{yaw:Math.PI});e.update=()=>{};e.y=0;P.x=0;P.z=8-(e.rad*.8+.5);P.yaw=a;P.pitch=+a?.1:.6;for(let i=0;i<50;i++){G.I.fire=false;P.x=0;P.z=8-(e.rad*.8+.5);P.yaw=a;G.tick(1/60);}G.draw();return[b,e.rad,e.h,G.camD,G.camP.toArray().map(x=>+x.toFixed(1)),e.x,e.z];},[b,a]);console.log(JSON.stringify(r));await p.screenshot({path:`${out}/${b}${i}.jpg`,type:'jpeg'});}
+console.log(p.errs.filter(e=>!/ReadPixels|ERR_FAILED/.test(e)).slice(0,3).join('\n'));await p.done();

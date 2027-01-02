@@ -1,5 +1,5 @@
 // Plays the runaway train by itself, without drawing. node trainbot.mjs [easy|normal|hard] [checkpoint] [seconds] [cut: 1 or 0]
-import {open} from './h.mjs';const[diff='normal',cp=0,lim=900,cut=1]=process.argv.slice(2);const p=await open({q:'low'});
+import {open,film,chunk,qual} from './h.mjs';const[diff='normal',cp=0,lim=900,cut=1]=process.argv.slice(2);const p=await open({q:qual});
 await p.evaluate(async({diff,cp,cut})=>{const G=game;G.opt.diff=diff;await G.play('train');if(cp)G.begin('train',cp);G.pause=()=>{};
  window.B={t:0,n:0,cpu:0,max:0,log:[],deaths:0,cars:{},peak:0,hurt:{}};const say=G.say.bind(G);G.say=t=>{B.log.push(`${B.t.toFixed(0)}s x${G.player.x.toFixed(0)} hp${G.player.hp|0} en${G.enemies.length} ${t}`);say(t);};
  let lastO='';window.step=()=>{const P=G.player,W=G.world,K=G.keys,M=G.mission,S=M.S;for(const k in K)K[k]=false;G.I.fire=false;
@@ -22,6 +22,6 @@ await p.evaluate(async({diff,cp,cut})=>{const G=game;G.opt.diff=diff;await G.pla
   if(M.beam&&M.beam()<.42&&Math.random()<.5)G.dive();
   const h0=P.hp,t0=performance.now();G.tick(1/30);const d=performance.now()-t0;if(P.hp<h0-.5)B.hurt[c]=Math.round((B.hurt[c]||0)+h0-P.hp);B.cpu+=d;B.n++;if(d>400)B.log.push(`SLOW ${d|0} ms at ${B.t.toFixed(1)}s x${P.x.toFixed(0)}`);B.max=Math.max(B.max,d);B.peak=Math.max(B.peak,G.enemies.length);B.t+=1/30;
   for(const e of G.enemies)if(!isFinite(e.x+e.y+e.z)&&!B.bad){B.bad=1;B.log.push('BAD '+e.n+' '+e.state);}};},{diff,cp:+cp,cut:+cut});
-let hung=0;for(let i=0;i<lim/10;i++){const r=await p.evaluate(()=>{for(let i=0;i<300&&!B.end;i++)step();const P=game.player;return{t:B.t|0,x:+P.x.toFixed(1),z:+P.z.toFixed(1),hp:P.hp|0,end:B.end};});if(r.end||p.errs.some(e=>/PAGE/.test(e)))break;if(r.x===hung&&i>20)console.log('still',JSON.stringify(r));hung=r.x;}
+let hung=0;for(let i=0;i<lim*30/chunk;i++){const r=await p.evaluate(n=>{for(let i=0;i<n&&!B.end;i++)step();const P=game.player;return{t:B.t|0,x:+P.x.toFixed(1),z:+P.z.toFixed(1),hp:P.hp|0,end:B.end};},chunk);await film(p);if(r.end||p.errs.some(e=>/PAGE/.test(e)))break;if(r.x===hung&&i>20)console.log('still',JSON.stringify(r));hung=r.x;}
 console.log(await p.evaluate(()=>B.log.join('\n')+`\n-- end ${!!B.end} t ${B.t|0} deaths ${B.deaths} x ${game.player.x.toFixed(1)},${game.player.z.toFixed(1)} peak ${B.peak} dry ${B.dry|0} cpu ${(B.cpu/B.n).toFixed(2)} max ${B.max|0} hurt ${JSON.stringify(B.hurt)} cars ${JSON.stringify(Object.fromEntries(Object.entries(B.cars).map(([k,v])=>[k,v|0])))} stats ${JSON.stringify(game.stats)}`));
 console.log([...new Set(p.errs.filter(e=>!/ReadPixels|ERR_FAILED/.test(e)))].slice(0,5).join('\n---\n'));await p.done();

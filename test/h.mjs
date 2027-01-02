@@ -8,3 +8,8 @@ export async function open(o={}){globalThis.SH=o.shader;const b=await chromium.l
   await p.addInitScript(()=>{const R=window.requestAnimationFrame;window.__raf=true;window.requestAnimationFrame=f=>window.__raf?R(f):0;});
   await p.goto('http://localhost:'+srv.address().port);await p.waitForFunction(()=>window.game||document.getElementById('boot')?.textContent.includes('could not'),null,{timeout:60000});await p.evaluate(i=>{window.__raf=false;if(!i){window.game?.start?.close();window.game?.start?.open();}},o.intro);
   p.done=async()=>{await b.close();srv.close();};return p;}
+
+// FILM=<folder> makes the players (bot, trainbot, heist) take a picture every EVERY seconds of play (default 5), so a whole mission can be looked through. QUAL sets the quality
+const F=process.env.FILM;let shot=0;if(F)fs.mkdirSync(F,{recursive:true});
+export const filming=!!F,chunk=F?Math.round(30*(+process.env.EVERY||5)):300,qual=process.env.QUAL||'low';
+export async function film(p){if(!F)return;const t=await p.evaluate(()=>{game.draw?.(1/60);return Math.round(window.B?.t||0);});await p.screenshot({path:`${F}/${String(++shot).padStart(3,'0')}_${t}s.jpg`,type:'jpeg',quality:82});}
