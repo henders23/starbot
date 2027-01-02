@@ -138,7 +138,7 @@ export function breakin(G,op={}){
   const goVault=()=>{const s=S.loud?'They are awake':'E tears a robot apart from behind';phase('sneak');give({head:S.loud?'They know':WAYS[S.way][0],text:'Get to the vault',sub:s,icon:'go',at:[48.4,1.2,0],label:'Vault'});
     if(!S.loud){if(!S.bon){S.bon=1;G.orders.bonus({text:'No alarm until the vault opens'});}G.orders.gauge('Noise',()=>S.noise);}};
   // ---- being noticed ----
-  const loud=(why)=>{if(S.loud)return;S.loud=true;S.call=0;S.noise=1;G.stats.seen=1;G.orders.gauge();G.orders.side?.fail();G.sound('spotted');G.sound('alarm');G.alarm=true;G.shake(.3);G.say(why||'They are waking up');G.calm=false;G.alertAll();const q=p();racks.rouse(q.x,q.z,11);S.wake=18+th*3+hard*5;S.sp=1.2;if(/sneak|crack/.test(S.ph)&&!S.opened)give({head:'They know',text:S.ph==='crack'?'Crack the vault':'Fight to the vault',icon:S.ph==='crack'?'hold':'kill',urgent:true,at:[48.4,1.2,0],label:'Vault'});};
+  const loud=(why)=>{if(S.loud)return;S.loud=true;S.call=0;S.noise=1;G.stats.seen=1;G.orders.gauge();G.orders.side?.fail();G.sound('spotted');G.sound('alarm');G.alarm=true;G.shake(.3);G.say(why||'They are waking up');G.calm=false;G.alertAll();const q=p();racks.rouse(q.x,q.z,11);S.wake=18+th*2+hard*4;S.sp=1.2;if(/sneak|crack/.test(S.ph)&&!S.opened)give({head:'They know',text:S.ph==='crack'?'Crack the vault':'Fight to the vault',icon:S.ph==='crack'?'hold':'kill',urgent:true,at:[48.4,1.2,0],label:'Vault'});};
   racks.onHit=()=>{if(!S.loud&&/drop|sneak|crack/.test(S.ph))loud();};
   const wakeSome=(cap,hp)=>{if(S.sp>0||S.wake<=0||near()>=cap)return;S.sp=near()<cap*.5?rnd(.25,.5):rnd(.6,1.1);const q=p(),b=racks.near(q,inHall(q)?5:3,inHall(q)?17:60);if(b){racks.wake(b,{hp});S.wake--;}};
   // searchlights that sweep the hall
@@ -216,7 +216,7 @@ export function breakin(G,op={}){
         else wakeSome(8+(th>>1)+hard,.8);
         if(q.x>-2&&!S.vg)guards();
         const at=Math.hypot(q.x-48.4,q.z)<2.4&&q.alive&&!S.call;if(S.ph==='sneak'&&at){phase('crack');give({head:'The vault',text:'Crack the lock',sub:'Stay by the door',icon:'hold',at:[48.4,1.2,0],label:'Lock',urgent:S.loud});}
-        if(S.ph==='crack'){if(S.call){}else{if(at){S.lk=(S.lk||0)+dt/(S.loud?11:9);door.children[0].rotation.x+=dt*.5*Math.sign(Math.sin(S.t*1.9));if(Math.random()<dt*12)G.fx.sparks(49.2,rnd(2.4,4.4),rnd(-1,1),-1,.3,0,3,[.5,.85,1],4);if((S.tk=(S.tk||0)-dt)<0){S.tk=.55;G.sound('headPing',null,.4);}}G.orders.cur?.set({progress:clamp(S.lk||0,0,1),count:at?'Turning':'Get back to the door'});if(S.lk>=1)unlock();}}}
+        if(S.ph==='crack'){if(S.call){}else{if(at){S.lk=(S.lk||0)+dt/(S.loud?10:9);door.children[0].rotation.x+=dt*.5*Math.sign(Math.sin(S.t*1.9));if(Math.random()<dt*12)G.fx.sparks(49.2,rnd(2.4,4.4),rnd(-1,1),-1,.3,0,3,[.5,.85,1],4);if((S.tk=(S.tk||0)-dt)<0){S.tk=.55;G.sound('headPing',null,.4);}}G.orders.cur?.set({progress:clamp(S.lk||0,0,1),count:at?'Turning':'Get back to the door'});if(S.lk>=1)unlock();}}}
       else if(S.ph==='open'){if(S.loud)wakeSome(6,.8);if(Math.hypot(q.x-57.5,q.z)<2&&S.door>.6)take();}
       else if(S.ph==='run'){q.ammo[gun].r=Math.max(q.ammo[gun].r,GUNS[gun].mag*2);wakeSome(8+(th>>1)+hard*3,.62);if((S.al=(S.al||0)-dt)<0){S.al=2.6;G.sound('alarm',null,.6);}
         let b=null,bd=1e9;for(const e of S.exits){const d=Math.hypot(e.x-q.x,e.z-q.z);if(d<bd){bd=d;b=e;}}S.ne=b&&bd<(b.own?3:5)?b:null;let txt=`${racks.left()} still climbing out`;if(S.ne?.own&&q.alive){climb();return;}

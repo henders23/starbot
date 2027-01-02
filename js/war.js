@@ -25,9 +25,9 @@ export class War{
   equip(p,op,cp){for(const g of op.guns)p.give(g);if(op.full){GUNS.forEach((g,i)=>{if(p.own[i])p.ammo[i]={m:p.magOf(i),r:g.max};});p.nades=6;}this.left=op.strikes;const G=this.G;
     if(!cp&&op.defences.includes('guns')){p.hp=p.max*.7;G.dly.push({t:3.6,f:()=>G.say('Their hull guns hit you on the way in')});}
     if(!cp&&op.defences.includes('alarm'))G.dly.push({t:3.4,f:()=>{G.alertAll();}});
-    if(op.strikes)G.dly.push({t:7,f:()=>G.say(G.touch?'Your ship is ready to fire. Tap Strike':'Your ship is ready to fire. Press T')});const b=$('tStrike');if(b)b.hidden=!op.strikes;}
+    if(op.strikes)G.dly.push({t:7,f:()=>G.say('Your ship is ready to fire. Press T')});}
   // covering fire from a ship you captured: shells walk across whatever you are aiming at
-  strike(){const G=this.G;if(G.state!=='play'||G.op.free||!(this.left>0)||G.cin)return;this.left--;const b=$('tStrike');if(b)b.hidden=!this.left;const a=G.player.aimPt.clone();G.say('Covering fire');G.sound('alarm',null,.6);
+  strike(){const G=this.G;if(G.state!=='play'||G.op.free||!(this.left>0)||G.cin)return;this.left--;const a=G.player.aimPt.clone();G.say('Covering fire');G.sound('alarm',null,.6);
     for(let i=0;i<8;i++)G.dly.push({t:.9+i*.17,f:()=>{if(G.state!=='play')return;const x=a.x+rnd(-5,5)*(i>0),z=a.z+rnd(-5,5)*(i>0),y=a.y;G.fx.streak?.(x,y+6,z,0,12,0,.3,12,7,3);G.explode(x,y+.3,z,4.6,210,[1,.6,.2],null,true);}});}
   // the result of the mission just played. Saved at once, so closing the page loses nothing
   settle(won,xp){const op=this.G.op,q=D.NODE[op.place];if(this.done)this.done.xp+=xp;else this.done={q,type:op.type,won:false,xp,prev:this.S};const d=this.done;if(!won||d.won)return;d.won=true;d.raid=op.raid;const r=D.win(this.S,q,op.type,this.G.stats.kills);d.msg=[`+${d.xp.toLocaleString('en-US')} XP.`,...r.msg.slice(1)];this.S=r.S;this.save();}
