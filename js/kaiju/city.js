@@ -13,7 +13,7 @@ export const floorAt=z=>BED+(CITY-BED)*smooth(QUAY-1.5,QUAY+.2,z);
 
 // ---------- materials ----------
 // sky light, the planet's haze, and a soft hole in anything that stands between the camera and the giant
-export const PV={value:new THREE.Vector3(0,0,-1e4)};
+export const PV={value:new THREE.Vector3(0,0,-.01)};
 export function aired(m,key,o={}){const see=o.see!==false;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uAmb:U.uAmb,uFog:U.uFog,uGr:U.uGr,uTime:U.uTime,uPv:PV},o.u||{});
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;'+(o.vh||'')).replace('#include <begin_vertex>','#include <begin_vertex>\n'+(o.v||''))
       .replace('#include <project_vertex>','#include <project_vertex>\nvec4 wpq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwpq=instanceMatrix*wpq;\n#endif\nvWP=(modelMatrix*wpq).xyz;');
@@ -92,11 +92,11 @@ export class City{
       else if(r<.9)for(const a of[-1,0,1])for(const b of[-1,0,1]){if(R()<(this.low?.55:.88))this.tower(x+a*1.03,z+b*1.03,.66+R()*.2,.66+R()*.2,Math.max(.2,H*(.28+R()*.5)));}
       else{this.tower(x,z,2.6,1.1,.34+R()*.2,{nowin:true,col:0x6a7074,tiers:1});this.tower(x-.6,z+1.1,1.2,.7,.5+R()*.4);this.tower(x+.8,z+1.1,.5,.5,H,{round:true});}}
     // the three yards
-    const hq=this.hq=this.thing({name:'Shipyard tower',x:0,z:12,w:2.3,d:2.3,h:5.6,hp:950,kind:'mark',pts:9e5});let y=CITY;for(const[a,h,c]of[[3.1,.5,0x5e6468],[2.3,2.1,0x4c5a66],[1.8,1.6,0x566470],[1.2,1,0x4c5a66],[.6,.4,0x8a8378]]){this.tier(hq,this.box,0,y,12,a,h,a,c,.27);y+=h;}
+    const hq=this.hq=this.thing({name:'Shipyard tower',x:0,z:12,w:2.3,d:2.3,h:5.6,hp:1700,kind:'mark',pts:9e5});let y=CITY;for(const[a,h,c]of[[3.1,.5,0x5e6468],[2.3,2.1,0x4c5a66],[1.8,1.6,0x566470],[1.2,1,0x4c5a66],[.6,.4,0x8a8378]]){this.tier(hq,this.box,0,y,12,a,h,a,c,.27);y+=h;}
     for(const s of[-1,1])for(const u of[-1,1])this.tier(hq,this.box,s*1.16,CITY+.5,12+u*1.16,.22,2.5,.22,0x8a3a22,11);M.compose(V.set(0,y,12),Q.identity(),W.set(.9,1.8,.9));hq.inst.push({pool:this.roof,m:M.clone(),x:0,y,z:12,w:.5,h:.05,d:.5,i:this.roof.add(M),solid:1});
-    const fu=this.fusion=this.thing({name:'Fusion plant',x:-17,z:17,w:2.5,d:2.5,h:1.9,hp:520,kind:'mark',boom:4.2,pts:1.4e6});this.tier(fu,this.cyl,-17,CITY,17,2.6,.7,2.6,0x6c7274,11.2);this.tier(fu,this.cyl,-17,CITY+.7,17,1.9,.85,1.9,0x9a958a,11.4);this.tier(fu,this.cyl,-17,CITY+1.55,17,1,.35,1,0x8a3a22,11.1);
+    const fu=this.fusion=this.thing({name:'Fusion plant',x:-17,z:17,w:2.5,d:2.5,h:1.9,hp:900,kind:'mark',boom:4.2,pts:1.4e6});this.tier(fu,this.cyl,-17,CITY,17,2.6,.7,2.6,0x6c7274,11.2);this.tier(fu,this.cyl,-17,CITY+.7,17,1.9,.85,1.9,0x9a958a,11.4);this.tier(fu,this.cyl,-17,CITY+1.55,17,1,.35,1,0x8a3a22,11.1);
     for(const[a,b]of[[-3.2,-2.6],[3.2,-2.4],[-3.1,2.5],[3.2,2.6]])this.tower(-17+a,17+b,1.1,1.1,2.1,{round:true,nowin:true,col:0x9a958a,tiers:2,bare:true,smoke:1});for(const[a,b]of[[0,-3.2],[0,3.3]])this.tower(-17+a,17+b,2.4,.9,.5);
-    const fo=this.foundry=this.thing({name:'Engine foundry',x:17,z:16.5,w:5.2,d:2.6,h:1.25,hp:520,kind:'mark',boom:2.6,pts:1.1e6});for(const s of[-1,0,1])this.tier(fo,this.box,17+s*1.75,CITY,16.5,1.65,1.05+.2*(s===0),2.6,[0x6e3a28,0x5e6468,0x6e3a28][s+1],11.3);
+    const fo=this.foundry=this.thing({name:'Engine foundry',x:17,z:16.5,w:5.2,d:2.6,h:1.25,hp:900,kind:'mark',boom:2.6,pts:1.1e6});for(const s of[-1,0,1])this.tier(fo,this.box,17+s*1.75,CITY,16.5,1.65,1.05+.2*(s===0),2.6,[0x6e3a28,0x5e6468,0x6e3a28][s+1],11.3);
     for(let i=0;i<4;i++)this.tower(14.6+i*1.6,19.3,.5,.5,2.5+R()*.8,{round:true,nowin:true,col:i%2?0x8a3a22:0x86796a,tiers:1,bare:true,smoke:1});for(let i=0;i<4;i++)this.tower(14.6+i*1.6,13.5,1.2,.9,.4+R()*.4);
     // waterfront: cranes, container stacks, fuel
     this.cranes=[-20,-12.5,-5,5,12.5,19.5].map((x,i)=>{const t=this.thing({name:'Crane',x,z:QUAY+.75,w:.8,d:.8,h:2.05,hp:110,kind:'crane',pts:4e5});M.compose(V.set(x,CITY,QUAY+.75),Q.identity(),W.set(1.15,1.15,1.15));t.inst.push({pool:this.crane,m:M.clone(),x,y:CITY,z:t.z,w:.8,h:2.3,d:.8,i:this.crane.add(M),solid:1});return t;});
@@ -104,13 +104,13 @@ export class City{
     for(let i=0;i<14;i++){const x=20+(i%5)*1.5+(i>9?.7:0),z=-9.6+(i/5|0)*1.9;this.tower(x,z,1,1,.55+R()*.25,{round:true,nowin:true,col:0xb8b2a4,tiers:1,bare:true,kind:'fuel',boom:1.7,hp:30});}
     for(const x of[-23.5,-16,-8.7,0,8.7,16]){const t=this.thing({x,z:-15.2,w:1.1,d:5.4,h:.1,hp:15,kind:'pier'});this.tier(t,this.box,x,-.16,-15.2,1,.26,5.4,0x5e5a52,11);for(let j=0;j<3;j++)this.tier(t,this.box,x+(R()-.5)*.5,.1,-13.6-j*1.5,.34,.1,.16,K.box[R()*6|0],12);}
     // the city goes on past where you can walk
-    const far=new Pool(this.w.scene,new THREE.BoxGeometry(1,1,1).translate(0,.5,0),this.mat,620,{attr:{aI:4},shadow:false});for(let i=0;i<(this.low?300:600);i++){const a=-.55+R()*4.25,r=34+R()*R()*60,x=Math.cos(a)*r,z=Math.sin(a)*r;if(z<QUAY+1.5||Math.abs(x)<31&&z<33)continue;const h=(.4+R()*R()*3.6)*(r<60?1:1.5),y=this.w.hgt?this.w.hgt(x,z):0;M.compose(V.set(x,y-.3,z),Q.identity(),W.set(.9+R()*1.6,h+.3,.9+R()*1.6));far.add(M,pick(K.plain),{aI:[R(),0,0,0]});}}
+    const far=this.far=new Pool(this.w.scene,new THREE.BoxGeometry(1,1,1).translate(0,.5,0),this.mat,620,{attr:{aI:4},shadow:false});for(let i=0;i<(this.low?300:600);i++){const a=-.55+R()*4.25,r=34+R()*R()*60,x=Math.cos(a)*r,z=Math.sin(a)*r;if(z<QUAY+1.5||Math.abs(x)<31&&z<33)continue;const h=(.4+R()*R()*3.6)*(r<60?1:1.5),y=this.w.hgt?this.w.hgt(x,z):0;M.compose(V.set(x,y-.3,z),Q.identity(),W.set(.9+R()*1.6,h+.3,.9+R()*1.6));far.add(M,pick(K.plain),{aI:[R(),0,0,0]});}}
   // streets, with traffic that never knows when to leave
   ground(){const m=aired(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,metalness:.05,envMapIntensity:.3}),'street',{see:false,u:{uAsh:{value:this.ashT}},fh:'uniform sampler2D uAsh;float car;',
       color:`vec2 p=vWP.xz;p.y+=8.2+1.85;vec2 b=mod(p+vec2(1.85,0.),3.7),e=min(b,3.7-b);float rd=step(min(e.x,e.y),.3),g1=texture2D(uGr,vWP.xz*.21).g,g2=texture2D(uGr,vWP.xz*1.7).g;bool vx=e.x<e.y;float al=vx?p.y:p.x,ac=vx?e.x:e.y,sg=vx?sign(b.x-1.85):sign(b.y-1.85);
       vec3 ro=vec3(.075,.077,.082)*(.7+.6*g2);ro=mix(ro,vec3(.5,.42,.2),step(ac,.012)*step(.5,fract(al*3.))*.7);ro=mix(ro,vec3(.34),step(abs(ac-.285),.012));
-      vec3 bl=mix(vec3(.075,.072,.067),vec3(.088,.084,.077),step(.5,fract(floor(vWP.x*6.)*.5+floor(vWP.z*6.)*.5)));vec2 pk=floor((p+vec2(1.85,0.))/3.7);if(hh(pk+4.)>.86)bl=mix(vec3(.09,.13,.05),vec3(.14,.15,.07),g2);
-      float ash=texture2D(uAsh,vec2(vWP.x/64.+.5,(vWP.z+12.)/46.)).r,g3=texture2D(uGr,vWP.xz*.55).g;ash=smoothstep(.15,.85,ash*(.55+.9*g3));ro=mix(ro,vec3(.05,.043,.036)*(.5+g2),ash*.9);bl=mix(bl,vec3(.06,.05,.041)*(.4+1.3*g2),ash);
+      vec3 bl=mix(vec3(.058,.056,.053),vec3(.066,.063,.058),step(.5,fract(floor(vWP.x*6.)*.5+floor(vWP.z*6.)*.5)));vec2 pk=floor((p+vec2(1.85,0.))/3.7);if(hh(pk+4.)>.86)bl=mix(vec3(.03,.045,.018),vec3(.05,.055,.025),g2);
+      float ash=texture2D(uAsh,vec2(vWP.x/64.+.5,(vWP.z+12.)/46.)).r,g3=texture2D(uGr,vWP.xz*.55).g;ash=smoothstep(.15,.85,ash*(.55+.9*g3));ro=mix(ro,vec3(.02,.017,.014)*(.5+g2),ash*.92);bl=mix(bl,vec3(.03,.024,.019)*(.3+1.5*g2*g3),ash);
       float ed=step(vWP.z,-11.6);diffuseColor.rgb=mix(mix(bl,ro,rd),vec3(.34,.25,.05)*(step(.5,fract(vWP.x*2.+vWP.z*2.))*.8+.2),ed)*(.55+.75*g1);
       float cx=al*5.+uTime*1.5*sg,ci=floor(cx),cf=fract(cx);car=(1.-step(.2,ash))*rd*smoothstep(.045,.01,abs(ac-.14))*smoothstep(.3,.42,cf)*smoothstep(.62,.5,cf)*step(.55,hh(vec2(ci,floor((vx?p.x:p.y)/3.7+.5)+sg*7.)));`,
       glow:'totalEmissiveRadiance+=(sg>0.?vec3(1.,.8,.5):vec3(1.,.08,.03))*car*2.6+vec3(1.,.55,.2)*(1.-ash)*rd*smoothstep(.1,0.,length(vec2(fract(al*1.35)-.5,(ac-.3)*1.35)))*.9;'});
@@ -123,7 +123,7 @@ export class City{
       void main(){vec3 v=normalize(cameraPosition-w);float ds=length(cameraPosition-w),e=.03+ds*.004,k=1./(1.+ds*.06);float a=H(w.xz);vec3 N=normalize(vec3(a-H(w.xz+vec2(e,0.)),e*9./k,a-H(w.xz+vec2(0.,e))));
       float f=.03+.97*pow(1.-max(dot(N,v),0.),5.);vec3 r=reflect(-v,N);vec3 sky=mix(fog.rgb*1.1,vec3(.1,.17,.28),smoothstep(0.,.6,r.y));vec3 c=mix(vec3(.012,.034,.042),sky,f);
       c+=sc*pow(max(dot(r,sun),0.),220.)*5.+sc*pow(max(dot(r,sun),0.),18.)*.16;
-      float d=length(w.xz-p.xy);float fo=smoothstep(.6,.95,n(w.xz*9.+t*.4)*.35+n(w.xz*23.-t)*.25+exp(-d*1.3)*(.3+p.z*.8))+smoothstep(.72,.95,n(w.xz*2.3-t*.2)*.45+n(w.xz*11.-t*.5)*.5+smoothstep(-13.1,-12.2,w.z)*.3);c=mix(c,vec3(.62,.6,.56),clamp(fo,0.,.8));
+      float d=length(w.xz-p.xy);float fo=smoothstep(.6,.95,n(w.xz*9.+t*.4)*.35+n(w.xz*23.-t)*.25+exp(-d*1.3)*(.3+p.z*.8))+smoothstep(.8,1.05,n(w.xz*2.3-t*.2)*.45+n(w.xz*11.-t*.5)*.5+smoothstep(-13.1,-12.2,w.z)*.3);c=mix(c,vec3(.62,.6,.56),clamp(fo,0.,.8));
       c=mix(c,fog.rgb,1.-exp(-ds*fog.w*1.6));gl_FragColor=vec4(c,1.);}`});
     const g=new THREE.PlaneGeometry(900,420,1,1).rotateX(-HP).translate(0,SEA,QUAY-.1-210),q=new THREE.Mesh(g,m);q.frustumCulled=false;this.w.scene.add(q);}
   // ---------- damage ----------
@@ -148,9 +148,11 @@ export class City{
     for(let i=0;i<8;i++)this.bit(t.x+rnd(-.5,.5)*t.w,yw,t.z+rnd(-.5,.5)*t.d,dx*rnd(.5,3),rnd(.3,2),dz*rnd(.5,3),rnd(.04,.13));this.dust(t.x,yw,t.z,t.w*.6,4);this.falls.push(f);return f;}
   // straight down into its own footprint
   sink(t){t.alive=false;this.things.splice(this.things.indexOf(t),1);const f={t:0,T:.35+t.h*.5,done:false,update:dt=>{f.t+=dt;const k=f.t/f.T;for(const i of t.inst){M.copy(i.m);M.elements[13]-=t.h*k*k;if(k<1)i.pool.move(i.i,M);}if(Math.random()<dt*22)this.dust(t.x+rnd(-.5,.5)*t.w,CITY+.05,t.z+rnd(-.5,.5)*t.d,.3+t.w*.3,1);if(k>=1){f.done=true;for(const i of t.inst)i.pool.drop(i.i);t.inst=[];this.rubble(t.x,t.z,t.w,t.d,.3+t.h*.25);this.dust(t.x,CITY+.1,t.z,t.w*.7,5,1);}}};this.falls.push(f);for(let i=0;i<6;i++)this.bit(t.x+rnd(-.5,.5)*t.w,t.h*rnd(.3,1),t.z+rnd(-.5,.5)*t.d,rnd(-1.5,1.5),rnd(.3,1.8),rnd(-1.5,1.5),rnd(.04,.11));this.w.game.sound('break',t,1.1);return f;}
+  // the outskirts are only scenery: this breaks them off low, for when nobody can see it happen
+  stump(){const m=this.far.im,a=this.far.at.aI;for(let i=0;i<this.far.n;i++){const k=rnd(.06,.4),e=m.instanceMatrix.array;e[i*16+4]*=k;e[i*16+5]*=k;e[i*16+6]*=k;a.array[i*4+2]=1;a.array[i*4+3]=1;}m.instanceMatrix.needsUpdate=a.needsUpdate=true;}
   // soot and grit on the streets where something came down
   scorch(x,z,r){const i0=(x/64+.5)*128,j0=(z-QUAY)/46*92,q=r*2;for(let j=Math.max(0,Math.ceil(j0-q));j<=Math.min(91,j0+q);j++)for(let i=Math.max(0,Math.ceil(i0-q));i<=Math.min(127,i0+q);i++){const k=1-Math.hypot(i-i0,j-j0)/q,n=j*128+i;if(k>0)this.ash[n]=Math.min(255,this.ash[n]+k*230);}this.ashT.needsUpdate=true;}
-  rubble(x,z,w,d,h=.3){this.scorch(x,z,Math.max(w,d)*.75+.5);M.compose(V.set(x,CITY-.01,z),Q.setFromAxisAngle(W.set(0,1,0),rnd(6.28)),W.set(Math.max(.3,w*1.1),h*1.5,Math.max(.3,d*1.1)));this.pile.add(M,0xffffff);}
+  rubble(x,z,w,d,h=.3){this.scorch(x,z,Math.max(w,d)*.9+.7);M.compose(V.set(x,CITY-.01,z),Q.setFromAxisAngle(W.set(0,1,0),rnd(6.28)),W.set(Math.max(.3,w*1.1),h*1.5,Math.max(.3,d*1.1)));this.pile.add(M,0xffffff);}
   bit(x,y,z,vx,vy,vz,s,col){const b=this.w.chunk(x,y,z,vx*1.6,vy*1.9,vz*1.6,s,col??pick([0x6e675c,0x4a4640,0x86796a,0x2c2a28]),Math.random()<.5?0:1);b.l=rnd(5,13);return b;}
   dust(x,y,z,s,n,ring){const f=this.fx;if(this.low)n=Math.ceil(n*.6);for(let i=0;i<n;i++){const a=rnd(6.28),q=ring?rnd(1.2,2.6):rnd(.1,.6),c=rnd(.13,.23);f.add(P.SMOKE,x+Math.cos(a)*s*.4,y+rnd(.1)*s,z+Math.sin(a)*s*.4,Math.cos(a)*q,rnd(.1,.55),Math.sin(a)*q,rnd(1.6,3.4),s*.5+.08,s*1.5+.3,c*1.15,c*.95,c*.76,.66,0,1.3);}}
   burn(x,y,z,s,l){this.hot.push({x,y,z,s,l,n:0});if(this.hot.length>(this.low?12:24))this.hot.shift();}

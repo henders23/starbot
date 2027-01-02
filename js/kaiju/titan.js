@@ -20,7 +20,7 @@ function bits(){const G={},g=j=>G[j]||(G[j]=new Geo(5)),A=0x5b5e60,R=0x8e1f14,K=
     const l=g('sh'+n);l.box(s*.01,-.14,.1,.16,.2,.05,A,MT,{b:.015}).box(s*.01,-.06,.13,.08,.03,.02,Y,MT,{b:.005});for(const x of[-.065,.085])l.cyl(s*x,-.28,-.1,.012,.012,.3,0x9aa0a4,CH,{s:8});W(l,s*.01,-.2,.127,.024,.012,.005,5);g('ft'+n).box(0,-.13,.03,.26,.06,.42,K,DK,{b:.015}).box(0,-.11,.25,.23,.05,.05,Y,MT,{b:.01});
     const e=g('th'+n);e.box(s*.1,-.2,.0,.05,.24,.18,A,MT,{b:.015}).box(s*.128,-.2,0,.01,.03,.14,0xff7a24,GL(1.6),{b:.002});}
   return G;}
-const fins=()=>{const g=new Geo(3);for(const sx of[-1,0,1])for(let i=0;i<(sx?4:5);i++){const y=.6-i*.15-(sx?.05:0),k=[.62,1,1.12,.85,.5][i]*(sx?.6:1),sh=new THREE.Shape();sh.moveTo(0,-.07*k);sh.lineTo(-.1*k,.02*k);sh.lineTo(-.34*k,.2*k);sh.lineTo(-.2*k,.085*k);sh.lineTo(0,.1*k);const e=new THREE.ExtrudeGeometry(sh,{depth:.014,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:1});g.add(e.rotateY(-HP),sx*.11-.007,y,-.33,0xffffff,[.5,.4,.22],0,sx*.42,0);}return g.build();};
+const fins=()=>{const g=new Geo(3);for(const sx of[-1,0,1])for(let i=0;i<(sx?4:5);i++){const y=.6-i*.15-(sx?.05:0),k=[.62,1,1.12,.85,.5][i]*(sx?.6:1),sh=new THREE.Shape();sh.moveTo(0,-.07*k);sh.lineTo(-.1*k,.02*k);sh.lineTo(-.34*k,.2*k);sh.lineTo(-.2*k,.085*k);sh.lineTo(0,.1*k);const e=new THREE.ExtrudeGeometry(sh,{depth:.014,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:1});g.add(e.rotateY(-HP),sx*.11-.007,y,-.33,0x8c8076,[.5,.4,.22],0,sx*.42,0);}return g.build();};
 
 const ACT={jab:{T:.46,hit:.17,r:.52,dmg:95},hammer:{T:.84,hit:.4,r:.95,dmg:210},stomp:{T:.8,hit:.36},grab:{T:.5,hit:.22},throw:{T:.52,hit:.2},roar:{T:1.7,hit:.3},lunge:{T:.62}};
 export class Titan{
@@ -31,7 +31,7 @@ export class Titan{
     const body=W.body.bind(W);W.body=(b,dt,r)=>body(b,dt*.55,r);const fx=G.fx,fu=Object.getPrototypeOf(fx).update;fx.update=(dt,rdt,vn)=>fu.call(fx,dt*.72,rdt,vn);
     G.camera=(dt,rdt)=>this.camera(dt,rdt);}
   attach(j,geo,mat){const m=new THREE.InstancedMesh(geo,mat,1);m.setColorAt(0,new THREE.Color(1,1,1));m.frustumCulled=false;m.castShadow=m.receiveShadow=true;this.G.world.scene.add(m);const a={j,m};this.meshes.push(a);return a;}
-  dispose(){const G=this.G;delete G.camera;delete G.fx.update;PV.value.set(0,0,-1e4);}
+  dispose(){const G=this.G;delete G.camera;delete G.fx.update;PV.value.set(0,0,-.01);}
   get x(){return this.p.x;}get y(){return this.p.y;}get z(){return this.p.z;}
   fwd(o=v){return o.set(Math.sin(this.body),0,Math.cos(this.body));}
   busy(){return this.act||this.stag>0;}
@@ -57,7 +57,7 @@ export class Titan{
     if(on){if(I.fire&&(!this.was||this.held===null&&!this.busy()))this.strike();this.was=I.fire;}
     const A=this.act,lg=A?.k==='lunge',wantBeam=on&&I.aim&&!this.held&&!lg&&this.stag<=0&&(this.beam>0||this.rage>.2);
     // ---- walking: heavy, but it always answers ----
-    const wx=s*mz-c*mx,wz=c*mz+s*mx,deep=p.z<QUAY-1,root=A&&/hammer|stomp|roar|grab/.test(A.k)&&A.t<A.T*.75,max=(deep?1.25:2)*p.mod.speed*(wantBeam?.45:root?.18:this.held?.8:1)*(mz<-.1?.8:1);
+    const wx=s*mz-c*mx,wz=c*mz+s*mx,deep=p.z<QUAY-1,root=A&&/hammer|stomp|roar|grab/.test(A.k)&&A.t<A.T*.75,max=(deep?1.6:2)*p.mod.speed*(wantBeam?.45:root?.18:this.held?.8:1)*(mz<-.1?.8:1);
     if(lg){const k=Math.sin(Math.min(1,A.t/A.T)*Math.PI)*6.4+.6;p.vx=A.dx*k;p.vz=A.dz*k;}
     else if(this.stag>0||!p.alive){p.vx=this.push.x;p.vz=this.push.z;this.push.multiplyScalar(Math.exp(-4*dt));}
     else{p.vx=damp(p.vx,wx*max,5,dt);p.vz=damp(p.vz,wz*max,5,dt);}
@@ -72,14 +72,15 @@ export class Titan{
     this.beaming(dt,wantBeam);
     if(this.held&&p.alive){const b=this.held;this.hands(w);K.carry(b,w,this.body,this.act?.k==='throw'?this.act.t/this.act.T:0);if(b.done){b.held=false;this.held=null;}}else if(this.held)this.letgo();
     // damage trails off it, the core recovers it
-    if(p.alive&&p.hurtT>5&&p.hp<p.max*.4)p.hp+=dt*3;if(p.hp<p.max*.5&&Math.random()<dt*9)G.fx.add(P.SMOKE,p.x+rnd(-.3,.3),p.y+rnd(.9,1.8),p.z+rnd(-.3,.3),.1,.4,0,2,.15,.6,.06,.055,.05,.6);
+    if(p.alive&&p.hp<p.max*.5)p.hp+=dt*(p.hurtT>3?4:1.4);if(p.hp<p.max*.5&&Math.random()<dt*9)G.fx.add(P.SMOKE,p.x+rnd(-.3,.3),p.y+rnd(.9,1.8),p.z+rnd(-.3,.3),.1,.4,0,2,.15,.6,.06,.055,.05,.6);
     const sh=this.p.r;if(sh.stepped){sh.stepped=false;this.step();}}
   wall(t){const p=this.p,r=.34,qx=clamp(p.x,t.x-t.w/2,t.x+t.w/2),qz=clamp(p.z,t.z-t.d/2,t.z+t.d/2),dx=p.x-qx,dz=p.z-qz,d=Math.hypot(dx,dz);if(d<1e-4){p.x-=p.vx*.04;p.z-=p.vz*.04;}else if(d<r){p.x=qx+dx/d*r;p.z=qz+dz/d*r;}}
   step(){const p=this.p,G=this.G,C=this.K.city,wet=p.z<QUAY-.6,sd=(this.ft^=1)?1:-1,X=p.x-Math.cos(this.body)*.22*sd,Z=p.z+Math.sin(this.body)*.22*sd;G.sound('kaiStep');G.shake(.11);if(wet){for(let i=0;i<8;i++){const a=rnd(6.28);G.fx.add(P.SMOKE,X+Math.cos(a)*.2,SEA,Z+Math.sin(a)*.2,Math.cos(a)*.7,rnd(.3,1),Math.sin(a)*.7,rnd(.6,1.2),.1,.45,.6,.62,.62,.5,1.6,1);}}
     else{C.dust(X,CITY+.04,Z,.32,4,1);G.fx.decal(X,CITY+.006,Z,0,1,0,.75,1);for(let i=0;i<3;i++)C.bit(X,CITY+.05,Z,rnd(-1.5,1.5),rnd(.4,1.1),rnd(-1.5,1.5),rnd(.02,.05));}C.quake(X,Z,1,7);this.K.stepped?.(X,Z);}
   // the blow lands
   land(A){const p=this.p,G=this.G,K=this.K,C=K.city,f=this.fwd(new THREE.Vector3()),pit=p.pitch,m=p.mod.dmg;
-    if(A.k==='jab'||A.k==='hammer'){const T=this.aimAt(),hm=A.k==='hammer',R=hm?.95:.8;let x=p.x+f.x*R,z=p.z+f.z*R,y=clamp(p.y+1.45+Math.sin(pit)*1.3,CITY+.2,p.y+2.3);if(T){const d=Math.hypot(T.x-p.x,T.z-p.z);if(d<1.9+(T.r||0)){x=T.x-f.x*(T.r||0)*.6;z=T.z-f.z*(T.r||0)*.6;y=clamp(T.y,p.y+.3,p.y+2.5);}}if(hm)y=Math.min(y,p.y+.9);
+    if(A.k==='jab'||A.k==='hammer'){const T=this.aimAt(),hm=A.k==='hammer',R=hm?.95:.8;let x=p.x+f.x*R,z=p.z+f.z*R,y=clamp(p.y+1.45+Math.sin(pit)*1.3,CITY+.2,p.y+2.3);if(T){const d=Math.hypot(T.x-p.x,T.z-p.z);if(d<1.9+(T.r||0)){x=T.x-f.x*(T.r||0)*.6;z=T.z-f.z*(T.r||0)*.6;y=clamp(T.y,p.y+.3,p.y+2.5);}}else{let b=null,bd=1.15;C.near(p.x+f.x*.95,p.z+f.z*.95,.75,t=>{const qx=clamp(p.x,t.x-t.w/2,t.x+t.w/2),qz=clamp(p.z,t.z-t.d/2,t.z+t.d/2),X=qx-p.x,Z=qz-p.z,d=Math.hypot(X,Z)||.01,c=(X*f.x+Z*f.z)/d,s=d*(1.7-c);if((c>.45||d<.3)&&t.h>.3&&s<bd){bd=s;b=[qx,qz];}});if(b){x=b[0];z=b[1];}}
+      if(hm)y=Math.min(y,p.y+.9);
       let n=K.strike(x,y,z,A.r+(T?.1:0),A.dmg*m,f,hm);const L=[];C.near(x,z,A.r*.55,t=>L.push(t),y-.9);for(const t of L){n+=.6;C.hurt(t,(hm?420:150)*m,clamp(y,CITY+.15,CITY+t.h*.8),f.x+rnd(-.35,.35),f.z+rnd(-.35,.35),{score:1});if(t===C.hq){G.fx.blast(x,y,z,.7);C.dust(x,y,z,.5,4);for(let i=0;i<8;i++)C.bit(x,y,z,-f.x*2+rnd(-1,1),rnd(0,2),-f.z*2+rnd(-1,1),rnd(.04,.13));}}
       if(hm){C.quake(x,z,1.9,130*m,{score:1});C.dust(x,CITY+.1,z,.8,8,1);G.fx.add(P.RING,x,CITY+.08,z,0,0,0,.5,.3,3,2.2,1.5,.8,.8);G.shake(.5);G.sound('slam');K.tread(x,z,.9);}
       if(n>0){G.sound('kaiSwat',null,1);G.freeze(hm?.1:.055,hm);G.shake(hm?.4:.22);G.fx.sparks(x,y,z,-f.x,.4,-f.z,hm?26:14,undefined,5);G.fx.light(x,y,z,0xffb060,20,.16,5);this.feed(.02*Math.min(n,4));}}
@@ -95,7 +96,7 @@ export class Titan{
     const d=u.set(p.aimPt.x-X,p.aimPt.y-Y,p.aimPt.z-Z).normalize();let T=40,hit=null;const g=C.ray(v,d,T);if(g.hit){T=g.t;hit=g.hit;}if(d.y<0){const k=(CITY-Y)/d.y;if(k<T){T=k;hit=null;}}const e=K.beamHit(v,d,T+.3,dt*330*p.mod.dmg);if(e!==null&&e<T){T=e;hit=null;}
     const x=X+d.x*T,y=Y+d.y*T,z=Z+d.z*T,n=Math.min(26,Math.ceil(T*2.2));for(let i=0;i<n;i++){const k=(i+.5)/n*T,l=T/n*1.9,j=.02;fx.streak(X+d.x*k+rnd(-j,j),Y+d.y*k+rnd(-j,j),Z+d.z*k+rnd(-j,j),d.x*l,d.y*l,d.z*l,.085+.02*Math.sin(G.time*60+i),1.6,7,13,.8);fx.streak(X+d.x*k,Y+d.y*k,Z+d.z*k,d.x*l,d.y*l,d.z*l,.026,14,16,18);}
     fx.add(P.GLOW,X,Y,Z,0,0,0,.04,.5,.4,2,7,12);if(Math.random()<dt*34){fx.add(P.GLOW,x,y,z,0,0,0,.14,.6,1,4,8,12);fx.add(P.FIRE,x,y,z,rnd(-.5,.5),rnd(.3,1.4),rnd(-.5,.5),rnd(.4,.9),.25,.6,3,3,3,1,0,1.5);fx.sparks(x,y,z,-d.x,.6,-d.z,5,[.5,.9,1],5);}fx.light(x,y,z,0x60c8ff,40,.1,7);
-    if((this.bq=(this.bq||0)-dt)<0){this.bq=.07;if(hit)C.hurt(hit,95*p.mod.dmg,Math.max(CITY+.15,y),d.x+rnd(-.4,.4),d.z+rnd(-.4,.4),{score:1});C.near(x,z,.3,t=>{if(t!==hit)C.hurt(t,45,Math.max(.2,y),d.x,d.z,{score:1});},y-.1);if(y<CITY+.1){fx.decal(x,CITY+.007,z,0,1,0,.55,1);K.tread(x,z,.4);if(Math.random()<.4)C.burn(x,CITY+.05,z,.14,8);if(Math.random()<.35)K.boom(x,CITY+.05,z,.6,30,1);}}}
+    if((this.bq=(this.bq||0)-dt)<0){this.bq=.07;const fw=this.fwd(w);K.strike(p.x+fw.x*.75,p.y+.9,p.z+fw.z*.75,.4,20,fw);if(hit)C.hurt(hit,95*p.mod.dmg,Math.max(CITY+.15,y),d.x+rnd(-.4,.4),d.z+rnd(-.4,.4),{score:1});C.near(x,z,.3,t=>{if(t!==hit)C.hurt(t,45,Math.max(.2,y),d.x,d.z,{score:1});},y-.1);if(y<CITY+.1){fx.decal(x,CITY+.007,z,0,1,0,.55,1);K.tread(x,z,.4);if(Math.random()<.4)C.burn(x,CITY+.05,z,.14,8);if(Math.random()<.35)K.boom(x,CITY+.05,z,.6,30,1);}}}
   hands(o){const r=this.p.r.o,a=r.faL.matrixWorld.elements,b=r.faR.matrixWorld.elements;this.p.r.o.faL.updateWorldMatrix(true,false);this.p.r.o.faR.updateWorldMatrix(true,false);o.set(0,-.5,0).applyMatrix4(r.faL.matrixWorld);s1.set(0,-.5,0).applyMatrix4(r.faR.matrixWorld);return o.add(s1).multiplyScalar(.5);}
   // ---------- the body ----------
   pose(dt){const p=this.p,r=p.r,S=this.st,A=this.act,k=A?A.t/A.T:0,H=r.hide;let tw=0,cr=0,lean=0,sd=A?.side?-1:1;
@@ -119,10 +120,10 @@ export class Titan{
     const o=r.o,R=r.k.d.rig,J=r.k.J;o.torso.rotation.x=clamp(o.torso.rotation.x,-.35,.35)+this.ln;if(o.head)o.head.rotation.x-=this.ln*.6;
     for(let i=0;i<2;i++){const n=i?'R':'L',s=i?-1:1,g=this.wl[i];g.lerp(t1.set(...T[i]),1-Math.exp(-w8*Math.max(dt,0)));s1.set(J['ua'+n][1],J['ua'+n][2],J['ua'+n][3]);t1.set(s1.x+s*g.x,s1.y+g.y,s1.z+g.z);pl.set(s*.8,-.6,-.7);zr.set(0,.2,1);ik(o['ua'+n],o['fa'+n],s1,t1,R.ua,.42,pl,zr);}
     r.root.updateMatrixWorld(true);for(const a of this.meshes){a.m.setMatrixAt(0,o[a.j].matrixWorld);a.m.instanceMatrix.needsUpdate=true;a.m.visible=!p.hidden;}
-    const hk=(this.heat||0)*(1+.15*Math.sin(performance.now()*.02));this.fin.m.setColorAt(0,new THREE.Color(.1+hk**3*1.6,.1+hk**3*7,.11+hk**3*13));this.fin.m.instanceColor.needsUpdate=true;}
+    const hk=(this.heat||0)*(1+.15*Math.sin(performance.now()*.02));this.fin.m.setColorAt(0,new THREE.Color(.1+hk**3*3,.1+hk**3*16,.1+hk**3*34));this.fin.m.instanceColor.needsUpdate=true;}
   // ---------- the camera: low and behind, so the towers still look tall and you look taller ----------
   camera(dt,rdt){const G=this.G,p=this.p,c=G.cam;G.shakeV=Math.max(0,G.shakeV-rdt*1.5);G.kick=damp(G.kick,0,12,rdt);const a=G.shakeV*G.shakeV,t=performance.now()*.001;
-    if(G.cin){c.up.set(0,1,0);G.cin(c,rdt,G);c.rotateX(Math.sin(t*50)*a*.016);c.rotateZ(Math.sin(t*43)*a*.016);c.updateProjectionMatrix();this.fresh=true;PV.value.set(0,0,-1e4);return;}
+    if(G.cin){c.up.set(0,1,0);G.cin(c,rdt,G);c.rotateX(Math.sin(t*50)*a*.016);c.rotateZ(Math.sin(t*43)*a*.016);c.updateProjectionMatrix();this.fresh=true;PV.value.set(0,0,-.01);return;}
     const s=Math.sin(p.yaw),q=Math.cos(p.yaw),cp=Math.cos(p.pitch),sp=Math.sin(p.pitch),fx=s*cp,fy=sp,fz=q*cp,big=this.K.rival?.awake&&this.K.rival.alive?.8:0;this.big=damp(this.big||0,big+(this.held?.35:0),2,rdt);
     const d=3.45+this.big,sd=.84,hy=p.y+1.72+this.big*.15;v.set(p.x-q*sd-fx*d,Math.max(p.z<QUAY?.28:.3,hy-fy*d*.92+.12),p.z+s*sd-fz*d);if(this.fresh||!this.cp){this.cp=v.clone();this.fresh=false;}this.cp.lerp(v,1-Math.exp(-13*rdt));c.position.copy(this.cp);c.position.x+=Math.sin(t*41)*a*.07;c.position.y+=Math.sin(t*53)*a*.07;
     u.copy(c.position);u.x+=fx;u.y+=fy;u.z+=fz;c.up.set(0,1,0);c.lookAt(u);c.rotateZ(Math.sin(t*37)*a*.02);const lg=this.act?.k==='lunge';c.fov=damp(c.fov,56+(lg?9:0)+(this.beam>.45?-5:0)-G.slowA*4,7,rdt);c.updateProjectionMatrix();c.updateMatrixWorld();
