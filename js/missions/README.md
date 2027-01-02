@@ -46,6 +46,7 @@ export default {
 | `flagship`, `defences` | defences still standing: `escorts`, `shields`, `guns`, `alarm` |
 | `foes`, `bossHp` | multiply reinforcements and boss health by these |
 | `raid` | true in a counterattack |
+| `why`, `order` | why this fight matters, and the same as a short order (26 letters at most); the words are in starmap/why.js |
 | `replay` | the player has won here before |
 
 Guns the player has found, covering fire (T) and full magazines from captured ships are given before `start` runs.
