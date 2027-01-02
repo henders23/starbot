@@ -6,14 +6,14 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {rnd,damp} from './util.js';
 // x,y,z centre, w,h,d size, part: 0 body, 1 and 2 legs, 3 and 4 arms, 5 eyes
-const BOX=[[0,1.42,0,.72,.62,.46,0],[0,.98,0,.44,.26,.34,0],[0,1.9,.03,.3,.3,.32,0],[0,1.5,-.32,.44,.5,.22,0],[-.17,.46,0,.2,.92,.26,1],[.17,.46,0,.2,.92,.26,2],[-.47,1.3,.12,.18,.66,.22,3],[.47,1.3,.12,.18,.66,.22,4],[.47,1.12,.5,.11,.13,.85,4],[0,1.93,.21,.22,.06,.04,5]];
+const BOX=[[0,1.4,0,.8,.66,.48,0],[0,.98,0,.44,.26,.34,0],[0,1.9,.03,.3,.3,.32,0],[0,1.5,-.32,.44,.5,.22,0],[-.17,.46,0,.2,.92,.26,1],[.17,.46,0,.2,.92,.26,2],[-.52,1.32,.1,.2,.82,.22,3],[.52,1.32,.1,.2,.82,.22,4],[.47,1.12,.5,.11,.13,.85,4],[0,1.93,.21,.22,.06,.04,5]];
 const STEP=22;
 export class Horde{
   constructor(w,o){this.w=w;this.back=this.at=o.back??60;this.eyes=0;const n=o.n,g=new THREE.InstancedBufferGeometry(),P=[],N=[],K=[],I=[];
-    for(const[x,y,z,a,b,c,k]of BOX){const q=new THREE.BoxGeometry(a,b,c),p=q.attributes.position,m=q.attributes.normal,f=P.length/3;for(let i=0;i<p.count;i++){P.push(p.getX(i)+x,p.getY(i)+y,p.getZ(i)+z);N.push(m.getX(i),m.getY(i),m.getZ(i));K.push(k);}for(const i of q.index.array)I.push(i+f);}
+    for(const[x,y,z,a,b,c,k]of o.lite?BOX.filter((_,i)=>i!==1&&i!==3):BOX){const q=new THREE.BoxGeometry(a,b,c),p=q.attributes.position,m=q.attributes.normal,f=P.length/3;for(let i=0;i<p.count;i++){const f=k===0&&y>1.3&&y<1.5&&p.getY(i)<0?.55:1;P.push(p.getX(i)*f+x,p.getY(i)+y,p.getZ(i)*f+z);N.push(m.getX(i),m.getY(i),m.getZ(i));K.push(k);}for(const i of q.index.array)I.push(i+f);}
     const F=(a,s)=>new THREE.Float32BufferAttribute(a,s);g.setAttribute('position',F(P,3));g.setAttribute('normal',F(N,3));g.setAttribute('k',F(K,1));g.setIndex(I);
     const A=new Float32Array(n*4),h0=new Float32Array(n*4),h1=new Float32Array(n*4),skip=o.skip;
-    for(let i=0;i<n;i++){let a;do a=rnd(Math.PI*2);while(skip?.(a));const rank=Math.pow(Math.random(),1.35)*(o.deep||78);A.set([a,rank,Math.random(),Math.random()<.04?rnd(2,2.7):rnd(.95,1.3)],i*4);const s=Math.sin(a),c=Math.cos(a),e=o.half/Math.max(Math.abs(s),Math.abs(c));
+    for(let i=0;i<n;i++){let a;do a=i%3?rnd(Math.PI*2):rnd(-.62,.62)+(o.face||0);while(skip?.(a));const rank=Math.pow(Math.random(),1.35)*(o.deep||78);A.set([a,rank,Math.random(),Math.random()<.04?rnd(2.3,3.2):rnd(1.15,1.6)],i*4);const s=Math.sin(a),c=Math.cos(a),e=o.half/Math.max(Math.abs(s),Math.abs(c));
       for(let j=0;j<8;j++){const d=e+j*STEP,y=o.space?(Math.sin(i*7.3)*.5+.5)*34-9:o.hgt(s*d,c*d);(j<4?h0:h1)[i*4+j%4]=y;}}
     const J=(a,s)=>new THREE.InstancedBufferAttribute(a,s);g.setAttribute('a',J(A,4));g.setAttribute('h0',J(h0,4));g.setAttribute('h1',J(h1,4));g.instanceCount=n;
     const V=x=>({value:x}),u=this.u={t:V(0),bk:V(this.back),go:V(0),ey:V(0),bm:V(0),hf:V(o.half),sp:V(o.space?1:0),fog:V(o.fog),sun:V(o.sun),sc:V(new THREE.Color(o.sunC).multiplyScalar(o.sunI??1)),amb:V(o.amb)};
@@ -28,9 +28,9 @@ export class Horde{
         p*=a.w;float r=E+off;p.z=-p.z;p.x=-p.x;N.z=-N.z;N.x=-N.x;
         // local +z looks outward along the ray, so the flip above turns them to face the middle
         vec3 wp=vec3(s*(r+p.z)+c*p.x,y+p.y,c*(r+p.z)-s*p.x);n_=vec3(s*N.z+c*N.x,N.y,c*N.z-s*N.x);
-        e_=step(4.5,k)*ey*(.7+.3*sin(t*3.+a.z*60.));c_=mix(vec3(.13,.11,.1),vec3(.24,.19,.15),a.z)*(.6+.4*fract(a.z*17.));
+        e_=step(4.5,k)*ey*(.7+.3*sin(t*3.+a.z*60.));c_=mix(vec3(.1,.085,.08),vec3(.2,.15,.12),a.z)*(.6+.4*fract(a.z*17.));
         vec4 v=viewMatrix*vec4(wp,1.);d_=length(v.xyz);if(e_>0.){v.xy+=normalize(vec2(position.x,position.y-1.93)+1e-4)*d_*.0016;}gl_Position=projectionMatrix*v;if(r<bm)gl_Position=vec4(9.,9.,9.,1.);}`,
-      fragmentShader:'uniform vec4 fog;uniform vec3 sun,sc,amb;varying vec3 n_,c_;varying float d_,e_;void main(){vec3 n=normalize(n_);vec3 c=c_*(amb*(1.1+.5*n.y)*1.6+sc*max(0.,dot(n,sun))*.34);c=mix(fog.rgb,c,exp(-d_*fog.w));c+=vec3(6.,.55,.16)*e_*exp(-d_*fog.w*.4);gl_FragColor=vec4(c,1.);}'}));
+      fragmentShader:'uniform vec4 fog;uniform vec3 sun,sc,amb;varying vec3 n_,c_;varying float d_,e_;void main(){vec3 n=normalize(n_);vec3 c=c_*(amb*(1.1+.5*n.y)*1.6+sc*max(0.,dot(n,sun))*.34);c=mix(fog.rgb,c,exp(-d_*fog.w*.5));c+=vec3(6.,.55,.16)*e_*exp(-d_*fog.w*.4);gl_FragColor=vec4(c,1.);}'}));
     m.frustumCulled=false;w.scene.add(m);}
   // rate: metres a second they cover when told to move
   step(dt,rate=5){const u=this.u;u.t.value+=dt;const d=this.back-this.at;this.at+=Math.sign(d)*Math.min(Math.abs(d),rate*dt);u.bk.value=this.at;u.go.value=damp(u.go.value,Math.abs(d)>.2?1:.12,2.5,dt);u.ey.value=damp(u.ey.value,this.eyes,1.6,dt);u.bm.value=this.boom||0;}

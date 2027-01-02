@@ -18,7 +18,7 @@ const PLACE={
   light:{biome:'night',raid:{fighters:2},boss:'dread',hint:'Break both chest plates to reach the core',col:0xffa860,tint:0x707884,dust:[.2,.2,.23]}};
 const conf=op=>PLACE[op.place]||PLACE.ridge,NAMES={ridge:'Rust Ridge',bye:'Long Goodbye',light:'Last Light'};
 // half the width of each wall, how many 4 m pieces a side, health of a piece, and how many can go before the line is lost
-const RING=[{r:26,n:13,hp:760,lose:7},{r:18,n:9,hp:980,lose:6},{r:10,n:5,hp:1250,lose:5}],PAD=13.4,GUN=[3,4,6,1,7,5,9,8];
+const RING=[{r:26,n:13,hp:760,lose:5},{r:18,n:9,hp:980,lose:5},{r:10,n:5,hp:1250,lose:4}],PAD=13.4,GUN=[3,4,6,1,7,5,9,8];
 const side=(i,o,a)=>i===0?[a,-o]:i===1?[o,a]:i===2?[-a,o]:[-o,-a];
 
 // ---------- models ----------
@@ -48,7 +48,7 @@ export function standMap(w,op){const C=w.cfg=conf(op),lite=w.gfx.qn==='low',R=se
     one('ammobox',8.2,-4);pl(6.4,6.4,1);one('ammobox',15.6,6.6);pl(15.2,-6.8,2);pl(14,-6.4,1);one('barrel',11.4,4.6);one('tank',22.2,i%2?8:-9,HP);one('barrel',20.4,4.4);one('barrel',21,5);one('gas',20.2,-3.9);pl(22,-20,2);pl(23.3,-20.4,1);one('cell',20.4,15);pl(21.8,14,1);
     if(C.biome){const bx=[[32,-16],[35,8],[30.5,20],[38,-28],[37,-4]];bx.forEach(([o,a],j)=>{const[x,z]=at(o,a+(i*3%5)-2);s.one(j%2?'boulder':'rock',x,z,R()<.5?0:HP,{tint:BIOME[C.biome].rock[0]});});one('container',29.8,i%2?6:-7);one(i%2?'buggy':'flak',32,i%2?-7:14,R()*3);one('scrap',36,18);}
     else{one('container',29.6,8);one('container',29.6,-9);one('container',33,18,HP);pl(31,-16,2);one('tank',32,0);one('barrel',29.6,15);one('coil',33,-22);}}
-  const H=w.horde=new Horde(w,{half:F+(C.biome?3:9),hgt,n:lite?430:1400,back:C.biome?74:60,deep:C.biome?64:90,space:!C.biome,fog:w.look?.fog||new THREE.Vector4(0,0,0,.004),sun:w.sunD||new THREE.Vector3(.3,.8,.4).normalize(),sunC:w.look?.sunC??0xbfd4ff,sunI:w.look?.sunI??1.4,amb:w.look?.amb||new THREE.Vector3(.16,.19,.24),skip:C===PLACE.light?a=>Math.cos(a)<-.72:null});
+  const H=w.horde=new Horde(w,{half:F+(C.biome?3:9),hgt,n:lite?700:1500,lite,back:C.biome?74:60,deep:C.biome?46:80,space:!C.biome,fog:w.look?.fog||new THREE.Vector4(0,0,0,.004),sun:w.sunD||new THREE.Vector3(.3,.8,.4).normalize(),sunC:w.look?.sunC??0xbfd4ff,sunI:w.look?.sunI??1.4,amb:w.look?.amb||new THREE.Vector3(.16,.19,.24),skip:C===PLACE.light?a=>Math.cos(a)<-.72:null});
   if(C===PLACE.ridge){far(w,'rock',hgt,30,150,240,[5,17],BIOME.desert.rock[0],.42,4);weather(w,{n:420,box:[34,14,34],wind:[5,.1,1.6],col:0xe8c090,size:.02,alpha:.5,gust:5});horizon(w);}
   if(C===PLACE.light){city(w,hgt,lite);weather(w,{n:360,box:[30,16,30],wind:[1.2,.9,1.5],col:0xff9048,size:.022,alpha:.9,gust:2});horizon(w,22,300,0xff8050);}
   w.start={x:0,z:5.6,yaw:0};w.drops=[[[0,F-6]]];
@@ -64,11 +64,11 @@ function city(w,hgt,lite){const n=lite?70:130,R=seeded(23),g=new THREE.BoxGeomet
 // ---------- the mission ----------
 const MIX=[['trooper',60,0],['hunter',14,0],['reaper',14,1],['grinder',8,2],['crusher',7,2],['wasp',6,3],['heavy',4,4]];
 export function stand(G,op){const W=G.world,C=W.cfg,F=W.F,lite=G.g.qn==='low',D=new Works(G,{earn:0,max:99}),H=W.horde,hard=(.8+.09*(op.threat||3))*(op.foes||1);
-  const S={wave:0,ph:'fight',t:0,ring:0,ringT:0,q:[],sp:0,away:0,lost:0,next:55,mile:50,raidT:0,shellT:0,total:4,rest:0,lull:0},Q=[],later=(t,f)=>Q.push({t,f}),rings=[];let loop=null,boss=null;
+  const S={wave:0,ph:'fight',t:0,ring:0,ringT:0,q:[],sp:0,away:0,lost:0,next:50,mile:50,raidT:0,shellT:0,total:4,rest:0,lull:0},Q=[],later=(t,f)=>Q.push({t,f}),rings=[];let loop=null,boss=null;
   // ---- the walls ----
   const ringUp=(k)=>{const q=RING[k],L=rings[k]||(rings[k]=[]);for(let i=0;i<4;i++)for(let j=0;j<q.n;j++){const gate=k>0&&j===(q.n-1)/2;if(L.some(b=>b.i===i&&b.j===j))continue;if(gate&&k!==S.ring)continue;const[x,z]=side(i,q.r,(j-(q.n-1)/2)*4),t=i%2;
-      const b=D.target({x,z,hx:t?.34:1.99,hz:t?1.99:.34,h:1.16,hp:q.hp,aim:.7,soft:true,i,j,k,gate,up:gate?0:1,onDie(){fell(b);}});L.push(b);}};
-  const fell=b=>{G.sound('wallFall',b,.8);G.fx.smoke(b.x,.6,b.z,8,1.6,.25);for(let i=0;i<12;i++){const a=rnd(-1.8,1.8);W.chunk(b.x+(b.i%2?0:a),rnd(.2,1.1),b.z+(b.i%2?a:0),rnd(-4,4),rnd(2,6),rnd(-4,4),rnd(.14,.5),pick([AR,BK,YL]),i%2);}if(b.k===S.ring&&!S.back)S.gone=(S.gone||0)+1;if(b.k===S.ring&&S.gone===1)G.say('They are through the wall');};
+      const b=D.target({x,z,hx:t?.34:1.99,hz:t?1.99:.34,h:1.16,hp:q.hp,aim:.7,soft:true,i,j,row:k,gate,up:gate?0:1,onDie(){fell(b);}});L.push(b);}};
+  const fell=b=>{G.sound('wallFall',b,.8);G.fx.smoke(b.x,.6,b.z,8,1.6,.25);for(let i=0;i<12;i++){const a=rnd(-1.8,1.8);W.chunk(b.x+(b.i%2?0:a),rnd(.2,1.1),b.z+(b.i%2?a:0),rnd(-4,4),rnd(2,6),rnd(-4,4),rnd(.14,.5),pick([AR,BK,YL]),i%2);}if(b.row===S.ring&&!S.back)S.gone=(S.gone||0)+1;if(b.row===S.ring&&S.gone===1)G.say('They are through the wall');};
   for(let k=0;k<3;k++)ringUp(k);
   // ---- the guns ----
   const up=Math.min(2,Progress.perks.turrets|0),gun=(k,i,o,a,l=0)=>{const[x,z]=side(i,o,a);const b=D.place(k,x,z,{free:true,quiet:true,force:true,level:Math.min(2,l+up)});b.ring=o>19?0:o>11?1:2;return b;};
@@ -82,14 +82,14 @@ export function stand(G,op){const W=G.world,C=W.cfg,F=W.F,lite=G.g.qn==='low',D=
   const spawn=k=>{const i=Math.random()<.8?pick(S.sides):Math.random()*4|0,a=rnd(-F*.72,F*.72),[x,z]=side(i,F-2.4,a);let e;if(C.biome){e=G.spawn(k,x,z,{yaw:Math.atan2(-x,-z)});for(let j=0;j<2;j++)G.fx.smoke(x,.3,z,1,1.2,.2);}else e=G.spawn(k,...side(i,F-rnd(3,7),a),{drop:10+rnd(4)});D.recruit(e,{reaper:.7,wasp:.7,hunter:.4,trooper:.4}[k]??.3);e.alert();return e;};
   // ---- the horizon moves, and then you see that the horizon is them ----
   const horizonMoves=()=>{if(op.skipAwe)return;S.awe=true;G.sound('rumble');let t=0;const h=W.towerH+1.5;G.orders.give({icon:'warn',text:C.biome?'The horizon is moving':'Look outside',trail:false});later(2.6,()=>{H.eyes=1;H.back=C.biome?30:26;G.sound('alarm');G.shake(.35);});
-    G.cin=(c,rdt)=>{t+=rdt;const k=smooth(0,6.4,t),a=.5-k*.42,z=smooth(1.8,5.6,t);c.fov=62-z*24;c.position.set(Math.sin(a+3.14)*9*(1-k*.6),C.biome?h-k*2:9,Math.cos(a+3.14)*9*(1-k*.6));c.lookAt(Math.sin(a)*60,C.biome?4.5+2*z:6,Math.cos(a)*60);if(t>6.4||!G.player.alive){G.cin=null;G.camP.set(0,0,0);give({quiet:true});}};};
+    G.cin=(c,rdt)=>{t+=rdt;const k=smooth(0,6.4,t),a=.5-k*.42,z=smooth(1.8,5.6,t);const r=(C.biome?3:12)+k*10;c.fov=62-z*(C.biome?27:12);c.position.set(Math.sin(a)*r,C.biome?h-k*5:5.5,Math.cos(a)*r);c.lookAt(Math.sin(a)*80,C.biome?4.5+z*2:6,Math.cos(a)*80);if(t>6.4||!G.player.alive){G.cin=null;G.camP.set(0,0,0);give({quiet:true});}};};
   // ---- one line back ----
   const fallBack=()=>{S.back={t:13,k:S.ring};const n=S.ring+1;G.alarm=true;G.sound('alarm');H.back=[0,C.biome?15:14,C.biome?3:5][n];W.cityU&&(S.city=1-n*.36);
     G.orders.give({icon:'escape',urgent:true,head:S.ring?'The second wall is going':'The outer wall is going',text:'Fall back',sub:'The charges go off behind you',at:()=>{const p=G.player,i=Math.abs(p.x)>Math.abs(p.z)?(p.x>0?1:3):(p.z>0?2:0),[x,z]=side(i,RING[n].r,0);return[x,1,z];},label:'Gate',trail:true,time:13});};
   const blow=()=>{const k=S.back.k,q=RING[k];S.back=null;S.ring=k+1;S.ringT=0;S.gone=0;S.shellT=0;S.lull=7;G.alarm=false;G.slowT=.8;G.sound('boomBig',null,1.4);G.shake(1);const c0=kills(),n=lite?16:24;
     for(let i=0;i<n;i++){const a=i/n*TAU,m=q.r/Math.max(Math.abs(Math.sin(a)),Math.abs(Math.cos(a))),x=Math.sin(a)*m,z=Math.cos(a)*m;G.dly.push({t:(i%(n/4))*.07,f:()=>{G.explode(x,.8,z,6.4,240,undefined,null,Math.max(Math.abs(G.player.x),Math.abs(G.player.z))<RING[k+1].r+.5);}});}
     for(const b of[...rings[k]])if(b.alive)G.dly.push({t:rnd(.1,.6),f:()=>{if(b.alive){D.gone(b);fell(b);}}});for(const b of[...D.list])if(b.ring===k)D.gone(b),G.fx.fire(b.x,.6,b.z,1,8,1);
-    later(1.6,()=>{const c=kills()-c0;if(c>2)G.say(`The charges took ${c} of them`);ringUp(k+1);G.sound('barrier');supply(6);give({urgent:S.ring===2});G.offerPerk();});
+    later(1.6,()=>{const c=kills()-c0;if(c>2)G.say(`The charges took ${c} of them`);ringUp(k+1);G.sound('barrier');supply(6);give({urgent:S.ring===2});G.offerPerk();S.perk=G.dly[G.dly.length-1];});
     if(S.ring===2){for(const s of W.ships)if(s.st==='wait'||s.st==='warm'){s.st='gone';S.lost++;G.dly.push({t:rnd(1,2),f:()=>{s.m.visible=false;W.remove(s.c);G.explode(s.x,1.5,s.z,5,90,undefined,null,true);G.fx.fire(s.x,.5,s.z,2,12,2);}});}if(S.lost)later(3.5,()=>G.say(S.lost>1?S.lost+' transports lost':'A transport was lost'));later(22,()=>bossIn());}};
   const bossIn=()=>{if(boss||S.fin)return;const[x,z]=side(pick([0,1,2,3]),C.biome?33:28,0);boss=G.boss=G.spawn(C.boss,x,z,{drop:13,hp:(op.bossHp||1)*(C.boss==='tyrant'?1:1.5)});if(C.boss!=='tyrant')D.recruit(boss,.5);G.intro(boss);later(2.6,()=>boss.alive&&!S.fin&&give({urgent:true,text:'Destroy the '+boss.t.boss.replace('The ',''),sub:C.hint,at:boss}));};
   // a shell from beyond the hills, aimed at the wall
@@ -100,7 +100,7 @@ export function stand(G,op){const W=G.world,C=W.cfg,F=W.F,lite=G.g.qn==='low',D=
       const c=Math.cos(m.rotation.y),n=Math.sin(m.rotation.y);for(const[x,z]of[[-2.25,-1.7],[2.25,-1.7],[-2.25,1.8],[2.25,1.8]]){const X=m.position.x+x*c+z*n,Z=m.position.z-x*n+z*c,l=1+Math.min(3,Math.max(0,k)+.5)*rnd(.7,1);G.fx.streak(X,m.position.y+.8-l/2,Z,0,-l,0,.24,6,3,1.1);}
       if(k>0){if(s.c){W.remove(s.c);s.c=null;D.dirty=true;}const up=C.biome?k*k*1.5:k*k*2.2;m.position.y=.06+up;if(C.biome&&k>2){const q=(k-2)*(k-2)*3.2;m.position.x=s.x+Math.sin(m.rotation.y)*q;m.position.z=s.z+Math.cos(m.rotation.y)*q;m.rotation.x=-Math.min(.35,(k-2)*.16);}if(C.biome?k>10:m.position.y>15){m.visible=false;s.st='away';if(!C.biome)G.fx.smoke(s.x,15,s.z,8,2,.3);}}}};
   // ---- the end: the camera pulls out, they pour over the wall, and the tower goes up ----
-  const end=()=>{const p=G.player;S.fin=.001;S.ph='end';S.c0=kills();G.orders.clear();G.alarm=false;G.boss=null;G.slowT=1.4;G.sound('playerDie');p.alive=false;p.hp=Math.max(p.hp,0);p.tx??=0;p.tz??=1;H.eyes=1;H.back=-(F-8);for(const e of G.enemies)e.hunter=false;let t=0;const a0=Math.atan2(p.x,p.z);
+  const end=()=>{const p=G.player;S.fin=.001;G.dly=G.dly.filter(q=>q!==S.perk);S.ph='end';S.c0=kills();G.orders.clear();G.alarm=false;G.boss=null;G.slowT=1.4;G.sound('playerDie');p.alive=false;p.hp=Math.max(p.hp,0);p.tx??=0;p.tz??=1;H.eyes=1;H.back=-(F-8);for(const e of G.enemies)e.hunter=false;let t=0;const a0=Math.atan2(p.x,p.z);
     G.cin=(c,rdt)=>{t+=rdt;const k=smooth(0,5,t),a=a0+.3+k*1.1,r=6+k*(C.biome?34:20);c.fov=60;c.position.set(Math.sin(a)*r+p.x*(1-k),2.2+k*(C.biome?17:10),Math.cos(a)*r+p.z*(1-k));c.lookAt(p.x*(1-k),1+k*3,p.z*(1-k));};};
   const finale=dt=>{const f=S.fin+=dt;if(f>3.6&&!S.bang){S.bang=true;G.slowT=1.2;G.sound('boomBig',null,1.8);G.shake(1);G.g.flash?.(1);S.boom=.1;if(D.core.alive)D.gone(D.core);for(let i=0;i<14;i++)G.dly.push({t:i*.05,f:()=>{const a=rnd(TAU),r=rnd(0,3+i*1.5);G.fx.blast(Math.sin(a)*r,rnd(.5,7),Math.cos(a)*r,rnd(4,8));}});for(let i=0;i<4;i++)G.dly.push({t:i*.1,f:()=>G.fx.add(P.RING,0,.6+i,0,0,0,0,1.5,2,70,6,3,1.2,1)});}
     if(S.boom){S.boom+=dt*46;H.boom=S.boom;for(const e of[...G.enemies])if(e.alive&&!e.craft&&Math.hypot(e.x,e.z)<S.boom){const l=Math.hypot(e.x,e.z)||1;G.kill(e,e.x/l*40,14,e.z/l*40,'boom');}for(let i=0;i<(lite?2:5);i++){const a=rnd(TAU);G.fx.fire(Math.sin(a)*S.boom,rnd(.3,2),Math.cos(a)*S.boom,1.6,3,2);}}
@@ -119,7 +119,7 @@ export function stand(G,op){const W=G.world,C=W.cfg,F=W.F,lite=G.g.qn==='low',D=
       // transports
       if(S.away+S.lost<4&&(S.next-=dt)<=0&&!S.back){S.next=48;const s=W.ships.find(s=>s.st==='wait');if(s)launch(s);}
       // the longer a wall stands, the more they throw at it
-      if(!S.back&&S.ringT>(S.ring<2?62:45)){S.shellT-=dt;if(S.shellT<0){S.shellT=Math.max(1.6,8-(S.ringT-60)*.06);const L=rings[S.ring].filter(b=>b.alive);if(L.length)shell(pick(L));}}
+      if(!S.back&&S.ringT>(S.ring<2?48:45)){S.shellT-=dt;if(S.shellT<0){S.shellT=Math.max(1.6,8-(S.ringT-60)*.06);const L=rings[S.ring].filter(b=>b.alive);if(L.length)shell(pick(L));}}
       if(S.ring<2&&!S.back&&(S.gone||0)>=RING[S.ring].lose)fallBack();
       if(S.back){const p=G.player,inn=Math.max(Math.abs(p.x),Math.abs(p.z))<RING[S.ring+1].r-.6;S.back.t-=dt;if(S.back.t<=0||inn&&(S.back.in=(S.back.in||0)+dt)>.9)blow();}
       if(boss?.alive&&boss.n==='tyrant')for(const b of[...D.T])if(b.soft&&Math.hypot(b.x-boss.x,b.z-boss.z)<4.2)D.hit(b,1e5);
