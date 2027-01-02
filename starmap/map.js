@@ -2,6 +2,7 @@
 import * as T from '../vendor/three.module.min.js';
 import {baseUp,TYPES,GUNS,DEF,SECTORS,NODE,TOTAL,xpFor,fresh,secOpen,status,typesOf,cuts,win,onPlanet} from './data.js';
 import {GLOW,loadTex,V,cl,still,hash,NOISE,pts,spr,FL,flow,MATS,mat,TINT,ss} from './kit.js';
+import {starbase} from './ships/starbase.js';
 import {makeGalaxy,LY} from './galaxy.js';
 import {ground,BIOME,skyFrag} from './ground.js';
 import {fontsReady} from './fonts.js';
@@ -69,7 +70,7 @@ function build(){if(!SRC.raider||!sel)return;closeDeck();scene.remove(world);wor
   const q=sel;setting(q);const o={q,p:V(),size:size(q),g:new T.Group(),ship:new T.Group(),yaw:(tall()?1.25:.42)+(hash(q.id)-.5)*.9,k:hash(q.id)*9,lift:0};o.ship.rotation.y=o.yaw;o.g.add(o.ship);
   o.swarm=pts(new Array(26*3).fill(0),0xff5a26,.13);o.swarm.frustumCulled=false;o.g.add(o.swarm);o.esc=pts(new Array(8*3).fill(0),0xffe0b0,.045);o.esc.frustumCulled=false;o.g.add(o.esc);world.add(o.g);nodes.push(o);
   if(onPlanet(q)){o.gnd=site=ground(q,R,o);o.g.add(site.g);o.lift=.36*o.size;o.dirty=true;}
-  if(type==='ram'&&baseUp(S,q)){const b=o.base=new T.Group(),L=o.size;b.position.set(.95*L,-.3*L,-4.1*L);b.scale.setScalar(L*1.7);b.rotation.set(.8,.3,.12);o.yaw=Math.atan2(4.1,.95);o.ship.rotation.y=o.yaw;for(const p of KINDS.station){const m=new T.Mesh(SRC[p[0]].g,mat(p[0],0xe09078,'base'));m.applyMatrix4(mats(p));m.frustumCulled=false;b.add(m);}const e=new T.Sprite(new T.SpriteMaterial({map:GLOW,color:0xff5a2a,transparent:true,opacity:.4,depthWrite:false,blending:T.AdditiveBlending}));e.scale.setScalar(.7);b.add(e);o.g.add(b);}
+  if(type==='ram'&&baseUp(S,q)){const b=o.base=new T.Group(),L=o.size;b.position.set(.95*L,-.3*L,-4.1*L);b.scale.setScalar(L*Math.min(2.2,2500/q.len));b.rotation.set(.5,.3,.12);o.yaw=Math.atan2(4.1,.95);o.ship.rotation.y=o.yaw;b.add(starbase(T));const e=new T.Sprite(new T.SpriteMaterial({map:GLOW,color:0xff5a2a,transparent:true,opacity:.4,depthWrite:false,blending:T.AdditiveBlending}));e.scale.setScalar(.7);b.add(e);o.g.add(b);}
   dress(o);if(o.legs)o.g.traverse(m=>{if(m.isMesh&&(o.ship===m.parent?.parent||o.legs===m.parent))m.castShadow=true;});}
 function redress(){for(const o of nodes)if(status(S,o.q)!==o.st)dress(o);}
 // ---- camera ----

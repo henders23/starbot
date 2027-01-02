@@ -1,5 +1,6 @@
 // The galactic war map: a spiral galaxy, who holds which part of it, and every mission in its place.
 import * as T from '../vendor/three.module.min.js';
+import {starbase} from './ships/starbase.js';
 import {V,cl,NOISE,GLOW,pts,spr,flow,unflow,mat,TINT,hash,seeded,still} from './kit.js';
 import {KINDS,SRC,mats} from './hulls.js';
 import {SECTORS,NODE,status,onPlanet} from './data.js';
@@ -42,7 +43,7 @@ export function makeGalaxy(){const g=new T.Scene();g.background=new T.Color(0x01
   for(const n of nodes){const G=n.g=new T.Group();G.position.copy(n.p);g.add(G);
     n.star=spr(0xffffff,3.4);n.ring=new T.Mesh(ringG,new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));n.ping=new T.Mesh(ringG,n.ring.material.clone());n.ring.position.y=n.ping.position.y=-n.p.y;
     n.stem=new T.Line(new T.BufferGeometry().setFromPoints([V(0,0,0),V(0,-n.p.y,0)]),new T.LineBasicMaterial({transparent:true,opacity:.55,depthWrite:false,toneMapped:false}));G.add(n.star,n.ring,n.ping,n.stem);}
-  function model(n){if(n.m||!SRC.raider)return;const m=n.m=new T.Group();m.scale.setScalar(n.size);if(onPlanet(n.q)){const b=new T.Mesh(ballG,planetMat(BIOME[n.q.biome]));b.scale.setScalar(.5);m.add(b);n.ball=b;}else{m.rotation.y=n.yaw;for(const p of KINDS[n.q.hull]){const e=new T.Mesh(SRC[p[0]].g,mat(p[0],TINT[n.q.id]||0xd8d4cc,n.q.id));e.applyMatrix4(mats(p));m.add(e);}}n.g.add(m);if(n.base)for(const p of KINDS.station){const e=new T.Mesh(SRC[p[0]].g,mat(p[0],0xe09078,'base'));e.applyMatrix4(mats(p));n.base.add(e);}}
+  function model(n){if(n.m||!SRC.raider)return;const m=n.m=new T.Group();m.scale.setScalar(n.size);if(onPlanet(n.q)){const b=new T.Mesh(ballG,planetMat(BIOME[n.q.biome]));b.scale.setScalar(.5);m.add(b);n.ball=b;}else{m.rotation.y=n.yaw;for(const p of KINDS[n.q.hull]){const e=new T.Mesh(SRC[p[0]].g,mat(p[0],TINT[n.q.id]||0xd8d4cc,n.q.id));e.applyMatrix4(mats(p));m.add(e);}}n.g.add(m);if(n.base)n.base.add(starbase(T));}
   // enemy starbases that a stolen ship can be flown into
   for(const n of nodes)if(n.q.base){const b=n.base=new T.Group();b.position.copy(n.p).add(V(3.4,.9,-2.6));b.scale.setScalar(2.5);b.rotation.set(.25,.5,.1);b.visible=false;g.add(b);}
   let lines=[],S=null;
