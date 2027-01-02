@@ -24,6 +24,7 @@ import {Orders} from './orders.js';
 import {PERKS} from './missions.js';
 import {Garage} from './garage.js';
 import {Progress,missionXp,fit,power} from './upgrades.js';
+import {look} from './places/index.js';
 
 const $=i=>document.getElementById(i),v=new THREE.Vector3(),u=new THREE.Vector3(),m4=new THREE.Matrix4();
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('sb5_'+k))??d;}catch{return d;}},set(k,x){try{localStorage.setItem('sb5_'+k,JSON.stringify(x));}catch{}}};
@@ -52,7 +53,7 @@ class Game{
   }
   load(mode,cp=0){
     this.arr?.dispose();this.space?.dispose();this.world?.ship?.dispose();this.world?.dispose();this.mode=mode;this.cin=null;this.slowT=0;this.Enemy=Enemy;this.space=new Space(this);document.body.classList.remove('cin');this.enemies=[];this.shots=[];this.nades=[];this.parts=[];this.pick=[];this.dly=[];this.lift=[];this.boss=null;this.fin=null;this.marks=[];this.orders.clear();this.alarm=false;this.fx.clear();this.finalT=0;this.combo=0;this.comboT=0;this.hitStop=0;this.slowOn=false;
-    const w=this.world=new World(this.g,this.scene,this.fx);w.game=this;w.initDebris(this.g.q.debris);const M=this.def=mission(mode);M.map(w,this.op);w.finish(this.g.q.cones);w.ready?.(this);
+    const w=this.world=new World(this.g,this.scene,this.fx);w.game=this;w.initDebris(this.g.q.debris);const M=this.def=mission(mode);M.map(w,this.op);w.finish(this.g.q.cones);look(this,w);w.ready?.(this);
     const cg=new THREE.CylinderGeometry(.03,.03,1,5),cm=new THREE.MeshBasicMaterial({color:0x08090a});
     for(const[x,y,z,q]of w.cables||[]){if(!q)continue;const H=w.roomAt(x,z)?.h||10,c=new THREE.Mesh(cg,cm);c.scale.y=H-y;c.position.set(x,(H+y)/2,z);w.scene.add(c);w.anim.push(()=>{c.visible=q.alive&&q.hang;});}
     this.hz=new Hazards(this);this.sq=new Squads(this);this.rp=this.rv=this.rr=this.rz=0;this.ars?.dispose();this.ars=new Arsenal(this);
@@ -301,9 +302,9 @@ class Game{
     const low=!this.g.q.shadow&&!this.space.on;if(low)bl(p.x,W.ground(p.x,p.z,.1,p.y+.3),p.z,1.7);
     for(const e of this.enemies){e.draw(dt);if(low)bl(e.x,W.ground(e.x,e.z,.1,e.y+.3),e.z,e.rad*3.6);}this.blob.count=n;this.blob.visible=low;this.blob.instanceMatrix.needsUpdate=true;
     for(let i=this.parts.length-1;i>=0;i--){const b=this.parts[i];b.l-=dt;if(b.l<=0){this.parts.splice(i,1);continue;}if(dt)W.body(b,dt,.16*b.s);const k=b.s*Math.min(1,b.l);m4.compose(v.set(b.x,b.y,b.z),b.q,u.set(k,k,k));const c=.55;if(b.jet>0&&dt){b.jet-=dt;b.rest=false;b.vy=damp(b.vy,b.y>5?0:6,5,dt);b.vx+=Math.sin(b.jet*11)*30*dt;b.vz+=Math.cos(b.jet*9)*30*dt;for(let j=0;j<2;j++)this.fx.add(P.GLOW,b.x,b.y-.1,b.z,rnd(-.5,.5),-4,rnd(-.5,.5),.3,.2,.04,8,4,1);}b.c?B.put(b.n,b.p,m4,...b.c):B.put(b.n,b.p,m4,c,c,c);if(!b.rest&&dt&&Math.random()<dt*2.5)this.fx.sparks(b.x,b.y,b.z,0,.3,0,1);}
-    this.ars.draw(B);this.pickups(dt);B.end();
+    this.ars.draw(B);W.dolls?.(B);this.pickups(dt);B.end();
     this.fx.update(dt,rdt,W.vents);
-    const s=this.sun;const cx=Math.round((p.x+Math.sin(p.yaw)*6)*4)/4,cz=Math.round((p.z+Math.cos(p.yaw)*6)*4)/4;s.position.set(cx+3.5,20,cz+2.5);s.target.position.set(cx,0,cz);s.target.updateMatrixWorld();
+    const s=this.sun;const cx=Math.round((p.x+Math.sin(p.yaw)*6)*4)/4,cz=Math.round((p.z+Math.cos(p.yaw)*6)*4)/4;const sd=W.look?.sun||[3.5,20,2.5];s.position.set(cx+sd[0],sd[1],cz+sd[2]);s.target.position.set(cx,0,cz);s.target.updateMatrixWorld();
     this.skyG.position.copy(this.cam.position);this.skyG.rotation.y=Math.sin(performance.now()*.00001)*.1;
     const m=this.g.mOut.uniforms;this.hurtA=damp(this.hurtA,p.alive?(p.hp<30&&!menu?.25:0):.8,3,rdt);m.fade.value=1+this.space.flash*9;m.slow.value=this.slowA;m.hurt.value=this.hurtA;m.kick.value=this.kick;m.time.value=performance.now()*.001;
     const hot=this.enemies.some(e=>e.alive&&e.state!=='idle');this.chaos=Math.max(0,(this.chaos||0)-rdt*.16);this.snd.calm=this.slowA>.5;this.snd.heat=damp(this.snd.heat,menu||this.state==='over'||this.state==='pause'?0:hot?(this.boss?.alive?1:clamp(.35+this.enemies.length*.022+this.chaos,0,1)):.15,1.5,rdt);this.snd.music();

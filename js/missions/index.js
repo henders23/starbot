@@ -5,13 +5,16 @@
 //   places  optional: only these places on the map (ids in starmap/data.js, such as ['pit']). Without it, every place of that type
 //   file    loads the mission's code the first time someone plays it, so a new mission does not slow the game's start
 import capture from './capture.js';
+import {remix,tour} from './places.js';
 import {waves,raid,range} from './arena.js';
 const LIST=[
-  {id:'capture',type:'capture',def:capture},
+  {id:'capture',type:'capture',places:['tin','iron','crown'],def:capture},
+  {id:'remix',type:'capture',def:remix},
   {id:'wreck',type:'wreck',file:()=>import('./wreck.js')},
   {id:'raid',type:'raid',def:raid},
   {id:'survive',def:waves},
   {id:'range',def:range},
+  {id:'tour',def:tour},
 ];
 const BY=new Map(LIST.map(m=>[m.id,m]));
 // a loaded mission; throws if nobody has loaded it yet
