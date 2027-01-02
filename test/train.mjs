@@ -7,6 +7,10 @@ await p.evaluate(async()=>{game.opt.diff='easy';await game.play('train');game.pa
   window.run=(n,f)=>{for(let i=0;i<n*60;i++){if(P.alive)P.hp=100;f?.(i/60);game.tick(1/60);}game.draw(1/60);};
   window.to=(x,z=0,yaw=Math.PI/2,pitch=0)=>{P.x=x;P.z=z;P.y=0;P.yaw=yaw;P.pitch=pitch;};window.clear=()=>{for(const e of game.enemies)if(!e.boss)game.kill(e,0,0,0,'space');};});
 const S={
+  stn:()=>{game.begin("train",4);run(1);game.kill(game.boss,0,0,0,"shot");run(9);window.INF=()=>{const K=M().K,q=K.st;return q&&[K.at,q.visible,q.parent===K.g,q.position.x,K.hyper,M().S.ph,M().S.hit,M().S.bits?.length,M().S.bits?.[0].o.x]};to(262,0);run(.5);},
+  stn2:()=>{hk(8);run(2.6);}, stn3:()=>run(1),stn4:()=>run(1),stn5:()=>run(1.2),
+  gant2:()=>{game.begin("train");run(1);to(45.5,0);game.mission.S.gant=0;game.mission.S.g1=99;run(.5);clear();game.mission.gantry(0);run(2.6);},
+  far:()=>{game.begin("train");run(1);to(63,0);run(1);to(65,0,-Math.PI/2,-.02);run(.2);clear();hk(1);run(1.1);},
   land:()=>run(.9),start:()=>{game.begin('train');run(3.2);},
   clamp:()=>{game.begin('train');run(1);to(33,0);run(2.5);to(34,2,-Math.PI/2,-.12);run(.3);},
   cut:()=>{const M0=game.mission;game.begin('train');run(1);to(33,0);run(2);to(37,0,-Math.PI/2,-.05);run(.2);hk(0);run(1.1);},
@@ -29,5 +33,5 @@ const S={
   run:()=>{to(262,0,Math.PI/2,.03);run(1);},
   loose:()=>{hk(8);run(1.6);},
   smash:()=>run(2.3),smash2:()=>run(1.6),won:()=>run(4)};
-for(const k of want.length?want:Object.keys(S)){const r=await p.evaluate(f=>{const t=performance.now();try{eval('('+f+')()');}catch(e){return e.stack;}const G=game,i=G.gfx?.r?.info||G.r?.info;return[(performance.now()-t)|0,'x',P.x|0,'hp',P.hp|0,'en',G.enemies.length,'car',G.mission?.S?.car,'ord',G.mission?.S?.ord,G.state];},S[k].toString());console.log(k,JSON.stringify(r));await p.screenshot({path:`${out}/${k}.png`});}
+for(const k of want.length?want:Object.keys(S)){const r=await p.evaluate(f=>{const t=performance.now();try{eval('('+f+')()');}catch(e){return e.stack;}const G=game,i=G.gfx?.r?.info||G.r?.info;return[(performance.now()-t)|0,'x',P.x|0,'hp',P.hp|0,'en',G.enemies.length,'car',G.mission?.S?.car,'ord',G.mission?.S?.ord,G.state,window.INF?.()];},S[k].toString());console.log(k,JSON.stringify(r));await p.screenshot({path:`${out}/${k}.png`});}
 console.log([...new Set(p.errs.filter(e=>!/ReadPixels|ERR_FAILED/.test(e)))].slice(0,8).join('\n---\n'));await p.done();
