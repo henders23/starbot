@@ -17,7 +17,7 @@ export const THEME={
 
 export class World{
   constructor(gfx,scene,fx){this.gfx=gfx;this.parent=scene;this.fx=fx;this.scene=new THREE.Group();scene.add(this.scene);
-    const d=gfx.q.detail;this.mHull=uber(gfx.hull,{detail:d});this.mFloor=uber(gfx.floor,{detail:true,ns:1.1,refl:true});this.mProp=uber(gfx.armor,{detail:d,ns:.8,chip:'.5'});this.mDeb=uber(gfx.armor,{detail:d,ns:.8,chip:'.5',hot:true});
+    const d=gfx.q.detail;this.mHull=uber(gfx.hull,{detail:d});this.mFloor=uber(gfx.floor,{detail:true,ns:1.1,refl:true});this.mProp=uber(gfx.armor,{detail:d,ns:.8,chip:'.5',loose:true});this.mDeb=uber(gfx.armor,{detail:d,ns:.8,chip:'.5',hot:true,loose:true});
     this.mGlass=new THREE.MeshStandardMaterial({color:0x9fd4e8,transparent:true,opacity:.16,roughness:.06,metalness:.2,envMapIntensity:.55,depthWrite:false,side:THREE.DoubleSide});
     this.cols=[];this.hash=new Map();this.props=[];this.rooms=[];this.doors=[];this.vents=[];this.sets={};this.spawns={};this.boomQ=[];this.falling=new Set();this.damage=0;this.R=seeded(11);this.cones=[];this.walls=[];this.signs=[];this.anim=[];this.pools=[];this.smokers=new Set();this.shafts=[];}
   // ---- layout ----
