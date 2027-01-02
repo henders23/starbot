@@ -10,7 +10,7 @@ export const QUALITY={
   high:{scale:1,msaa:4,shadow:2048,refl:.5,ao:12,lod:20,bloom:1,parts:1500,debris:600,cones:true,detail:true}};
 
 export const LG=.25; // light grid texel size in metres
-export const U={uLG:{value:null},uLGR:{value:new THREE.Vector4(0,0,1,1)},uTint:{value:new THREE.Vector3(1,1,1)},uAmb:{value:new THREE.Vector3(.165,.175,.188)},uTime:{value:0},uDay:{value:0},uClr:{value:1},uFog:{value:new THREE.Vector4(.024,.027,.031,.012)},uRef:{value:null},uRefM:{value:new THREE.Matrix4()},uRefK:{value:0},uPud:{value:.755},uProbe:{value:new THREE.Vector4(0,0,0,0)},uBx0:{value:new THREE.Vector3()},uBx1:{value:new THREE.Vector3()},uGr:{value:null},uRu:{value:null},uSunD:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(0,0,0)}};
+export const U={uLG:{value:null},uLGR:{value:new THREE.Vector4(0,0,1,1)},uTint:{value:new THREE.Vector3(1,1,1)},uAmb:{value:new THREE.Vector3(.165,.175,.188)},uTime:{value:0},uDay:{value:0},uClr:{value:1},uNr:{value:0},uFog:{value:new THREE.Vector4(.024,.027,.031,.012)},uRef:{value:null},uRefM:{value:new THREE.Matrix4()},uRefK:{value:0},uPud:{value:.755},uProbe:{value:new THREE.Vector4(0,0,0,0)},uBx0:{value:new THREE.Vector3()},uBx1:{value:new THREE.Vector3()},uGr:{value:null},uRu:{value:null},uSunD:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(0,0,0)}};
 
 // ---------- scanned surfaces ----------
 // Real metal and paint, photographed (CC0, see README). Colour maps are neutral and take their tint from the model;
@@ -38,6 +38,13 @@ export function uber(tex,o={}){
         float lgl(vec3 c){return dot(c,vec3(.34,.5,.16));}`)
       // reflections come from a picture of this very room, bent so that walls, lamps and windows sit where they really are
       .replace('#include <envmap_physical_pars_fragment>',THREE.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );','reflectVec = inverseTransformDirection( reflectVec, viewMatrix );if(uProbe.w>0.){vec3 q=clamp(vWP,uBx0+.05,uBx1-.05),rv=reflectVec+vec3(1e-5),m=max((uBx1-q)/rv,(uBx0-q)/rv);reflectVec=normalize(q+rv*min(min(m.x,m.y),m.z)-uProbe.xyz);}'))
+      // whatever comes right up against the camera turns to a fine mesh you can see through (robots and loose things, never walls)
+      .replace('void main() {',`uniform float uNr;
+        void main() {
+        ${sk?'':'#ifdef USE_INSTANCING'}
+        if(uNr>0.){float nd=length(vViewPosition),nn=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));${sk?'vec2 nr=uRim.b>uRim.r?vec2(.55,1.25):vec2(.9,max(2.,uNr));':'vec2 nr=vec2(.5*uNr,uNr);'}
+          if(smoothstep(nr.x,nr.y,nd)<nn*.97+.01)discard;}
+        ${sk?'':'#endif'}`)
       .replace('#include <roughnessmap_fragment>',sk?`
         // painted model: packed map holds glow, roughness and metal. Damage burns the paint off; a lost plate shows the frame.
         vec3 mrp=texture2D(roughnessMap,vRoughnessMapUv).rgb;float dn=texture2D(uGr,vMapUv*1.7).g*.65+texture2D(uGr,vMapUv*6.3).g*.35;dn=clamp((dn-.78)*2.2+.5,0.,1.);

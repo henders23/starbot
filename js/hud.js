@@ -78,7 +78,7 @@ export class Hud{
     if(tick){const q=Math.round(this.heat*24)+rel*100;if(q!==this.hk){this.hk=q;this.gunPic(p.gun,this.heat,rel);}}
     const n=p.nades,m=Math.max(3,n);if(this.nn!==n){this.nn=n;const r=$('nadR');while(r.children.length-1<m)r.append(document.createElement('i'));while(r.children.length-1>m)r.lastChild.remove();[...r.children].slice(1).forEach((e,i)=>e.className=i<n?'':'no');}
     // damage and streak
-    this.set('bill',G.world.damage.toLocaleString('en-US')+' cr');$('combo').hidden=G.combo<2;if(G.combo>1){const t='×'+G.combo;if($('comboN').textContent!==t){this.set('comboN',t);const e=$('comboN');e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');}this.sc('comboT',G.comboT/3.4);}
+    this.set('bill',G.world.damage.toLocaleString('en-US')+' cr');$('combo').hidden=G.combo<2;if(G.combo>1){const t='×'+G.combo;if($('comboN').textContent!==t){this.set('comboN',t);const e=$('comboN');e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');}if(!G.od.on)this.sc('comboT',G.comboT/3.4);}
     this.boss(dt);if(tick){this.scanBody(k,.05);this.radar(k);}this.reticle(dt,p,g,a,mag);
     // sway behind the robot's turns
     if(!calm&&dt>0){const dy=Math.atan2(Math.sin(p.yaw-(this.py??p.yaw)),Math.cos(p.yaw-(this.py??p.yaw)))/dt,dp=(p.pitch-(this.pp??p.pitch))/dt;this.py=p.yaw;this.pp=p.pitch;this.sx=damp(this.sx,clamp(dy*3.5,-16,16)+G.kick*6,9,dt);this.sy=damp(this.sy,clamp(dp*4,-10,10)+clamp(-p.vy*.9,-9,9)+(G.shakeV||0)*rnd(-9,9),9,dt);const x=this.sx.toFixed(1),y=this.sy.toFixed(1);if(x!==this.ox||y!==this.oy){this.ox=x;this.oy=y;H.style.setProperty('--sx',x+'px');H.style.setProperty('--sy',y+'px');}}
