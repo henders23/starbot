@@ -12,10 +12,12 @@ export function kit(w){const P=(t,x,y,z,o)=>w.prop(t,x,y,z,o);
     col:(x,z,n,tint=0x85837c)=>{for(let i=0;i<n;i++)P('drum',x,.6+i*1.2,z,{tint,jy:i*.3});w.grid.fill(x-.5,z-.5,x+.5,z+.5,1);},one:(t,x,z,ry=0,o={})=>P(t,x,w.defH(t),z,{ry,...o}),
     hang:(t,x,y,z,ry=0,o={})=>{const p=P(t,x,y,z,{hang:true,ry,tint:t==='container'?pick(TINT):0xffffff,...o});w.cables.push([x,y+(p?p.def.h[1]:1),z,p]);}};}
 
-export function cruiser(w){
+// the two flagships wear their own colours
+const PAINT={iron:{wall:0x80583a,dark:0x2c211b,acc:0xffa452,trim:0xa06c22,lamp:0xffdcb0},crown:{wall:0x55393c,dark:0x1d1517,acc:0xff5240,trim:0xa8842e,lamp:0xffc4b4}};
+export function cruiser(w,op={}){
   w.size(-4,-24,168,48);w.cables=[];
   const A=w.room('Launch bay',0,-18,44,36,13,'hangar'),c1=w.room('Spine',44,-4,10,8,4,'hall'),B=w.room('Foundry',54,-20,46,40,15,'foundry'),c2=w.room('Gallery',100,-4,10,8,4,'hall'),C=w.room('Command deck',110,-20,48,40,14,'bridge');
-  w.areas=[A,c1,B,c2,C];
+  w.areas=[A,c1,B,c2,C];const pt=PAINT[op.place];if(pt)for(const r of w.areas)r.th={...r.th,...pt};
   for(const x of[44,54,100,110])row(z=>w.edge(x,z,'open'),-2,2);
   row(x=>w.edge(x,-18,'big'),8,36);row(x=>{w.edge(x,-4,'window');w.edge(x,4,'window');},46,52);row(x=>{w.edge(x,-4,'window');w.edge(x,4,'window');},102,108);
   row(z=>w.edge(158,z,'big'),-18,18);row(x=>w.edge(x,-20,'big'),138,154);
@@ -42,8 +44,8 @@ export function cruiser(w){
   w.bridges=[[74.5,77.5]];
   // plasma core with turning rings
   const cx=77,cz=0;S(B,cx,0,cz,8,.55,8,0x35302c,undefined,{b:.12});w.solid(cx-2,.5,cz-2,cx+2,15,cz+2,{});w.grid.fill(cx-1.6,cz-1.6,cx+1.6,cz+1.6,1);
-  B.g.cyl(cx,7.5,cz,1.35,1.35,13.5,0xff7a24,GL(2.6),{s:28}).cyl(cx,1.2,cz,2.1,2.9,1.5,0x2a2623,DK,{s:28}).cyl(cx,13.2,cz,3.6,2.1,2.4,0x2a2623,DK,{s:28}).cyl(cx,2.1,cz,1.9,2.1,.4,0x80601f,MT,{s:28});for(let i=0;i<8;i++){const a=i*.785;B.g.box(cx+Math.cos(a)*1.85,7.4,cz+Math.sin(a)*1.85,.34,11.5,.3,0x7a7268,MT,{ry:-a,b:.06}).box(cx+Math.cos(a)*3.1,.75,cz+Math.sin(a)*3.1,1.2,.5,.3,0x80601f,MT,{ry:-a});}
-  for(const[y,R,sp,tl]of[[4.2,2.9,.5,.12],[7.4,3.4,-.35,-.16],[10.4,2.9,.6,.1]]){const g=new Geo(.9).ring(0,0,0,R,.2,0x8a8378,MT,{rx:HP,s:44}).ring(0,.16,0,R,.06,0xffa868,GL(1.5),{rx:HP,s:44});for(let i=0;i<6;i++){const a=i*1.047;g.box(Math.cos(a)*R,0,Math.sin(a)*R,.7,.6,.9,0x80601f,MT,{ry:-a,b:.08}).box(Math.cos(a)*(R+.3),0,Math.sin(a)*(R+.3),.1,.3,.5,0xffa868,GL(1.2),{ry:-a});}const m=new THREE.Mesh(g.build(),w.mHull);m.position.set(cx,y,cz);m.rotation.z=tl;m.castShadow=true;w.scene.add(m);w.anim.push((dt,t)=>{m.rotation.y+=sp*dt;m.position.y=y+Math.sin(t*.8+y)*.2;m.visible=w.rooms[2].fm.visible;});}
+  w.core=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.35,13.5,28),new THREE.MeshBasicMaterial({color:new THREE.Color(0xff7a24).multiplyScalar(2.6),toneMapped:false,fog:false}));w.core.position.set(cx,7.5,cz);w.core.matrixAutoUpdate=true;w.scene.add(w.core);B.g.cyl(cx,1.2,cz,2.1,2.9,1.5,0x2a2623,DK,{s:28}).cyl(cx,13.2,cz,3.6,2.1,2.4,0x2a2623,DK,{s:28}).cyl(cx,2.1,cz,1.9,2.1,.4,0x80601f,MT,{s:28});for(let i=0;i<8;i++){const a=i*.785;B.g.box(cx+Math.cos(a)*1.85,7.4,cz+Math.sin(a)*1.85,.34,11.5,.3,0x7a7268,MT,{ry:-a,b:.06}).box(cx+Math.cos(a)*3.1,.75,cz+Math.sin(a)*3.1,1.2,.5,.3,0x80601f,MT,{ry:-a});}
+  for(const[y,R,sp,tl]of[[4.2,2.9,.5,.12],[7.4,3.4,-.35,-.16],[10.4,2.9,.6,.1]]){const g=new Geo(.9).ring(0,0,0,R,.2,0x8a8378,MT,{rx:HP,s:44}).ring(0,.16,0,R,.06,0xffa868,GL(1.5),{rx:HP,s:44});for(let i=0;i<6;i++){const a=i*1.047;g.box(Math.cos(a)*R,0,Math.sin(a)*R,.7,.6,.9,0x80601f,MT,{ry:-a,b:.08}).box(Math.cos(a)*(R+.3),0,Math.sin(a)*(R+.3),.1,.3,.5,0xffa868,GL(1.2),{ry:-a});}const m=new THREE.Mesh(g.build(),w.mHull);m.position.set(cx,y,cz);m.rotation.z=tl;m.castShadow=true;w.scene.add(m);let fall=0,sink=0;w.anim.push((dt,t)=>{w.core.visible=m.visible=w.rooms[2].fm.visible;if(w.coreOff){/* power cut: the rings drop onto the plinth and lie there */if(!sink){fall+=16*dt;m.position.y-=fall*dt;const lie=.9+y*.1;if(m.position.y<lie){m.position.y=lie;if(fall>3){w.game.sound('land',m.position,1.4);w.game.shake(.3,m.position);w.fx.sparks(cx,1,cz,0,1,0,30,[1,.6,.2],9);}fall*=-.25;if(Math.abs(fall)<.6)sink=1;}m.rotation.z=tl*(1+(1-sink)*1.5);}return;}m.rotation.y+=sp*dt;m.position.y=y+Math.sin(t*.8+y)*.2;});}
   w.signs.push(['FND',77,.02,-7.2,13,1.7,'floor'],['HOT',60.5,.02,-12,6,.8,'floor',HP],['HOT',91.5,.02,12,6,.8,'floor',-HP],['HAZ',69,.02,-9.6,9,.9,'floor'],['HAZ',84,.02,-9.6,9,.9,'floor'],['HAZ',69,.02,9.6,9,.9,'floor'],['HAZ',84,.02,9.6,9,.9,'floor'],['FND',77,6.6,19.55,13,1.7,Math.PI],['DNG',77,6.6,-19.55,8,1.4,0]);
   hang('ladle',69,7.2,-5);hang('ladle',85,7.2,5);hang('ladle',93,7,-12);hang('walk',62,6.5,0,HP);hang('walk',92,6.5,3,HP);hang('walk',77,6.8,8.2);hang('container',60,6.6,-15);
   for(const[x,z]of[[62,-6],[62,6],[92,-6],[92,7]])col(x,z,6,0x7c7264);
@@ -65,9 +67,9 @@ export function cruiser(w){
   w.signs.push(['CMD',119.5,.02,0,10,1.5,'floor',-HP],['HAZ',111.2,.02,0,6,.9,'floor',HP],['CMD',124,6.6,19.55,13,1.7,Math.PI],['CMD',124,6.6,-19.55,13,1.7,0]);
   // ---- lights ----
   for(const x of[8,22,36])for(const z of[-9,3,13])w.lampAt(x,z,7.6,0xfff0e2,2.5,12.5,x===22?HP:0);w.light(15,-19,18,0xb8d0f0,3.4);w.light(29,-19,18,0xb8d0f0,3.4);w.light(2,-4,9,0xffa870,1.2);w.light(42,0,8,0xffa870,1);w.light(7,15,7,0xffa050,1.6);
-  for(const x of[46.5,51.5])w.lampAt(x,0,3.7,0xe8f4ff,1.5,7);for(const x of[102.5,107.5])w.lampAt(x,0,3.7,0xe8f4ff,1.5,7);
-  for(const[x,z]of[[cx,-3.4],[cx,3.4],[cx-3.4,0],[cx+3.4,0]])w.light(x,z,15,0xff9450,2.2);for(const s of[-1,1])for(const x of[67,76,85])w.light(x,s*12.2,9,0xff6a28,2);for(const[x,z]of[[59,-12],[59,12],[95,-12],[95,12],[60,0],[94,0],[77,18],[77,-18]])w.lampAt(x,z,8,0xe2eefc,2.2,11);
-  for(const[x,z]of[[116,-9],[116,9],[128,-15],[128,15],[140,-9],[140,9],[122,0],[134,0]])w.lampAt(x,z,8,0xdce8ff,1.8,11);for(const z of[-12,0,12])w.light(158,z,19,0xffb070,3);w.light(128,0,9,0xa8d0f0,1.8);w.light(146,-20,12,0xffa060,2.4);w.light(112,0,7,0xff9070,.7);w.light(151,0,7,0xa8c8f0,1.2);
+  for(const x of[46.5,51.5])w.lampAt(x,0,3.7,0xe8f4ff,1.5,7);w.dark=[102.5,107.5].map(x=>w.lampAt(x,0,3.7,0xe8f4ff,1.5,7));
+  for(const[x,z]of[[cx,-3.4],[cx,3.4],[cx-3.4,0],[cx+3.4,0]])(w.coreL||=[]).push(w.light(x,z,15,0xff9450,2.2));for(const s of[-1,1])for(const x of[67,76,85])w.light(x,s*12.2,9,0xff6a28,2);for(const[x,z]of[[59,-12],[59,12],[95,-12],[95,12],[60,0],[94,0],[77,18],[77,-18]])w.lampAt(x,z,8,0xe2eefc,2.2,11);
+  for(const[x,z]of[[116,-9],[116,9],[128,-15],[128,15],[140,-9],[140,9],[122,0],[134,0]])w.lampAt(x,z,8,pt?.lamp||0xdce8ff,1.8,11);for(const z of[-12,0,12])w.light(158,z,19,0xffb070,3);w.light(128,0,9,0xa8d0f0,1.8);w.light(146,-20,12,0xffa060,2.4);w.light(112,0,7,0xff9070,.7);w.light(151,0,7,0xa8c8f0,1.2);
   w.shafts.push([10,34,-18,-18,10,5,15,0xb8d0f0],[158,158,-16,16,11,-15,4,0xffb070]);
   // ---- doors ----
   w.gate=[w.door(44,0,1,4,true,'hangar'),w.door(54,0,1,4,false,'hall'),w.door(100,0,1,4,true,'foundry'),w.door(110,0,1,4,false,'hall')];
