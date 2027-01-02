@@ -26,7 +26,7 @@ class Turret extends Weak{
 export function script(G){
   const W=G.world,g=W.goliath,city=W.city,fx=G.fx,sc=W.scene,p=G.player,S={ph:'',t:0,zone:'',broken:0,fl:0,tilt:0,want:0,guns:[],kills:0},low=G.g.qn==='low';G.air.ready();
   const mesh=(geo,m=W.mProp)=>{const q=new THREE.Mesh(geo,m);q.castShadow=true;return q;},B=(...a)=>new THREE.MeshBasicMaterial({color:new THREE.Color(...a)});
-  const cin=f=>{S.ct=0;document.body.classList.add('cin');G.slowOn=false;G.slowT=0;G.cin=(c,r)=>{S.ct+=r;f(c,S.ct,r);};},uncin=()=>{G.cin=null;document.body.classList.remove('cin');G.camP.set(0,0,0);};
+  const cin=f=>{S.ct=0;p.inv=Math.max(p.inv||0,30);document.body.classList.add('cin');G.slowOn=false;G.slowT=0;G.cin=(c,r)=>{S.ct+=r;f(c,S.ct,r);};},uncin=()=>{G.cin=null;p.inv=Math.min(p.inv,1);document.body.classList.remove('cin');G.camP.set(0,0,0);};
   const put=(x,y,z,yaw,pitch=0)=>{Object.assign(p,{x,y,z,yaw,pitch,vx:0,vy:0,vz:0,dive:null,tilt:0,okX:x,okZ:z,lostT:0});G.camP.set(0,0,0);S.safe=[x,y,z];G.navT=0;};
   const order=o=>G.orders.give(o),alive=()=>G.enemies.reduce((n,e)=>n+(e.alive&&!e.craft?1:0),0);
   const wipe=()=>{for(const e of G.enemies)e.gone=true;G.enemies.length=0;G.air.list.length=0;G.air.raids.length=0;G.shots.length=0;G.parts.length=0;G.pick.length=0;for(const D of W.deb)for(const b of D.a)b.on=false;};
