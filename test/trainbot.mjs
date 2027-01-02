@@ -11,7 +11,7 @@ await p.evaluate(async({diff,cp,cut})=>{const G=game;G.opt.diff=diff;await G.pla
   if(!tgt)for(const t of kill){const d=Math.hypot(t.x-P.x,t.z-P.z);if(d<bd){bd=d;tgt=[t.x,t.y,t.z];}}
   const foe=G.enemies.filter(e=>e.alive&&!e.out&&e.x>P.x-4&&e.x<P.x+26).length;
   let gx=P.x+6,gz=Math.sin(B.t*.5)*3;if(S.ph==='run')gx=262,gz=Math.sin(B.t*3);else if(kill.length){gx=c===8?kill[0].x-5:P.x;gz=c===8?kill[0].z*.5:Math.sin(B.t)*3;if(c<8&&bd>12&&kill[0])gx=kill[0].x;}else if(c===9&&G.boss)gx=286,gz=Math.sin(B.t*.8)*4;else if(foe>2)gx=P.x+Math.sin(B.t*.7);
-  let pk=null,pd=14;for(const q of G.pick){const d=Math.hypot(q.x-P.x,q.z-P.z);if((q.t==='gun'||q.t==='hp'&&P.hp<70||q.t==='ammo')&&d<pd&&q.x>P.x-8&&S.ph!=='run'){pd=d;pk=q;}}if(pk){gx=pk.x;gz=pk.z;}
+  let pk=null,pd=14;for(const q of G.pick){const d=Math.hypot(q.x-P.x,q.z-P.z);if((q.t==='gun'||q.t==='hp'&&P.hp<70||q.t==='ammo')&&d<pd&&q.x>P.x-8&&S.ph!=='run'){pd=d;pk=q;}}if(pk&&pk===B.pk)B.pt++;else{B.pk=pk;B.pt=0;}if(pk&&B.pt<150){gx=pk.x;gz=pk.z;}
   // stuck behind a crate: go round it
   B.sx??=P.x;B.st=(B.st||0)+1;if(B.st>45){if(Math.abs(P.x-B.sx)<.7&&Math.abs(gx-P.x)>1.5)B.side=(B.side?-B.side:1),B.su=50;B.sx=P.x;B.st=0;}if(B.su>0){B.su--;gz=B.side*4.6;if(B.su>30)gx=P.x-3;}
   const b=G.boss;if(c===9&&b?.alive){if(b.act==='punch'&&b.pz!==undefined)gz=b.pz>0?b.pz-3.4:b.pz+3.4,gx=P.x;if(b.act==='swing'&&b.at>1.15&&b.at<1.6&&Math.random()<.3)G.dive();}
