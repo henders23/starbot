@@ -38,7 +38,7 @@ export class Player{
     if(this.alive){
       if(this.dive){const d=this.dive;d.t+=dt;this.tilt=damp(this.tilt,d.up?0:1,d.up?9:13,dt);
         if(!d.land){if(this.y<=this.gy+.001&&d.t>.15&&this.vy<=0){d.land=true;d.t=0;G.sound('land');G.sound('slide');G.shake(.22);G.fx.smoke(this.x,.1,this.z,4,.9,.25);}}
-        else{const k=Math.exp(-4.2*dt);this.vx*=k;this.vz*=k;if(!d.up&&(d.t>.5||d.t>.2&&Math.hypot(I.mx,I.mz)>.3))d.up=true;if(d.up&&this.tilt<.12){this.dive=null;}
+        else{const k=Math.exp(-4.2*dt);this.vx*=k;this.vz*=k;if(!d.up&&!d.edge&&(d.t>.5||d.t>.2&&Math.hypot(I.mx,I.mz)>.3))d.up=true;if(d.up&&this.tilt<.12){this.dive=null;}
           if(Math.random()<dt*40&&Math.hypot(this.vx,this.vz)>2)G.fx.sparks(this.x+this.tx*.5,.08,this.z+this.tz*.5,0,.3,0,3);}
       }else{this.tilt=damp(this.tilt,0,12,dt);const sp=(I.aim?3.1:5.7)*this.mod.speed*(I.mz<-.1?.86:1),k=this.y>this.gy+.05?3:13;this.vx=damp(this.vx,wx*sp,k,dt);this.vz=damp(this.vz,wz*sp,k,dt);
         const v2=Math.hypot(this.vx,this.vz);this.step+=v2*dt;if(this.step>1.75){this.step=0;G.sound('step');}}
@@ -73,7 +73,7 @@ export class Player{
     G.fx.muzzle(v.x,v.y,v.z,u.x,u.y,u.z,.3+g.kick*.3,g.col);
     G.fx.light(v.x,v.y+.2,v.z,new THREE.Color(...g.col),10+g.kick*16,.07,9);G.sound(g.sp==='well'?'holeFire':g.snd);G.shake(g.kick*.13);G.recoil(g.kick);if(g.kick>.45){const q=g.kick*(this.dive?.5:1.25);this.vx-=u.x*q;this.vz-=u.z*q;}
     if(!g.rocket&&!g.rail&&!g.sp&&!g.saw)G.casing(v.x-u.x*.4,v.y,v.z-u.z*.4,this.yaw);if(a.m<=0)this.reload();}
-  hurt(d,x,z){if(!this.alive||this.inv>0||this.G.state!=='play')return;const G=this.G;d*=this.mod.armor*G.diff.taken*(this.calm>0?Math.max(.08,1-this.calm/4):1)*(this.dive&&!this.dive.land?.45:1);this.hp-=d;this.hurtT=0;G.hurtFx(d,x,z);if(this.mod.god&&this.hp<1)this.hp=1;if(this.hp<=0){this.hp=0;this.alive=false;G.ars.drop();this.vx+=(this.x-x)*.5;this.tx=this.x-x;this.tz=this.z-z;G.die();}}
+  hurt(d,x,z){if(!this.alive||this.inv>0||this.G.state!=='play')return;const G=this.G;d*=this.mod.armor*G.diff.taken*(this.calm>0?Math.max(.08,1-this.calm/4):1)*(this.dive&&!this.dive.land?.45:1);this.hp-=d;this.hurtT=0;G.hurtFx(d,x,z);if(this.mod.god&&this.hp<1)this.hp=1;if(this.hp<=0&&!G.edge.try(x,z)){this.hp=0;this.alive=false;G.ars.drop();this.vx+=(this.x-x)*.5;this.tx=this.x-x;this.tz=this.z-z;G.die();}}
   pose(dt){const H=this.r.hide;this.r.gun=this.gun;for(let i=0;i<GUNS.length;i++)for(const n of['L','R']){H['g'+i+n]=H['x'+i+n]=i!==this.gun;const b=this.r.o['b'+i+n];if(b){H['b'+i+n]=i!==this.gun;b.rotation[i===5?'z':'y']=this.spinA||0;}}const q=this.st||(this.st={aim:this.aim});Object.assign(q,{x:this.x,y:this.y,z:this.z,yaw:this.yaw,vx:this.vx,vz:this.vz,tilt:this.tilt,tx:this.tx,tz:this.tz,air:this.y>(this.gy||0)+.1,recL:this.recL,recR:this.recR,recoil:this.bloom*.4+(this.recL+this.recR)*.7,prone:this.dive?.land,relaxed:!!this.relaxed,crouch:this.fold>0?this.fold*1.55:this.rel>0?.12:0});pose(this.r,q,dt);if(this.fold>0){const o=this.r.o,f=this.fold;o.torso.rotation.x+=f*.55;if(o.head)o.head.rotation.x+=f*.45;}this.r.root.updateMatrixWorld(true);if(dt>0)this.barrels(dt);}
   // barrels glow after long bursts and smoke as they cool
   barrels(dt){const G=this.G;this.heat=Math.max(0,(this.heat||0)-dt*(this.heat>1?.3:.22));if(this.gun>2||this.heat<.28||!this.alive)return;const k=clamp((this.heat-.28)/.72,0,1),L=[.3,.34,.52][this.gun],o=this.r.o;
@@ -238,7 +238,7 @@ export class Enemy{
   blastHurt(d,x,y,z,ix,iy,iz){ // explosions also tear at the nearest part
     let b=null,bd=1e9;if(this.hs&&this.hsOk)for(const h of this.hs){if(!h.part?.j||h.part.hp<=0)continue;const q=Math.hypot(h.p.x-x,h.p.y-y,h.p.z-z)-h.r;if(q<bd){bd=q;b=h.part;}}
     if(b&&bd<3&&(this.boss||Math.random()<.7)){b.hp-=d*.9;if(b.hp<=0)this.lose(b,ix,iy,iz);}this.hurt(d*(this.n==='dread'?.28:this.boss?.55:1),ix,iy,iz);}
-  lose(pt,ix,iy,iz){const G=this.G,r=this.r;pt.hp=0;const q=pt.j.find(j=>!r.hide[j])||'body';const o=r.o[pt.j[0]]||r.o.torso||r.o.body;v.setFromMatrixPosition(o.matrixWorld);const x=v.x,y=v.y,z=v.z;
+  lose(pt,ix,iy,iz){const G=this.G,r=this.r;pt.hp=0;if(this.boss&&G.edge.on)G.edge.got(this);const q=pt.j.find(j=>!r.hide[j])||'body';const o=r.o[pt.j[0]]||r.o.torso||r.o.body;v.setFromMatrixPosition(o.matrixWorld);const x=v.x,y=v.y,z=v.z;
     G.pieces(this,pt.j,ix*.12+rnd(-3,3),rnd(4,7),iz*.12+rnd(-3,3));for(const j of pt.j)r.hide[j]=true;if(pt.k==='leg')r.lost=(r.lost||0)+1;
     G.fx.blast(x,y,z,this.boss?2.4:1.1);G.sound(this.boss?'bossPart':'limbOff',this,this.boss?1.4:.7);G.shake(this.boss?.35:.12,this);this.hp-=this.max*(this.boss?.05:.08);
     if(this.n==='heavy'){this.disarmed=true;G.worns.from(this,true);}else if(this.t.fly){G.kill(this,0,0,0,'spin');return;}
