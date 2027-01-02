@@ -43,7 +43,7 @@ class Game{
     this.auto=this.opt.quality==='auto';this.g.quality(this.auto?(/Mali|Adreno|PowerVR|SwiftShader|HD Graphics [2-5]/i.test(this.gpu)||/NVIDIA|Radeon RX|Apple M|RTX|GTX/i.test(this.gpu)?'high':'medium'):this.opt.quality);
     const s=this.scene=new THREE.Scene();s.environment=this.g.envTex;this.skyG=sky(s);
     const sun=this.sun=new THREE.DirectionalLight(0xffffff,.0001);sun.castShadow=this.g.q.shadow>0;sun.shadow.mapSize.setScalar(this.g.q.shadow||512);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:34});sun.shadow.bias=-.0012;sun.shadow.normalBias=.03;sun.shadow.radius=2;s.add(sun,sun.target);
-    this.fx=new Fx(s,1500);this.fx.limit(this.g.q.parts);this.bots=new Bots(s,uber(this.g.armor,{ns:.5,rim:true}));
+    this.fx=new Fx(s,1500);this.fx.limit(this.g.q.parts);this.fx.ground=(x,y,z)=>{const g=this.world?.ground?.(x,z,.1,y+.3);return g>-50?g:0;};this.bots=new Bots(s,uber(this.g.armor,{ns:.5,rim:true}));
     this.blob=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;void main(){float a=max(0.,1.-dot(v,v));gl_FragColor=vec4(0.,0.,0.,a*a*.75);}'}),40);this.blob.frustumCulled=false;this.blob.renderOrder=3;s.add(this.blob);
     for(const k of['hero','trooper','hunter','reaper','heavy','foreman','crusher','marauder','dread','grinder','wasp'])this.bots.kind(k);
     this.pickGeo();

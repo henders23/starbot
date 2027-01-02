@@ -176,7 +176,7 @@ export class World{
     for(const p of this.smokers)if(Math.random()<dt*9){this.fx.smoke(p.x+rnd(-.5,.5)*p.h[0],p.y+p.h[1]*.7,p.z+rnd(-.5,.5)*p.h[2],1,1.1,.06);if(Math.random()<.4)this.fx.add(P.FIRE,p.x+rnd(-.6,.6)*p.h[0],p.y+p.h[1]*.6,p.z+rnd(-.6,.6)*p.h[2],0,1.5,0,.6,.3,.55,3.2,3.2,3.2,1,-.6);}
     for(const f of this.anim)f(dt,t);
     const o=World.O;
-    for(const D of this.deb){let n=0;for(const b of D.a){if(!b.on)continue;b.l-=dt;if(b.l<=0){b.on=false;continue;}this.body(b,dt,b.s*.5);const s=b.s*Math.min(1,b.l*1.5);o.position.set(b.x,b.y,b.z);o.quaternion.copy(b.q);o.scale.setScalar(s);o.updateMatrix();D.im.setMatrixAt(n,o.matrix);if(b.hot>.04){b.hot*=Math.exp(-dt*.55);const h=b.hot;World.HC.setRGB(b.c.r+1.2*h+5*h*h*h,b.c.g+.1*h+2.3*h*h*h,b.c.b+.5*h**5);D.im.setColorAt(n,World.HC);}else D.im.setColorAt(n,b.c);n++;}
+    for(const D of this.deb){let n=0;for(const b of D.a){if(!b.on)continue;b.l-=dt;if(b.l<=0){b.on=false;continue;}this.body(b,dt,b.s*.5);const s=b.s*Math.min(1,b.l*1.5);o.position.set(b.x,b.y,b.z);o.quaternion.copy(b.q);o.scale.setScalar(s);o.updateMatrix();D.im.setMatrixAt(n,o.matrix);if(b.hot>.04){b.hot*=Math.exp(-dt*.55);const h=b.hot;World.HC.copy(b.c).multiplyScalar(1-.75*Math.min(1,h*1.6));World.HC.r+=1.5*h*h+5*h**4;World.HC.g+=.12*h*h+2.6*h**5;World.HC.b+=.9*h**7;D.im.setColorAt(n,World.HC);}else D.im.setColorAt(n,b.c);n++;}
       D.im.count=n;D.im.visible=n>0;if(n){D.im.instanceMatrix.needsUpdate=D.im.instanceColor.needsUpdate=true;}}
     this.grid.step();
     for(const d of this.doors)this.doorStep(d,dt);}
