@@ -29,6 +29,7 @@ body.start #menu nav button.sel{color:#160500;padding:6px 18px 7px 18px;text-sha
 body.start #menu nav button:focus-visible.sel::before{box-shadow:none;background:#ff6a3c}
 body.start #best{margin-top:6px;font-size:13px;color:#d6d2c7;text-shadow:0 1px 3px #000}body.start #best:empty{display:none}
 body.start #menu .keys{display:none;position:fixed;right:4vw;bottom:clamp(18px,4vh,44px);width:min(380px,88vw);background:#0b0f11ee;padding:18px 20px;gap:9px;flex-direction:column;z-index:2}body.start #menu.help .keys{display:flex}
+body:not(.start) #sHint{display:none!important}
 #sHint{position:fixed;right:4vw;bottom:clamp(18px,4vh,44px);z-index:3;font-size:13px;color:#e4dfd2;text-shadow:0 1px 3px #000,0 0 12px #000;display:flex;gap:16px;pointer-events:none}#sHint[hidden],.help~#sHint{display:none}
 body.start #menu nav,#sHint{transition:opacity .45s,transform .45s cubic-bezier(.2,.9,.3,1)}body.start.intro #menu nav{opacity:0;transform:translateX(-46px);pointer-events:none}body.start.intro #menu::before{opacity:0}body.start.intro #sHint .m,body.start.going #sHint{opacity:0}#sHint .k{display:none}body.start.intro #sHint .k{display:inline}body.start.intro #sHint .m{display:none}
 body.start.going #menu nav{opacity:0;transform:translateX(-70px);transition-duration:.18s}
