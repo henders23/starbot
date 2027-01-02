@@ -17,7 +17,7 @@ export class Fx{
         void main(){q=position.xy;c=iC;ty=iV.w;e=iV.yz;lt=vec3(1.);vec3 p=iP.xyz;
         if(ty>1.5&&ty<2.5){p+=vec3(position.x,0.,position.y)*iP.w;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);return;}
         // smoke takes its brightness from the baked room light
-        if(ty>.5&&ty<1.5)lt=min(texture2D(uLG,(p.xz-uLGR.xy)*uLGR.zw).rgb*mix(1.,.45,smoothstep(3.,12.,p.y)),vec3(5.))*.55+.16+uDay;
+        if(ty>.5&&ty<1.5){c.a*=smoothstep(.6,5.5,-(viewMatrix*vec4(p,1.)).z);}if(ty>.5&&ty<1.5)lt=min(texture2D(uLG,(p.xz-uLGR.xy)*uLGR.zw).rgb*mix(1.,.45,smoothstep(3.,12.,p.y)),vec3(5.))*.55+.16+uDay;
         vec4 m=viewMatrix*vec4(p,1.);
         if(ty>2.5&&ty<3.5){vec3 v=(viewMatrix*vec4(iV.xyz,0.)).xyz;vec3 s=cross(v,m.xyz);s/=max(length(s),1e-4);m.xyz+=v*position.y*.5+s*position.x*iP.w;}
         else{float a=iV.x,cs=cos(a),sn=sin(a);m.xy+=mat2(cs,sn,-sn,cs)*position.xy*iP.w;}
@@ -76,7 +76,7 @@ export class Fx{
     for(let i=0;i<13;i++){const a=rnd(6.28),q=Math.sqrt(Math.random()),u=rnd(-.15,1);this.add(P.FIRE,x+Math.cos(a)*q*r*.16,y+u*r*.12,z+Math.sin(a)*q*r*.16,Math.cos(a)*q*r*1.9,u*r*1.5+.4,Math.sin(a)*q*r*1.9,rnd(.38,.95),r*rnd(.17,.3),r*rnd(.4,.62),t[0],t[1],t[2],1,-1.1,3.2);}
     this.sparks(x,y,z,0,.6,0,34,c,r*3.6);
     for(let i=0;i<9;i++)this.add(P.SPARK,x,y,z,rnd(-1,1)*r*1.3,rnd(.6,2)*r,rnd(-1,1)*r*1.3,rnd(.9,1.9),.02,.006,c[0]*12,c[1]*9,c[2]*8,1,7,.4); // embers
-    for(let i=0;i<8;i++){const d=rnd(.05,.11);this.add(P.SMOKE,x+rnd(-1,1)*r*.3,y+rnd(0,.5),z+rnd(-1,1)*r*.3,rnd(-1.6,1.6),rnd(.8,2.6),rnd(-1.6,1.6),rnd(1.6,3.4),r*.24,r*.8,d,d*.96,d*.94,.78,-.35,1.3);}
+    for(let i=0;i<8;i++){const d=rnd(.05,.11);this.add(P.SMOKE,x+rnd(-1,1)*r*.3,y+rnd(0,.5),z+rnd(-1,1)*r*.3,rnd(-1.6,1.6),rnd(.8,2.6),rnd(-1.6,1.6),rnd(2.2,4.6),r*.24,r*rnd(.8,1.05),d,d*.96,d*.94,.92,-.4,1.3);}
     for(let i=0;i<8;i++){const a=i*.785+rnd(.5);this.add(P.SMOKE,x+Math.cos(a)*r*.25,gy+.1,z+Math.sin(a)*r*.25,Math.cos(a)*r*2.6,.25,Math.sin(a)*r*2.6,rnd(.6,1.1),r*.14,r*.42,.34,.32,.3,.3,-.1,3.4);} // dust thrown along the floor
     this.light(x,y+.4,z,new THREE.Color(...c),130,.42,r*3.8);this.decal(x,.015,z,0,1,0,r*1.15,1);}
   decal(x,y,z,nx,ny,nz,s,k=0){const o=this.o;o.position.set(x+nx*.012,y+ny*.012,z+nz*.012);o.lookAt(this.v.set(x+nx,y+ny,z+nz));o.rotateZ(rnd(6.28));o.scale.set(s,s,1);o.updateMatrix();
