@@ -15,8 +15,8 @@ import {Rival,dock} from './rival.js';
 const V=new THREE.Vector3(),W=new THREE.Vector3(),C=new THREE.Vector3(),DK=[0,27.5];
 
 export function kaijuMap(w){
-  const{hgt,B}=outdoor(w,'harbour',{name:'Big Day',size:[64,64],hill:(x,z,e)=>{if(z<QUAY+1)return -e*.3-1.2;const k=clamp((e-3)/40,0,1),m=clamp((z+12)/14,0,1);return m*(k*k*(2+16*Math.pow(1-Math.abs(fbm(x*.016+3,z*.016+7,5)*2-1),2.2))+Math.pow(clamp((e-60)/220,0,1),1.2)*70*Math.pow(1-Math.abs(fbm(x*.007+1,z*.007+5,5)*2-1),2));}});
-  w.hgt=(x,z)=>Math.max(0,hgt(x,z));w.solid(-32,0,QUAY,32,CITY,33);w.start={x:0,z:-29,yaw:0};w.drops=[];w.city=new City(w);
+  const{hgt,mesh,B}=outdoor(w,'harbour',{name:'Big Day',size:[64,64],hill:(x,z,e)=>{if(z<QUAY+1)return -e*.3-1.2;const k=clamp((e-3)/40,0,1),m=clamp((z+12)/14,0,1);return m*(k*k*(2+16*Math.pow(1-Math.abs(fbm(x*.016+3,z*.016+7,5)*2-1),2.2))+Math.pow(clamp((e-60)/220,0,1),1.2)*70*Math.pow(1-Math.abs(fbm(x*.007+1,z*.007+5,5)*2-1),2));}});
+  w.hgt=(x,z)=>Math.max(0,hgt(x,z));w.land=mesh;w.solid(-32,0,QUAY,32,CITY,33);w.start={x:0,z:-29,yaw:0};w.drops=[];w.city=new City(w);
   const d=w.dock=new THREE.Mesh(dock(),w.city.mp);d.position.set(DK[0],CITY,DK[1]);d.castShadow=d.receiveShadow=true;w.scene.add(d);horizon(w,18,330,0xffb070);}
 
 const CSS=`.kai #arm,.kai #ret{display:none!important}#kai{position:absolute;right:24px;bottom:20px;width:250px;text-align:right;color:#efe9dc;transform-origin:100% 100%;transform:translate(var(--sx),var(--sy)) perspective(800px) rotateY(-9deg)}#kai b{display:block;font:700 21px/1.1 Rajdhani,"Arial Narrow",sans-serif}#kai .n{font:900 46px/.95 Rajdhani,"Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
@@ -25,7 +25,7 @@ const CSS=`.kai #arm,.kai #ret{display:none!important}#kai{position:absolute;rig
 @media(max-height:800px){#kai{zoom:.88}}@media(max-height:640px){#kai{zoom:.74}}.cin #kai,.cin #kaiR{opacity:0}`;
 
 export function kaiju(G,op={}){
-  const w=G.world,city=w.city,low=G.g.qn==='low',fx=G.fx,S={st:'',ph:0,pct:0,tT:0,tJ:0,tM:0,mk:3};let cin=null,sx=0,mus=null,T,N;
+  const w=G.world,city=w.city,low=G.g.qn==='low',fx=G.fx,S={st:'',ph:0,pct:0,tT:0,tJ:0,tM:0,mk:3};let cin=null,sx=0,mus=null,T,N;const AIR=U.uFog.value.clone();
   const K={city,S,rival:null,
     foes(x,z,r){const L=N.foes(x,z,r);if(R()){for(const s of K.rival.spots()){const d=Math.hypot(s.x-x,s.z-z);if(d<r+s.r)L.push({x:s.x,y:s.y,z:s.z,r:s.r,big:(s.k==='core'?1.3:s.k==='body'?-.2:.5)});}}return L;},
     strike(x,y,z,r,dmg,f,hm){return N.strike(x,y,z,r,dmg,f,hm)+(R()?K.rival.strike(x,y,z,r,dmg,f,hm):0);},
@@ -87,7 +87,7 @@ export function kaiju(G,op={}){
       if(t>4.72)once('hit',()=>{const x=p.x+Math.sin(F)*.9,z=p.z+Math.cos(F)*.9;S.bx=x;S.bz=z;ring=0;S.quiet=1;G.space.flash=.3;G.shake(1);G.sound('boomBig');G.sound('rail');G.sound('novaFire');fx.blast(x,.5,z,4,[.5,.9,1]);for(let i=0;i<4;i++)fx.add(P.RING,x,CITY+.1+i*.1,z,0,0,0,3.4,.5,38-i*4,2.5,6,9,1);});
       if(ring>=0){G.space.flash=Math.max(0,G.space.flash-dt*.35);ring+=dt*9.5;S.ring=ring;for(let i=0;i<(low?4:9);i++){const q=rnd(6.28);const x=S.bx+Math.cos(q)*ring,z=S.bz+Math.sin(q)*ring;if(z>QUAY&&Math.abs(x)<33&&z<34)city.dust(x,CITY+.1,z,1.1,1,1);}G.shakeV=Math.max(G.shakeV,.35*clamp(1-ring/45,0,1));
         const k=smooth(4.72,10,t),b=F+Math.PI+.5+k*.7;if(t<10.6)look(c,p.x+Math.sin(b)*(3+k*15),1.2+k*11.5,clamp(p.z+Math.cos(b)*(3+k*15),-34,60),p.x*.6,1.2-k*.6,lerp(p.z,8,k),lerp(58,52,k));}
-      if(t>=10.6){once('last',()=>{city.stump();for(let i=0;i<14;i++)city.burn(p.x+rnd(-13,13),CITY+.05,p.z+rnd(-12,12),rnd(.25,.6),40);T.stag=0;T.act=null;G.space.flash=0;for(let i=0;i<10;i++)city.burn(rnd(-9,9),CITY+.05,p.z+rnd(-8,3),rnd(.15,.35),30);});const q=smooth(10.6,15,t);s(Math.PI-.5+q*.25,.55+q*.15,2.9+q*.8,1.25,46);if(t>11.5)once('roar',()=>{T.go('roar');G.sound('kaiRoar');});}
+      if(t>6.4)once('ruin',()=>city.ruin(S.bx,S.bz));if(ring>=0){const q=smooth(5,8.4,t),f=U.uFog.value;f.set(lerp(AIR.x,AIR.x*.34,q),lerp(AIR.y,AIR.y*.3,q),lerp(AIR.z,AIR.z*.3,q),AIR.w*lerp(1,.75,q));}if(t>=10.6){once('last',()=>{city.stump();for(let i=0;i<14;i++)city.burn(p.x+rnd(-13,13),CITY+.05,p.z+rnd(-12,12),rnd(.25,.6),40);T.stag=0;T.act=null;G.space.flash=0;for(let i=0;i<10;i++)city.burn(rnd(-9,9),CITY+.05,p.z+rnd(-8,3),rnd(.15,.35),30);});const q=smooth(10.6,15,t);s(Math.PI-.5+q*.25,.55+q*.15,2.9+q*.8,1.25,46);if(t>11.5)once('roar',()=>{T.go('roar');G.sound('kaiRoar');});}
     },()=>{T.held=null;G.space.flash=0;city.raze(()=>true);if(G.state==='play')G.win();},{keep:1});S.level=()=>{if(ring<0)return;if(ring<75)city.char(S.bx,S.bz,ring);const L=[];for(const t of city.things){if(Math.hypot(t.x-S.bx,t.z-S.bz)<ring)L.push(t);}for(const t of L){const dx=t.x-S.bx,dz=t.z-S.bz;if(t===city.hq||t.h>.9&&Math.random()<(low?.25:.5)&&city.falls.length<70){t.boom=0;city.fell(t,CITY+t.h*rnd(.1,.45),dx,dz);}else{t.boom=0;if(Math.random()<.45&&city.falls.length<160)city.sink(t);else{city.rubble(t.x,t.z,t.w,t.d,.3);city.gone(t);if(Math.random()<.4)city.dust(t.x,.2,t.z,t.w*.6,2);}}}N.wave(S.bx,S.bz,ring,9999);};}
   // ---------- stages ----------
   function stage(n){S.ph=n;const O=G.orders;
@@ -111,7 +111,7 @@ export function kaiju(G,op={}){
   // ---------- music: its own track while it is loaded, the game's layers until then ----------
   const bank=G.snd.bank,proto=Object.getPrototypeOf(bank);bank.hum=()=>bank.entries.ambHarbour?'ambHarbour':'ambHall';bank.score=function(){const e=bank.entries.musKaiju;if(!mus&&e?.buffers?.length&&G.state==='play')mus=bank.play('musKaiju',0,0);if(!mus)return proto.score.call(bank);bank.layers?.forEach(l=>l.set(0,0,1,.13));mus.set(G.state==='play'?(G.slowOn?.45:.9):0,0,G.slowOn?.8:1,.3);return true;};
   return{S,K,
-    start(cp){const p=T.p;N.clear();S.quiet=1;if(cp>=1)city.raze(t=>t.kind==='crane'||t.kind==='box'&&Math.random()<.6||t.z<QUAY+4&&Math.random()<.4);if(cp>=2)city.raze(t=>t.kind==='tower'&&t.z<2&&Math.random()<.35);if(cp>=3)city.raze(t=>t.kind==='mark'||Math.random()<.5||Math.hypot(t.x,t.z-22)<4);S.quiet=0;T.rage=cp?.5:.15;
+    start(cp){const p=T.p;U.uFog.value.copy(AIR);N.clear();S.quiet=1;if(cp>=1)city.raze(t=>t.kind==='crane'||t.kind==='box'&&Math.random()<.6||t.z<QUAY+4&&Math.random()<.4);if(cp>=2)city.raze(t=>t.kind==='tower'&&t.z<2&&Math.random()<.35);if(cp>=3)city.raze(t=>t.kind==='mark'||Math.random()<.5||Math.hypot(t.x,t.z-22)<4);S.quiet=0;T.rage=cp?.5:.15;
       const at=[[0,-27.5,0],[0,QUAY+1.6,Math.PI],[0,-6.2,0],[0,18,0]][cp]||[0,-20,0];if(cp)city.raze(t=>t!==city.hq&&Math.hypot(t.x-at[0],t.z-at[1])<1.3);Object.assign(p,{x:at[0],z:at[1],yaw:at[2],pitch:0,hp:p.max});p.y=floorAt(p.z);T.body=at[2];T.fresh=true;cp?stage(cp):opening();},
     key(k){if(cin){if(!cin.o.keep&&cin.t>.5&&/Space|Enter|KeyF/.test(k)){stop();return true;}return k!=='Escape'&&k!=='KeyP';}if(k==='KeyF'||k==='KeyG'){T.grab();return true;}if(k==='KeyE'||k==='KeyQ'){T.stomp();return true;}if(k==='KeyR'){T.roar();return true;}return k==='KeyT'||/^Digit/.test(k);},
     update(dt){K.fh-=dt;director(dt);if(!cin&&G.cin===null&&S.st!=='end'&&K.rival&&!K.rival.alive)finale();if(cin&&G.I.fire&&!cin.o.keep&&cin.t>1)stop();
