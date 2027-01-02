@@ -67,6 +67,7 @@ A Capture at any place without its own mission plays `remix` (places.js): three 
 - Turrets, walls and robots that attack them: `new Works(G, {...})` in js/turrets.js, with an optional building menu. An army on the horizon in one draw call: `new Horde(w, {...})` in js/horde.js. Both explain themselves at the top of the file; js/hold.js and js/stand.js use them.
 - A mission that ends when the player goes down, but still counts as a win: js/stand.js gives `G` its own `die` and takes it away again in `dispose`.
 - Robot allies and giant set pieces: keep them in your own file and say so at its top, so other missions can use them.
+- The runaway train: js/train/. `Train` (cars.js) keeps every car as its own set of meshes, so `T.cut(i)` can leave car i and everything behind it to derail with the robots still on it. `Track` (track.js) is the landscape rushing past: `bore(at, len)` a tunnel, `leap(on)` light speed, `dock(at)` a station ahead. `Marks` (marks.js) paints a red warning lane on a floor for any big attack. Falling off costs 24 hull and a cable hauls you back. `node test/trainbot.mjs normal` plays it, `node test/train.mjs medium <folder>` takes staged pictures.
 
 ## Robots that get back up, and walls that blow out
 
