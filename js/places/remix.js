@@ -8,10 +8,13 @@ const KEY={ward:[['chiller','breaker','cryo'],'Break the ward power'],server:[['
 const FOES=[{trooper:10,hunter:3,reaper:3,crusher:2},{trooper:11,hunter:5,reaper:5,crusher:3,grinder:2},{trooper:9,hunter:5,reaper:5,crusher:3,grinder:2,heavy:1,wasp:2}],BOSS=['marauder','foreman','dread'],GUN=[[2,5],[3,6,4],[7,8,9]];
 const deck=(o,R)=>{const L=[];for(const k in o)for(let i=0;i<o[k];i++)L.push(k);return L.sort(()=>R()-.5);};
 let seed=1;
+// what a seed gives: the three rooms, and the job in each
+const draw=(s,o={})=>{const R=seeded(s),keys=o.rooms||Object.keys(ROOMS).sort(()=>R()-.5).slice(0,3),J=seeded(s+3);let jobs=o.jobs||['clear','wreck','hold'].sort(()=>J()-.5);if(!o.jobs&&jobs[0]==='hold')jobs=[jobs[1],jobs[0],jobs[2]];return{R,keys,jobs};};
+// the same in words, for the war map
+export const preview=s=>{const{keys,jobs}=draw(s);return keys.map((k,i)=>[ROOMS[k].name,{wreck:KEY[k][1],hold:'Hold it for a minute',clear:'Clear it out'}[jobs[i]]+(i===2?', then beat the boss':'')]);};
 // o.rooms: three room names, o.jobs: 'clear' 'wreck' 'hold' for each, o.boss, o.seed. Anything left out is drawn from the seed.
 export const remix=(o={})=>({
-  level(w){if(!w.game.cp)seed=o.seed||w.game.op.seed||1+Math.floor(Math.random()*1e6);const R=seeded(seed),keys=o.rooms||Object.keys(ROOMS).sort(()=>R()-.5).slice(0,3);join(w,keys,R);w.seed=seed;
-    w.jobs=o.jobs||['clear','wreck','hold'].sort(()=>R()-.5);if(!o.jobs&&w.jobs[0]==='hold')w.jobs=[w.jobs[1],w.jobs[0],w.jobs[2]];},
+  level(w){if(!w.game.cp)seed=o.seed||w.game.op.seed||1+Math.floor(Math.random()*1e6);const{R,keys,jobs}=draw(seed,o);join(w,keys,R);w.seed=seed;w.jobs=jobs;},
   script(G){const W=G.world,N=W.stops.length,R=seeded(seed+7),S={stage:0,ph:'enter',q:[],sp:0},Q=[],later=(t,f)=>Q.push({t,f}),live=()=>G.enemies.filter(e=>!e.gone).length,boss=o.boss||BOSS[seed%3];
     const spots=i=>W.dropsBy[W.stops[i].room.id],far=i=>{const p=G.player,L=spots(i).filter(([x,z])=>Math.hypot(x-p.x,z-p.z)>7);return pick(L.length?L:spots(i));},send=(k,i,a={})=>{const[x,z]=far(i);return G.spawn(k,x+rnd(-1,1),z+rnd(-1,1),{drop:10,...a});};
     const nameOf=i=>ROOMS[W.stops[i].key].name.toLowerCase();

@@ -1,7 +1,7 @@
 // The campaign: where the war stands, what a place on the map means for its mission, and the way between the two.
 // The map itself is in starmap/ and its rules are in starmap/data.js. Missions read game.op (see js/missions/README.md).
 import * as D from '../starmap/data.js';
-import {missionFor,loadMission} from './missions/index.js';
+import {missionFor,loadMission,peek} from './missions/index.js';
 import {Progress} from './upgrades.js';
 import {GUNS} from './actors.js';
 import {clamp,rnd} from './util.js';
@@ -40,6 +40,8 @@ export class War{
   close(){this.on=false;this.map.hide();}
   // what the map may ask of the game
   host(){const W=this,G=this.G;return{r:G.g.r,canvas:$('view'),get S(){return W.S;},low:()=>G.g.qn==='low',xp:()=>Progress.xp,points:()=>Progress.points,mission:(q,t)=>missionFor(q.id,kind(W.S,q,t)),
+    // the rooms of a mission, when it can name them: [[name, what you do there]]
+    rooms:(q,t)=>peek(missionFor(q.id,t))?.rooms?.(W.op(q,t)),
     restart(){W.S=D.fresh();W.save();},sound:(n,k)=>G.sound(n,null,k),
     title(){W.close();G.load('capture');G.title();},yard(){W.close();G.garage.open(()=>W.open());},
     // called when the launch begins, so the mission loads during the flight
