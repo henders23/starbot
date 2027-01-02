@@ -85,18 +85,18 @@ export class Orders{
     const blink=Math.floor(this.T*2)%2;if(q?.left<10&&on&&blink!==this.bl)this.dirty=true;this.bl=blink;
     const show=q&&(on||this.doneT>0||G.state!=='over'&&(this.side||this.meter)),e=$('goal');if(e.hidden===!!show)e.hidden=!show;if(show){if(this.dirty)this.panel(q);this.screen.tick(dt);}
     this.markers(on?q:null);this.floor(on?q:null,dt);}
-  panel(q){this.dirty=false;const touch=document.body.classList.contains('touch'),u=touch?6:6.5,z=1.5,max=Math.floor((touch?Math.min(240,innerWidth*.5):268)/u),now=this.newT>0,type=this.typing,late=q.on&&q.left<10&&!q.survive,lv=q.urgent||late?4:2;this.typing=false;
+  panel(q){this.dirty=false;const u=6.5,z=1.5,max=Math.floor(268/u),now=this.newT>0,type=this.typing,late=q.on&&q.left<10&&!q.survive,lv=q.urgent||late?4:2;this.typing=false;
     const tag=q.state==='done'?' DONE ':q.state==='failed'?' FAILED ':q.urgent?' URGENT ':' ORDERS ',I=[{x:1,y:.3,text:tag,inv:true,lv:q.state==='failed'?4:lv}];let y=1.6,at=.2;
     // text that types itself keeps its timing when the panel is redrawn
     const put=(t,z,lv,cps)=>{const i={x:1,y,text:t,s:z,lv};if(now){i.at=at;i.cps=cps;i.cur=1;at+=cps*t.length+.05;}I.push(i);y+=z;};
     if(now&&q.head)for(const t of wrap(q.head,max-2))put(t,1,2,.012);
     for(const t of wrap(q.text.toUpperCase(),Math.floor((max-2)/z)))put(t,z,q.urgent?4:3,.028);
-    if(q.sub&&(now||!q.count&&!touch))for(const t of wrap(q.sub,max-2))put(t,1,2,.014);
+    if(q.sub&&(now||!q.count))for(const t of wrap(q.sub,max-2))put(t,1,2,.014);
     // phones have room for little more than the text, so the count moves up beside the heading
-    const t=[touch&&q.count,q.time&&q.on&&clock(Math.max(0,q.left))].filter(Boolean).join('  '),S=SIGNS[q.icon||(q.at?'go':'warn')]||SIGNS.warn;
+    const t=[q.time&&q.on&&clock(Math.max(0,q.left))].filter(Boolean).join('  '),S=SIGNS[q.icon||(q.at?'go':'warn')]||SIGNS.warn;
     if(t)I.push({x:Math.max(tag.length+2,max-t.length-1),y:.3,text:t,lv:late?(this.bl?4:3):3});else if(now)I.push({x:tag.length+2,y:.3,text:S[this.fr%S.length],lv:lv===4?4:3});
-    if(q.count&&!touch){I.push({x:1,y:y+.1,text:q.count,lv:2});y+=1;}
-    if(!touch&&q.progress!==undefined&&q.progress!==null){const n=max-4,f=Math.round(clamp(q.progress,0,1)*n);I.push({x:1,y:y+.1,text:'['+' '.repeat(n)+']',lv:1},{x:2,y:y+.1,text:'#'.repeat(f),lv},{x:2+f,y:y+.1,text:'.'.repeat(n-f),lv:1});y+=1;}
+    if(q.count){I.push({x:1,y:y+.1,text:q.count,lv:2});y+=1;}
+    if(q.progress!==undefined&&q.progress!==null){const n=max-4,f=Math.round(clamp(q.progress,0,1)*n);I.push({x:1,y:y+.1,text:'['+' '.repeat(n)+']',lv:1},{x:2,y:y+.1,text:'#'.repeat(f),lv},{x:2+f,y:y+.1,text:'.'.repeat(n-f),lv:1});y+=1;}
     const M=this.meter,B=this.side;if(M&&M.n>=0){const v=M.n+'%',n=Math.max(4,max-M.text.length-v.length-6),f=Math.round(M.n/100*n),l=M.n<30?4:3;y+=.25;I.push({x:1,y,text:M.text,lv:2},{x:M.text.length+2,y,text:'#'.repeat(f),lv:l},{x:M.text.length+2+f,y,text:'.'.repeat(n-f),lv:1},{x:max-1-v.length,y,text:v,lv:l});y+=1;}
     if(B){const st=B.state,l=st==='failed'?4:st==='done'?3:2,x=st==='failed'?'lost':st==='done'?'done':[B.count,B.time&&clock(Math.max(0,B.left))].filter(Boolean).join(' ');y+=.25;wrap('Bonus: '+B.text+(x?' ('+x+')':''),max-2).forEach(s=>{I.push({x:1,y,text:s,lv:l});y+=1;});}
     $('hud').style.setProperty('--oh',Math.round(18+(y+.4)*u*2+8)+'px');

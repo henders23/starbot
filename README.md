@@ -26,9 +26,9 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 
 `test/bot.mjs` plays a mode automatically. In `test/`, run `npm install`, then `node bot.mjs capture 300 normal`. Needs Chrome.
 
-`test/orders.mjs rules` checks the mission orders, `test/orders.mjs shots medium desk|phone` takes pictures of them.
+`test/orders.mjs rules` checks the mission orders, `test/orders.mjs shots medium desk` takes pictures of them.
 
-`test/act.mjs <quality> 'name,name'` takes staged screenshots, `test/real.mjs desk|phone` uses real input.
+`test/act.mjs <quality> 'name,name'` takes staged screenshots, `test/real.mjs` uses real input.
 
 `tools/` holds the scripts that turned the Tripo models (`tools/tripo`, `packr.mjs` with the cutting rules in `cfg2.mjs`) and the scanned textures (`tex.cjs`, `hero.cjs`) into game files. Paths inside them point at the machine they were written on.
 

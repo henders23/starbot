@@ -35,7 +35,6 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem('sb5_'+k))??d;}
 const DIFF={easy:{hp:.8,taken:.55,sp:.9,agg:.75,spread:1.35,tokens:4},normal:{hp:1,taken:.85,sp:1,agg:1,spread:1,tokens:6},hard:{hp:1.15,taken:1.35,sp:1.1,agg:1.4,spread:.75,tokens:9}};
 // modes: map, mission, opening line, last line
 const MODES={airraid:[airfield,airraid,'Hold the outpost'],dinos:[pit,dinos,''],...Object.fromEntries(Object.entries(PLACE_MODES).map(([k,m])=>[k,[m.level,m.script,m.say]])),capture:[cruiser,capture,'','Ship captured'],survive:[arena,survive,'Hold the arena'],range:[arena,range,'Go wild'],wreck:[wreckMap,wreck,'','Ship destroyed']};
-const touch=matchMedia('(pointer:coarse)').matches;
 
 let BURSTS=null;
 class Game{
@@ -43,7 +42,7 @@ class Game{
     this.opt=Object.assign({quality:'auto',sens:1,vol:.8,diff:'normal',invert:false,fps:false},store.get('opt',{}));
     this.g=new Gfx($('view'));this.cam=this.g.cam;this.snd=new Audio();this.snd.vol=this.opt.vol;
     const gl=this.g.r.getContext(),ex=gl.getExtension('WEBGL_debug_renderer_info');this.gpu=ex?String(gl.getParameter(ex.UNMASKED_RENDERER_WEBGL)):'';
-    this.auto=this.opt.quality==='auto';this.g.quality(this.auto?(/Mali|Adreno|PowerVR|SwiftShader|HD Graphics [2-5]/i.test(this.gpu)||touch?'low':/NVIDIA|Radeon RX|Apple M|RTX|GTX/i.test(this.gpu)?'high':'medium'):this.opt.quality);
+    this.auto=this.opt.quality==='auto';this.g.quality(this.auto?(/Mali|Adreno|PowerVR|SwiftShader|HD Graphics [2-5]/i.test(this.gpu)||/NVIDIA|Radeon RX|Apple M|RTX|GTX/i.test(this.gpu)?'high':'medium'):this.opt.quality);
     const s=this.scene=new THREE.Scene();s.environment=this.g.envTex;this.skyG=sky(s);
     const sun=this.sun=new THREE.DirectionalLight(0xffffff,.0001);sun.castShadow=this.g.q.shadow>0;sun.shadow.mapSize.setScalar(this.g.q.shadow||512);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:34});sun.shadow.bias=-.0012;sun.shadow.normalBias=.03;sun.shadow.radius=2;s.add(sun,sun.target);
     this.fx=new Fx(s,1500);this.fx.limit(this.g.q.parts);this.bots=new Bots(s,uber(this.g.armor,{ns:.5,rim:true}));
@@ -52,7 +51,7 @@ class Game{
     this.pickGeo();
     this.I={mx:0,mz:0,fire:false,aim:false,nade:false,shock:false};this.keys={};this.time=0;this.ts=1;this.state='menu';this.mode='capture';this.cp=0;this.best=store.get('best',{});
     this.shakeV=0;this.kick=0;this.camD=3.4;this.camP=new THREE.Vector3();this.cin=null;this.hurtA=0;this.slowA=0;this.stats={};this.diff=DIFF[this.opt.diff]||DIFF.normal;
-    this.touch=touch;this.orders=new Orders(this);this.ui=new Hud(this);this.load('capture');this.garage=new Garage(this);this.title();this.input();this.menus();
+    this.orders=new Orders(this);this.ui=new Hud(this);this.load('capture');this.garage=new Garage(this);this.title();this.input();this.menus();
     addEventListener('resize',()=>{this.g.resize();});
     this.last=performance.now();this.ft=16;this.ftN=0;
     this.g.r.compile(s,this.cam);requestAnimationFrame(t=>this.loop(t));$('boot').remove();
@@ -77,11 +76,11 @@ class Game{
     const b=this.best;$('best').textContent=[b.time&&`Best capture: ${fmt(b.time)}`,b.wave&&`Best survival: wave ${b.wave}`].filter(Boolean).join('. ');document.exitPointerLock?.();}
   begin(mode,cp=0){this.snd.start();if(mode==='dinos'&&!this.cls){loadDinos(this).then(()=>this.begin(mode,cp)).catch(()=>this.say('The dinosaurs did not load. Reload the page'));this.lock();return;}this.cp=cp;this.diff=DIFF[this.opt.diff]||DIFF.normal;const keep=cp&&this.player?this.player:null,dmg=cp?this.world.damage:0,st=cp?this.stats:null;
     this.load(mode);if(st){this.stats=st;this.world.damage=dmg;}this.state='play';this.mission.start(cp);if(keep)this.player.ammo=keep.ammo.map((a,i)=>({m:GUNS[i].mag,r:Math.max(a.r,GUNS[i].res||0)}));
-    for(const i of['menu','over','pause','perks'])$(i).hidden=true;$('hud').hidden=false;document.body.className='play'+(touch?' touch':'');this.lock();this.ui.start();this.camP.set(0,0,0);
+    for(const i of['menu','over','pause','perks'])$(i).hidden=true;$('hud').hidden=false;document.body.className='play';this.lock();this.ui.start();this.camP.set(0,0,0);
     if(!cp&&MODES[mode][2])this.say(MODES[mode][2]);}
   // the big warship models load when they are first wanted
   async hull(kind,b){const s=b?.querySelector('small'),t=s?.textContent;try{if(s&&!HULL[kind])s.textContent='Loading the ship';await Promise.all([loadHull(kind),loadBreaks(kind)]);if(s)s.textContent=t;return true;}catch(e){console.error(e);if(s)s.textContent='The ship did not load. Press again to retry.';return false;}}
-  lock(){if(touch)return;try{const p=$('view').requestPointerLock();p?.catch?.(()=>{});}catch{}}
+  lock(){try{const p=$('view').requestPointerLock();p?.catch?.(()=>{});}catch{}}
   pause(){if(this.state!=='play')return;this.state='pause';$('pause').hidden=false;this.I.fire=this.I.aim=false;this.keys={};document.exitPointerLock?.();}
   resume(){$('pause').hidden=true;$('opts').hidden=true;this.state='play';this.lock();this.last=performance.now();}
   checkpoint(n){if(n>0&&n!==this.cp){this.cp=n;if(this.player.alive)this.player.hp=Math.max(this.player.hp,70);}}
@@ -110,18 +109,10 @@ class Game{
     addEventListener('keyup',e=>{this.keys[e.code]=false;if(e.code==='KeyG'||e.code==='KeyF')I.nade=false;if(e.code==='KeyQ'||e.code==='KeyE')I.shock=false;});
     addEventListener('blur',()=>{this.keys={};I.fire=I.aim=false;this.pause();});
     document.addEventListener('pointerlockchange',()=>{const l=document.pointerLockElement===view;if(!l&&this.locked&&this.state==='play')this.pause();this.locked=l;});
-    view.addEventListener('mousedown',e=>{if(touch||this.state!=='play')return;if(!this.locked)this.lock();if(e.button===0)I.fire=true;if(e.button===2)I.aim=true;if(e.button===1){e.preventDefault();this.dive();}});
+    view.addEventListener('mousedown',e=>{if(this.state!=='play')return;if(!this.locked)this.lock();if(e.button===0)I.fire=true;if(e.button===2)I.aim=true;if(e.button===1){e.preventDefault();this.dive();}});
     addEventListener('mouseup',e=>{if(e.button===0)I.fire=false;if(e.button===2)I.aim=false;});addEventListener('contextmenu',e=>e.preventDefault());
-    addEventListener('mousemove',e=>{if(this.state!=='play'||touch)return;const s=.0021*this.opt.sens*(I.aim?.6:1);this.look(clamp(e.movementX,-250,250)*s,clamp(e.movementY,-250,250)*s);});
+    addEventListener('mousemove',e=>{if(this.state!=='play')return;const s=.0021*this.opt.sens*(I.aim?.6:1);this.look(clamp(e.movementX,-250,250)*s,clamp(e.movementY,-250,250)*s);});
     addEventListener('wheel',e=>{if(this.state!=='play')return;const p=this.player;let i=p.gun;const N=GUNS.length;for(let n=0;n<N;n++){i=(i+(e.deltaY>0?1:N-1))%N;if(p.own[i])break;}p.swap(i);},{passive:true});
-    if(touch){const st=$('stick'),nub=st.firstElementChild;let a=null,b=null,bx,by,sx,sy;const T={};
-      const tap=(id,f,up)=>{const e=$(id);e.addEventListener('touchstart',x=>{x.preventDefault();x.stopPropagation();f();},{passive:false});e.addEventListener('touchend',x=>{x.preventDefault();up?.();});};
-      const fb=$('tFire');fb.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();I.fire=true;const t=e.changedTouches[0];T.id=t.identifier;T.x=t.clientX;T.y=t.clientY;},{passive:false});
-      fb.addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(t.identifier===T.id){this.look((t.clientX-T.x)*.006*this.opt.sens,(t.clientY-T.y)*.005*this.opt.sens);T.x=t.clientX;T.y=t.clientY;}},{passive:false});fb.addEventListener('touchend',()=>I.fire=false);fb.addEventListener('touchcancel',()=>I.fire=false);
-      tap('tDive',()=>this.dive());tap('tSlow',()=>this.toggleSlow());tap('tNade',()=>I.nade=true,()=>I.nade=false);tap('tShock',()=>I.shock=true,()=>I.shock=false);tap('tGun',()=>{const p=this.player;const N=GUNS.length;for(let n=1;n<=N;n++)if(p.own[(p.gun+n)%N]){p.swap((p.gun+n)%N);break;}});tap('tPause',()=>this.pause());
-      view.addEventListener('touchstart',e=>{e.preventDefault();for(const t of e.changedTouches){if(t.clientX<innerWidth*.45&&a===null){a=t.identifier;sx=t.clientX;sy=t.clientY;st.style.cssText=`left:${sx-60}px;top:${sy-60}px;opacity:1`;}else if(b===null){b=t.identifier;bx=t.clientX;by=t.clientY;}}},{passive:false});
-      view.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){if(t.identifier===a){let x=(t.clientX-sx)/50,y=(t.clientY-sy)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}I.tx=x;I.tz=-y;nub.style.transform=`translate(${x*36}px,${y*36}px)`;}else if(t.identifier===b){this.look((t.clientX-bx)*.006*this.opt.sens,(t.clientY-by)*.005*this.opt.sens);bx=t.clientX;by=t.clientY;}}},{passive:false});
-      const end=e=>{for(const t of e.changedTouches){if(t.identifier===a){a=null;I.tx=I.tz=0;nub.style.transform='';st.style.opacity=.35;}if(t.identifier===b)b=null;}};view.addEventListener('touchend',end);view.addEventListener('touchcancel',end);}
   }
   look(x,y){const p=this.player;if(this.cin)return;p.yaw-=x;p.pitch=clamp(p.pitch-y*(this.opt.invert?-1:1),-1.25,1.15);}
   dive(){const p=this.player;if(this.state==='play')p.startDive(...this.wish());}
@@ -256,7 +247,6 @@ class Game{
     const fv=(this.I.aim?50:70+big*9)+this.slowA*-5+(p.dive?4:0)+(out?6+(this.space.bt>0?16:0):0)-this.kick*2+(innerWidth<innerHeight?14:0);c.fov=damp(c.fov,fv,10,rdt);c.updateProjectionMatrix();
     // where the crosshair points in the world
     const o={x:c.position.x,y:c.position.y,z:c.position.z,dx:fx,dy:fy,dz:fz};const skip=this.camD+.2;o.x+=fx*skip;o.y+=fy*skip;o.z+=fz*skip;const w=W.ray(o.x,o.y,o.z,fx,fy,fz,out?400:70);let T=w.t,on=null;for(const e of this.enemies)if(e.alive&&!e.out){const g=this.segHit(e,o,T);if(g){T=g.k;on=e;}}
-    if(touch&&!on){let b=.14;for(const e of this.enemies)if(e.alive&&!e.out){const X=e.x-o.x,Y=e.cy-o.y,Z=e.z-o.z,d=Math.hypot(X,Y,Z),k=(X*fx+Y*fy+Z*fz)/d;const an=Math.acos(clamp(k,-1,1));if(d<32&&an<b&&W.sees(o,o.y,e,e.cy)){b=an;on=e;}}if(on){p.aimPt.set(on.x,on.cy,on.z);p.yaw+=angDiff(Math.atan2(on.x-o.x,on.z-o.z),p.yaw)*Math.min(1,rdt*(this.I.fire?5:1.5));this.aimOn=on;const M=p.aimPt;p.aim.set(M.x-p.x,M.y-(p.y+1.4),M.z-p.z).normalize();return;}}
     p.aimPt.set(o.x+fx*T,o.y+fy*T,o.z+fz*T);if(T<1.2&&!on)p.aimPt.set(c.position.x+fx*12,c.position.y+fy*12,c.position.z+fz*12);p.aim.set(p.aimPt.x-p.x,p.aimPt.y-(p.y+lerp(1.45,.5,p.tilt)),p.aimPt.z-p.z).normalize();if(p.aim.x*fx+p.aim.z*fz<.2)p.aim.set(fx,fy,fz);this.aimOn=on;}
   // ---- HUD ----
   hud(rdt){this.orders.draw(rdt);this.ui.draw(rdt);const set=(i,t)=>{const e=$(i);if(e.textContent!==t)e.textContent=t;};
@@ -278,7 +268,7 @@ class Game{
     if(this.state==='dead')ts=.25;else if(this.state==='won')ts=.4;
     this.ts=damp(this.ts,ts,ts<this.ts?16:7,rdt);const slow=clamp((1-this.ts)/.7,0,1);this.slowA=damp(this.slowA,slow,12,rdt);this.snd.slow(this.ts,this.space.on?Math.max(slow,.31):slow);if(this.slowA>.5){this.beat=(this.beat||0)-rdt;if(this.beat<0){this.beat=.85;this.sound('beat');}}
     const dt=this.dt=rdt*this.ts,pdt=this.state==='menu'?rdt:rdt*Math.min(1,this.ts*(this.ts<.9?1.35:1));this.time+=dt;
-    if(act){if(this.state==='play')this.stats.t+=rdt;Object.assign(I,this.axes());if(this.finalT>0)I.fire&&=touch?false:I.fire;
+    if(act){if(this.state==='play')this.stats.t+=rdt;Object.assign(I,this.axes());
       for(let i=this.dly.length-1;i>=0;i--)if((this.dly[i].t-=rdt)<=0)this.dly.splice(i,1)[0].f();
       p.update(pdt,rdt,this.finalT>.2||this.cin?{...I,fire:false,aim:false,nade:false,shock:false,mx:0,mz:0}:I);if(this.cin)p.inv=.5;if(this.finalT>0)p.inv=.5;
       this.navT-=dt;if(this.navT<=0){this.navT=.28;W.flood(p.x,p.z);this.orders.route();}
@@ -292,7 +282,7 @@ class Game{
     this.present(dt,rdt);}
   present(dt,rdt){const p=this.player,W=this.world,menu=this.state==='menu';
     if(menu){p.aim.set(Math.sin(p.yaw+.5),-.02,Math.cos(p.yaw+.5));p.update(rdt,rdt,{mx:0,mz:0});}
-    this.camera(dt,rdt);{const r=W.roomAt(p.x,p.z);if(r)this.g.useProbe(this.scene,r.id);}if(!menu)this.air.aim(p,touch,rdt);p.pose(dt||0);this.wear(rdt);W.cull(this.cam.position.x,this.cam.position.z);
+    this.camera(dt,rdt);{const r=W.roomAt(p.x,p.z);if(r)this.g.useProbe(this.scene,r.id);}if(!menu)this.air.aim(p);p.pose(dt||0);this.wear(rdt);W.cull(this.cam.position.x,this.cam.position.z);
     const al=this.alarm?.5+.5*Math.sin(performance.now()*.005):0;U.uTint.value.set(lerp(U.uTint.value.x,this.alarm?1+al*.5:1,.1),lerp(U.uTint.value.y,this.alarm?.75-al*.45:1,.1),lerp(U.uTint.value.z,this.alarm?.75-al*.5:1,.1));
     const B=this.bots;B.begin();const near=this.camP.distanceTo(v.set(p.x,p.y+1.2,p.z));const see=!p.hidden&&(near>.95||menu||this.finalT>0);if(see)B.draw(p.r);this.garage.gear.draw(p.r,see);
     let n=0;const o=World.O,bl=(x,y,z,r)=>{if(n<40){o.position.set(x,y+.02,z);o.rotation.set(0,0,0);o.scale.set(r,1,r);o.updateMatrix();this.blob.setMatrixAt(n++,o.matrix);}};
@@ -308,4 +298,4 @@ class Game{
     if(!menu)this.hud(rdt);}
 }
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`,money=n=>n.toLocaleString('en-US')+' cr';
-try{const o=store.get('opt',{}).quality;BURSTS=await loadBurst();await Promise.all([fontsReady,loadSurfaces(img,o==='low'),loadSkins(!touch&&o!=='low',k=>{$('boot').textContent='Loading '+Math.round(k*100)+'%';})]);window.game=new Game();window.THREE_=THREE;}catch(e){console.error(e);$('boot').textContent='This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try a recent version of Chrome, Edge or Firefox.';}
+try{const o=store.get('opt',{}).quality;BURSTS=await loadBurst();await Promise.all([fontsReady,loadSurfaces(img,o==='low'),loadSkins(!false,k=>{$('boot').textContent='Loading '+Math.round(k*100)+'%';})]);window.game=new Game();window.THREE_=THREE;}catch(e){console.error(e);$('boot').textContent='This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try a recent version of Chrome, Edge or Firefox.';}
