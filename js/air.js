@@ -92,7 +92,7 @@ export class Craft{
   alert(){} unhand(){}
   at(a,o=v){return o.set(a[1],a[2],a[3]).applyMatrix4(this.r.o[a[0]].matrixWorld);}
   // ---- flying ----
-  steer(dt,X,Y,Z,sp,turn=this.t.turn){const dx=X-this.x,dz=Z-this.z,h=Math.hypot(dx,dz)||1,bad=this.big?.8:.72,k=this.lost?bad:1,d=angDiff(Math.atan2(dx,dz),this.yaw);
+  steer(dt,X,Y,Z,sp,turn=this.t.turn){Y=Math.max(Y,this.over||0);const dx=X-this.x,dz=Z-this.z,h=Math.hypot(dx,dz)||1,bad=this.big?.8:.72,k=this.lost?bad:1,d=angDiff(Math.atan2(dx,dz),this.yaw);
     this.yr=damp(this.yr,clamp(d*2.4,-turn,turn)*(this.zap>0?.3:1),3,dt);this.yaw+=this.yr*dt;this.pit=damp(this.pit,clamp(Math.atan2(Y-this.y,Math.max(h,this.big?26:9)),-.75,.6),this.big?1.2:2.8,dt);this.sp=damp(this.sp,sp*k,1.4,dt);
     const c=Math.cos(this.pit);this.vx=Math.sin(this.yaw)*c*this.sp;this.vz=Math.cos(this.yaw)*c*this.sp;this.vy=Math.sin(this.pit)*this.sp;
     const list=this.lost&&this.big?(this.has('eL')?-.2:.2)+Math.sin(this.T*1.7)*.06:this.lost?Math.sin(this.T*5+this.n0)*.3:0;this.roll=damp(this.roll,clamp(-this.yr*this.sp/(this.big?16:18),-1.35,1.35)+list,4,dt);return d;}
@@ -100,14 +100,22 @@ export class Craft{
   circle(dt){const t=this.t,c=this.centre(),dx=this.x-c.x,dz=this.z-c.z,r=Math.hypot(dx,dz)||1,k=clamp((this.R-r)/(this.big?10:16),-1.3,1.3),X=dx/r,Z=dz/r,s=this.dir;
     return this.steer(dt,this.x+(Z*s+X*k)*30,this.floor+this.alt*(this.lost&&this.big?.72:1)+Math.sin(this.T*.7+this.n0)*(this.big?1:4),this.z+(-X*s+Z*k)*30,t.sp);}
   get floor(){return this.o.floor||0;}
+  // hills outside the fighting ground: how high the land stands there, for maps whose room has hgt(x,z)
+  land(x=this.x,z=this.z){const W=this.G.world,h=W.hgt??=W.rooms.find(r=>r.hgt)?.hgt||0;return h&&!W.roomAt(x,z)?Math.max(0,h(x,z)-this.floor):0;}
+  // top of the tallest collider over this spot, leaving out the walls that close the map
+  top(x,z){const L=this.G.world.hash.get(Math.floor(x/2)*4096+Math.floor(z/2));let h=0;if(L)for(const c of L)if(!c.wall&&c.on!==false&&c.y1>h&&c.y1>5)h=c.y1;return h;}
   update(dt){if(!dt)return;const G=this.G,p=G.player,t=this.t;this.T+=dt;this.zap=Math.max(0,this.zap-dt);this.ice=Math.max(0,this.ice-dt);this.r.flash=Math.max(0,this.r.flash-dt*3);
     if(!this.alive){this.falling(dt);return;}
     const dx=p.x-this.x,dz=p.z-this.z,d=this.d=Math.hypot(dx,dz)||1,k=1-Math.exp(-dt*3);this.lag.x+=(p.x-this.lag.x)*k;this.lag.z+=(p.z-this.lag.z)*k;
     if(this.zap>0&&Math.random()<dt*14){const h=pick(this.hs);G.fx.bolt(h.p.x,h.p.y,h.p.z,this.x+rnd(-2,2),this.y+rnd(-1,1),this.z+rnd(-2,2));}
     this.big?this.gunship(dt,p,d):this.fighter(dt,p,d);
-    this.x+=this.vx*dt;this.y+=this.vy*dt;this.z+=this.vz*dt;const lo=this.floor+(this.state==='ram'?-9:this.big?8:6);if(this.y<lo){this.y=lo;this.pit=Math.max(this.pit,.05);}
-    // masts, cliffs and towers in the way: pull up
-    if(this.state!=='ram'){const s=Math.hypot(this.vx,this.vy,this.vz)||1,H=G.world.ray(this.x,this.y-1.5,this.z,this.vx/s,this.vy/s,this.vz/s,this.big?26:38);if(H.c&&H.c!=='floor'&&H.c!=='ceil'&&!H.c.wall)this.pit=damp(this.pit,.6,6,dt);}
+    this.x+=this.vx*dt;this.y+=this.vy*dt;this.z+=this.vz*dt;const ram=this.state==='ram',lo=this.floor+(ram?-9:this.big?8:6);if(this.y<lo){this.y=lo;this.pit=Math.max(this.pit,.05);}
+    if(!ram){const g=this.land(),f=Math.max(g,this.land(this.x+this.vx*.7,this.z+this.vz*.7),this.land(this.x+this.vx*1.4,this.z+this.vz*1.4));if(f>1&&this.y<this.floor+f+12)this.pit=damp(this.pit,.6,6,dt);if(g>1&&this.y<this.floor+g+7)this.y=damp(this.y,this.floor+g+7,7,dt);}
+    // masts and towers in the way: pull up, and if there is no time to climb over, turn to the lower side
+    if(this.state!=='ram'){const X=Math.sin(this.yaw),Z=Math.cos(this.yaw),R=this.big?8:3.5;let top=0,at=0;for(let i=0;i<7;i++){const q=i*this.sp*.27;for(let k=-1;k<2;k++){const h=this.top(this.x+X*q+Z*k*R,this.z+Z*q-X*k*R);if(h>top&&h>this.y-4-(this.big?3:0)){top=h;at=q;}}}
+      this.over=top?top+6:0;if(top){this.pit=damp(this.pit,.7,7,dt);if(this.y+at*.55<top+4){const L=k=>{let m=0;for(const q of[.5,1,1.5])m=Math.max(m,this.top(this.x+X*at*q+Z*k*at*.6,this.z+Z*at*q-X*k*at*.6));return m;},a=L(1),b=L(-1);this.side??=a<=b?1:-1;this.yaw+=this.side*dt*1.6;}}else this.side=null;
+      // a fighter that still does not make it flies into the thing and comes down
+      if(top>this.y&&!this.big&&G.world.hash.get(Math.floor(this.x/2)*4096+Math.floor(this.z/2))?.some(c=>!c.wall&&c.on!==false&&c.y1>5&&this.y>c.y0&&this.y<c.y1&&this.x>c.x0&&this.x<c.x1&&this.z>c.z0&&this.z<c.z1)){G.kill(this,0,0,0,'mid');G.say('Pilot error');return;}}
     this.trails(dt);
     // the rush of a low pass
     if(!this.by&&d<15&&this.y-p.y<17&&!this.big){this.by=true;G.sound('dive',this,2);G.sound('rocket',this,1.6);G.shake(.42,this);for(let i=0;i<7;i++)this.dust(this.x+rnd(-5,5),this.z+rnd(-5,5),1.5,.5);}else if(d>32)this.by=false;}
@@ -187,12 +195,12 @@ export class Craft{
     this.sm=(this.sm||0)+dt;const g=b?.012:.022;while(this.sm>g){this.sm-=g;const h=pick(this.hs),k=b?1.9:1,d=rnd(.03,.1);G.fx.add(P.SMOKE,h.p.x,h.p.y,h.p.z,rnd(-1,1),rnd(.5,2),rnd(-1,1),rnd(1.6,3.4),.7*k,2.9*k,d,d,d,.72,-.3,.8);if(Math.random()<.75)G.fx.add(P.FIRE,h.p.x,h.p.y,h.p.z,this.vx*.5+rnd(-1,1),rnd(0,2),this.vz*.5+rnd(-1,1),rnd(.3,.65),.9*k,1.5*k,3,3,3,1,-.6,1);}
     if(b&&(this.pt=(this.pt||.3)-dt)<0){this.pt=rnd(.25,.5);const h=pick(this.hs);G.fx.blast(h.p.x,h.p.y,h.p.z,rnd(2.4,4));G.sound('boom',this,.9);G.shake(.3,this);this.A.scrap(h.p.x,h.p.y,h.p.z,rnd(-4,4),3,rnd(-4,4),4);}
     for(const e of this.A.list)if(e!==this&&e.alive&&!e.big&&Math.hypot(e.x-this.x,e.y-this.y,e.z-this.z)<5.5){G.kill(e,0,0,0,'mid');G.say('Two for one');}
-    if(this.y<(b?2.2:1.1)+this.floor||this.ft>lim+6)this.crash();}
-  crash(){const G=this.G,W=G.world,b=this.big,A=this.A;this.y=this.floor+(b?1.9:.9);const s=Math.hypot(this.vx,this.vz),inside=W.roomAt(this.x,this.z)&&W.roomAt(this.x+this.vx*.3,this.z+this.vz*.3);
-    G.explode(this.x,1,this.z,b?10:this.t.blow,b?150:100,undefined,null);G.fx.fire(this.x,1,this.z,b?5:2.6,b?14:8,3);G.sound('land',this,2);G.sound('boom',this,2);G.shake(b?1:.7,this);A.scrap(this.x,1.5,this.z,this.vx*.5,7,this.vz*.5,b?26:12);
-    for(let i=0;i<(b?20:10);i++){const a=rnd(6.28),k=rnd(4,b?15:9);G.fx.add(P.SMOKE,this.x,.5,this.z,Math.cos(a)*k,rnd(1,4),Math.sin(a)*k,rnd(1.4,2.8),1,b?5:3,.45,.38,.3,.55,-.1,1.7);}
+    if(this.y<(b?2.2:1.1)+this.floor+this.land()||this.ft>lim+6)this.crash();}
+  crash(){const G=this.G,W=G.world,b=this.big,A=this.A,gy=this.land();this.y=this.floor+gy+(b?1.9:.9);const s=Math.hypot(this.vx,this.vz),inside=W.roomAt(this.x,this.z)&&W.roomAt(this.x+this.vx*.3,this.z+this.vz*.3);
+    G.explode(this.x,gy+1,this.z,b?10:this.t.blow,b?150:100,undefined,null);G.fx.fire(this.x,gy+1,this.z,b?5:2.6,b?14:8,3);G.sound('land',this,2);G.sound('boom',this,2);G.shake(b?1:.7,this);A.scrap(this.x,gy+1.5,this.z,this.vx*.5,7,this.vz*.5,b?26:12);
+    for(let i=0;i<(b?20:10);i++){const a=rnd(6.28),k=rnd(4,b?15:9);G.fx.add(P.SMOKE,this.x,gy+.5,this.z,Math.cos(a)*k,rnd(1,4),Math.sin(a)*k,rnd(1.4,2.8),1,b?5:3,.45,.38,.3,.55,-.1,1.7);}
     for(const j of this.r.k.names)if(j!=='body'&&!this.r.hide[j]&&!(j[0]==='f')&&Math.random()<(b?.35:.55)){A.fling(this,j,this.vx*.6+rnd(-6,6),rnd(5,11),this.vz*.6+rnd(-6,6),{fire:1,boom:j[0]==='e'?(b?4:2.4):0});this.r.hide[j]=true;if(j[0]==='e'&&b)this.r.hide['f'+j[1]]=true;}
-    if(!inside||this.how==='ram'){this.gone=true;A.scrap(this.x,2,this.z,0,8,0,10);if(!this.r.hide.body)A.fling(this,'body',this.vx*.3,7,this.vz*.3,{fire:1,boom:3});return;}
+    if(!inside||this.how==='ram'){this.gone=true;A.scrap(this.x,gy+2,this.z,0,8,0,10);if(!this.r.hide.body)A.fling(this,'body',this.vx*.3,7,this.vz*.3,{fire:1,boom:3});return;}
     const a=Math.atan2(this.vx,this.vz);this.slide=clamp(s,b?15:9,b?20:26);this.yaw=s>3?a:this.yaw;this.fx=Math.sin(this.yaw);this.fz=Math.cos(this.yaw);this.rl=clamp(Math.sin(this.roll)*.5,-.4,.4);this.rw=rnd(-.5,.5);this.hit=new Set();}
   // ploughs along the ground through whatever is there
   skid(dt){const G=this.G,W=G.world,b=this.big,p=G.player,R=b?3.4:2;this.slide-=(b?8.5:12)*dt;const s=this.slide;this.x+=this.fx*s*dt;this.z+=this.fz*s*dt;this.yaw+=this.rw*dt;this.y=damp(this.y,this.floor+(b?1.35:.62),6,dt);this.q.slerp(q4.setFromEuler(eu.set(.05,this.yaw,this.rl)),1-Math.exp(-dt*9));
@@ -273,7 +281,7 @@ export class Air{
   // a dark shape racing over the ground is the first sign of a pass
   shadows(){const G=this.G;if(!this.sh){this.sh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-HP),new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,vertexShader:'varying vec2 q;varying float a;void main(){q=uv*2.-1.;a=instanceColor.r;gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',
       fragmentShader:'varying vec2 q;varying float a;void main(){vec2 p=vec2(abs(q.x),q.y);float b=smoothstep(.2,.06,p.x)*smoothstep(1.,.7,abs(p.y));float w=smoothstep(.12,-.1,abs(p.y+p.x*.45-.05)-.2*(1.-p.x))*smoothstep(1.,.85,p.x);gl_FragColor=vec4(0.,0.,0.,max(b,w)*a);}'}),14);this.sh.frustumCulled=false;this.sh.renderOrder=3;this.sh.setColorAt(0,new THREE.Color());G.scene.add(this.sh);}
-    let n=0;const c=new THREE.Color();for(const e of this.list){if(n>=14||e.y>45||e.hulk||e.slide)continue;const k=e.big?12:7,s=k*(1+e.y*.012);eu.set(0,e.yaw,0);m4.compose(v.set(e.x,(e.floor||0)+.03,e.z),q4.setFromEuler(eu),u.set(s*.95,1,s));this.sh.setMatrixAt(n,m4);this.sh.setColorAt(n++,c.setRGB(.62*clamp(1.25-e.y/42,.2,1),0,0));}
+    let n=0;const c=new THREE.Color();for(const e of this.list){if(n>=14||e.y>45||e.hulk||e.slide)continue;const k=e.big?12:7,s=k*(1+e.y*.012);eu.set(0,e.yaw,0);m4.compose(v.set(e.x,(e.floor||0)+e.land()+.03,e.z),q4.setFromEuler(eu),u.set(s*.95,1,s));this.sh.setMatrixAt(n,m4);this.sh.setColorAt(n++,c.setRGB(.62*clamp(1.25-e.y/42,.2,1),0,0));}
     this.sh.count=n;this.sh.visible=n>0;this.sh.instanceMatrix.needsUpdate=this.sh.instanceColor.needsUpdate=true;}
   // called once the crosshair is known: with an aircraft in the sights, aim far enough ahead to hit it
   aim(p,touch,rdt){this.lockP=null;if(!this.used||!this.left)return;const G=this.G,c=G.cam.position;u.copy(p.aimPt).sub(c);const far=u.length();u.normalize();G.cam.getWorldDirection(u);
