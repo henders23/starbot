@@ -65,6 +65,7 @@ js/hud.js is the in-game display (it builds its own elements inside #hud) and js
   - In the map function, `w.ready = game => { w.ship = new Ship(w,'raider',{len:620,keep:'aft'}) }`. The bow points along +x.
   - `ship.snap('guns'|'reactor'|'engine',{keep,thrust})` breaks the ship across. `ship.breakOff(name)` takes one side part: `wingL`, `wingR` on the raider, `podL`, `podR` on the escort; the `SIDE` table lists the rest. `ship.punch(x,y,z,r)` opens a hole. `ship.blow(x,y,z)` destroys everything.
   - `shatterRoom(w,room,ship.root)` and `ship.addRoom(room,pieces,section)` make a room you can walk in tear open and drift away with its section.
+  - `ship.grip(points, radius, depth)` bends the plating under something that squeezes the ship, such as a tentacle. `points` is its centre line in the world, close to the hull. Call it again with the same array and a new depth whenever you like. Call `ship.gripPrep([[points, radius], ...])` while loading: eleven paths take about half a second. `test/grip.mjs` takes pictures.
 - `js/space.js` is flight outside the ship and `Target`, a ship part that can be shot. It does nothing in missions without `w.ship`.
 - `js/wreck.js` is the worked example, the "Wreck the warship" mission.
 - `ships/*_break.js` hold the big break-ups, worked out in advance with Physika: `tools/physika/pieces.mjs` writes the pieces, `bake.py` runs the physics. The game only plays them back.
