@@ -37,7 +37,7 @@ export class Story{
   // what was being said on the way in is allowed to finish
   begin(cp){if(!this.teller.line?.id.startsWith('before.')||cp)this.teller.stop();else this.teller.e.classList.remove('map');this.foe=null;this.quiet=6;this.t=0;this.wait=rnd(38,60);this.live=!this.off&&!this.G.op.free;this.k0=0;this.next=null;if(!this.live)return;const G=this.G,a=G.op.sector,W=G.war.S,k=['f1','f2','f3'][a];
     if(k&&!this.S.met[k]&&this.S.seen.passenger&&!G.op.raid&&!G.op.flagship&&WHERE.test(G.op.type)&&this.wins(W,a)>=1){this.next=k;this.load();}if(G.op.place==='crown')this.load();}
-  load(){return this.code??=import('./sterling.js').then(m=>{this.M=m;m.ready(this.G);return m;}).catch(e=>{console.error(e);this.code=null;});}
+  load(){if(this.M)this.M.ready(this.G);return this.code??=import('./sterling.js').then(m=>{this.M=m;m.ready(this.G);return m;}).catch(e=>{console.error(e);this.code=null;});}
   part(k,p){return fight(k,p);}
   tell(k,part,o){this.teller.tell(typeof k==='string'?fight(k,part):k,o);}
   // one of the remarks, each heard once in a campaign

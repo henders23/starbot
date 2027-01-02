@@ -13,6 +13,15 @@
 // there and keeps the words up for as long as it lasts. `node tools/story.mjs` prints the whole script in reading order.
 // Words in a line: under 90 letters if possible, because people read it with a war going on.
 
+// the intro movie, one line a shot; when each is shown is in SHOTS in js/intro.js
+export const INTRO=['Every light down there is somebody’s home.',
+  'Then the Crown Fleet came.',
+  'It melts down worlds to build more ships.',
+  'The war robots fought back.',
+  'They were melted down too.',
+  'All but one.',
+  'One robot. No ship. No army.',
+  'So take theirs.'];
 // ---- on the way to a mission ----
 export const BEFORE={
   tin:{capture:'Twelve aboard, and the captain naps after lunch. We’ll start small.',wreck:'No need to be gentle with this one. We aren’t keeping it.'},
@@ -97,25 +106,25 @@ export const SAY={
 // ---- the nemesis, in the middle of a mission ----
 // come: as it arrives. mid: when it is hurt. go: as it leaves. kiln: what the narrator says once it has gone. down: when you fall to it
 export const FIGHT={
-  f1:{name:'Sterling',rank:'Inspector of Scrap',
+  f1:{name:'Sterling',title:'Inspector Sterling',
     come:[['sterling','There you are. They sent me to count the scrap, and I came up one short.']],
     mid:[['sterling','You still drop your left shoulder. You did that on the bench.'],['sterling','Careful. This is the good silver.']],
     go:[['sterling','No, don’t get up. I’ve seen what I came to see.']],
     kiln:[['kiln','That was Sterling. I was hoping for anybody else.']],
     down:['sterling','One. Nought short. That’s better.']},
-  f2:{name:'Sterling',rank:'Captain of the Long Dark',
+  f2:{name:'Sterling',title:'Captain Sterling',
     come:[['sterling','Captain Sterling, now. Your doing. Do keep it up.']],
     mid:[['sterling','Somebody’s telling you where I am. You were never this quick.'],['sterling','Ask your passenger what it did for a living.']],
     go:[['sterling','Ask it about the heat. Go on. I’ll wait.']],
     kiln:[['kiln','Not now. I’ll tell you. Just not while you’re being shot at.']],
     down:['sterling','And I’d only just had this polished.']},
-  f3:{name:'Sterling',rank:'Admiral, second class',
+  f3:{name:'Sterling',title:'Admiral Sterling',
     come:[['sterling','You let go of me over a black hole. I had a long time to think about that.']],
     mid:[['sterling','They rebuilt me with whatever was lying about. Some of it was yours.'],['sterling','One chair left. I won’t be getting up from that one.']],
     go:[['sterling','I’ll be upstairs. Mind the carpet.']],
     kiln:[['kiln','It used to shine, you know. It was very proud of that.']],
     down:['sterling','Leave it there. Somebody will sweep it up.']},
-  f4:{name:'Sterling',rank:'Admiral of the Crown Fleet',
+  f4:{name:'Sterling',title:'Admiral Sterling',
     come:[['sterling','Up. You’re in my chair.'],['kiln','It isn’t going to leave this time. Neither are we.']],
     two:[['sterling','An hour! I was finished an hour before you! Everything you have was mine first!']],
     three:[['sterling','It was meant to be you. In the metal. It was all supposed to be you.']],
@@ -219,6 +228,6 @@ export const say=(k,i)=>{const L={raid:RAID,kept:KEPT,lost:LOST,...SAY}[k]||{tak
 export const scene=k=>SCENES[k].lines.map(([who,text,cue],i)=>({id:`scene.${k}.${i}`,who,text,cue}));
 export const fight=(k,part)=>{const L=FIGHT[k][part];return(Array.isArray(L[0])?L:[L]).map(([who,text],i)=>({id:`fight.${k}.${part}.${i}`,who,text}));};
 // every line there is, for the tests and for tools/story.mjs
-export function every(){const L=[];for(const[name,T,f]of[['before',BEFORE,before],['after',AFTER,after]])for(const q in T)for(const t of typeof T[q]==='string'?['']:Object.keys(T[q])){const l=f(q,t);if(l)L.push(l);}
+export function every(){const L=INTRO.map((text,i)=>({id:'intro.'+i,who:'kiln',text}));for(const[name,T,f]of[['before',BEFORE,before],['after',AFTER,after]])for(const q in T)for(const t of typeof T[q]==='string'?['']:Object.keys(T[q])){const l=f(q,t);if(l)L.push(l);}
   for(const[k,T]of Object.entries({raid:RAID,kept:KEPT,lost:LOST,...SAY}))T.forEach((_,i)=>L.push(say(k,i)));L.push(say('taken',0),say('again',0));
   for(const k in FIGHT)for(const p of Object.keys(FIGHT[k]))if(Array.isArray(FIGHT[k][p]))L.push(...fight(k,p));for(const k in SCENES)L.push(...scene(k));return L;}

@@ -17,8 +17,8 @@ const CUES={
     look:{set:'room',a:[2.6,1.9,3.6,-.6,1.25,-1.2,38],b:[1.9,1.8,3.9,-.5,1.3,-1.6,38],sit:1,turn:1},go:{set:'room',a:[-1.4,.6,2.9,0,1.35,0,38],b:[-1.7,.5,3.3,0,1.5,0,38],rise:1}},
   oneshort:{hall:{set:'forge',a:[5.2,5.4,-7.4,0,1,-1,44],b:[4.2,4.6,-5.6,0,1.1,0,44],belt:1},
     sterling:{set:'forge',a:[.9,1.9,1.9,0,2.66,-1.1,38],b:[.5,2.0,1.5,0,2.72,-1.1,36],sv:[0,1.1,-1.1,0]},
-    behind:{set:'forge',a:[3.8,2.4,3.6,0,2,0,40],b:[3.3,2.3,3.4,0,2,0,38],sv:[0,1.1,-1.25,0],me:[0,1.1,.35,0]},
-    push:{set:'forge',a:[3.3,2.4,3.5,0,2,.3,42],b:[3.3,1.7,4.3,0,1.6,.9,46],sv:[0,1.1,-1.25,0],me:[0,1.1,.35,0],push:1}},
+    behind:{set:'forge',a:[3.6,3,2.6,0,1.9,-1.9,40],b:[3.1,2.8,2.1,0,1.9,-1.9,38],sv:[.05,1.1,-2.85,0],me:[0,1.1,-.35,0]},
+    push:{set:'forge',a:[3.5,2.7,3.2,0,1.8,-1.2,44],b:[3.5,1.7,4.4,0,1.5,-.2,48],sv:[.05,1.1,-2.85,0],me:[0,1.1,-.35,0],push:1}},
   gate:{call:{set:'room',a:[2.9,1.7,2.8,-.1,1.15,.3,42],b:[2.5,1.6,2.9,-.1,1.2,.3,40],holo:1},
     near:{set:'room',a:[.95,1.72,-.55,-.35,1.72,1.6,36],b:[.75,1.72,-.3,-.4,1.74,1.6,32],holo:1,side:1},off:{set:'room',a:[1.5,1.6,1.9,-.1,1.5,-.35,36],b:[1.2,1.6,1.6,-.1,1.55,-.35,34],holo:-1}},
   chair:{bridge:{set:'room',a:[-2.6,2.4,4.4,.5,.9,-1.2,42],b:[-2,2.1,4.1,.5,1,-1.2,42],chair:1,stand:1},
@@ -136,9 +136,9 @@ export function makeScenes(R,cam){
       else if(c.set==='forge'){const mv=c.belt?t*.9:T0*0;body.slats.forEach((m,i)=>{const z=((i*.78+mv)%20.28);m.position.z=-18.9+z;});
         rob.forEach((r,i)=>{r.root.visible=!!c.belt||c.melt===1&&i===0||c.melt===2&&i===0;if(c.belt){const L=rob.length*2.5,z=((i*2.5+mv)%L)-L+1.9,f=Math.max(0,z-.9);r.pose(.12,0);r.root.position.set(((i*7)%3-1)*.35,TOP+.22-f*f*3,z);r.root.rotation.set(-PI/2,0,(i%2?.25:-.3)+PI*(i%2));}});
         let heat=1;key.intensity=c.sv?.35:1.1;svL.intensity=c.sv?17:0;if(c.sv){svL.position.set(c.sv[0]+1.9,c.sv[1]+2.7,c.sv[2]+2.1);at(sv,c.sv);sv.pose(0,t*.8);arm(sv,'L',.12,.26,-.55);arm(sv,'R',.08,.42,-1.4,.5);sv.o.head.rotation.set(c.me?.14:.22,Math.sin(t*.7)*.08,.07);}
-        if(c.me){at(me,c.me);me.pose(0,t);arm(me,'L',.06,.14,-.3);arm(me,'R',.06,.14,-.3);me.o.head.rotation.x=.25;head=0;}
-        body.splash.material.opacity=0;if(c.push){const a=ss(seg(T0,.55,.8))*(1-ss(seg(T0,1.5,2.3))),f=Math.max(0,T0-.78);arm(sv,'L',lerp(.12,-1.5,a),.05,lerp(-.55,-.1,a));arm(sv,'R',lerp(.08,-1.5,a),.05,lerp(-1.4,-.1,a));sv.o.torso.rotation.x=.06+a*.32;
-          if(f>0){const y=TOP-4.2*f*f+.3*f;me.root.position.set(0,y,.35+f*2.1);me.root.rotation.x=Math.min(1.4,f*2);fly(me,t*2);if(y<-1.9)me.root.visible=false;const q=f-.66;if(q>0){body.splash.position.set(0,.2,1.9);body.splash.material.opacity=Math.max(0,1-q*.7);body.splash.scale.setScalar(2+q*5);heat=1+Math.max(0,1.2-q)*.8;if(!this.hit){this.hit=true;this.play?.('sizzle',1.2);this.play?.('furnaceUp',1);}}}}else this.hit=false;
+        if(c.me){/* as the intro movie left you: on your back at the end of the belt */me.root.visible=true;me.pose(0,0);me.root.rotation.set(-PI/2,0,.12);me.root.position.set(0,TOP+.22,c.me[2]);arm(me,'L',.06,.5,-.3);arm(me,'R',.06,.35,-.5);head=0;}
+        body.splash.material.opacity=0;if(c.push){const a=ss(seg(T0,.5,.95))*(1-ss(seg(T0,1.5,2.2))),f=Math.max(0,T0-.82);sv.o.thR.rotation.x=-.95*a-.1;sv.o.shR.rotation.x=.75*(1-a)*seg(T0,.2,.6)+.1;sv.o.torso.rotation.x=.06-a*.14;
+          if(f>0){const x=Math.min(f*1.9,1.25+f*.5),g=Math.max(0,f-.5),y=TOP+.22-5.2*g*g;me.root.position.set(0,y,c.me[2]+x);me.root.rotation.x=-PI/2+Math.min(1.5,Math.max(0,f-.32)*2.6);if(y<-1.9)me.root.visible=false;const q=f-1.02;if(q>0){body.splash.position.set(0,.2,1.4);body.splash.material.opacity=Math.max(0,1-q*.7);body.splash.scale.setScalar(2+q*5);heat=1+Math.max(0,1.2-q)*.8;if(!this.hit){this.hit=true;this.play?.('sizzle',1.2);this.play?.('furnaceUp',1);}}}}else this.hit=false;
         if(c.melt){const q=c.melt;const r=rob[0],push=q===2?ss(seg(T0,.5,1.5)):0;me.root.visible=true;me.root.rotation.set(0,PI,0);fly(me,t,.4);me.root.position.set(0,-.72+Math.sin(t*1.3)*.07-(q===2?.25*ss(seg(T0,1.6,3)):0)+(q===3?.12:0),q===3?2.2:1.55);const a=q===3?.25:lerp(0,1,push);arm(me,'L',lerp(-1.9,-2.5,a),.18,lerp(-.7,-.1,a));arm(me,'R',lerp(-1.9,-2.5,a),.18,lerp(-.7,-.1,a));
           if(q<3){r.root.visible=true;r.pose(.3,0);r.root.rotation.set(1.25,PI,0);r.root.position.set(.1,lerp(-.15,.95,q===2?.6+.4*push:ss(seg(T0,.8,3.4))*.6),lerp(1.35,-.1,q===2?.5+.5*push:.5*ss(seg(T0,.8,3.4))));fly(r,t*.6,.3);}
           heat=q===3?lerp(1.05,.12,ss(seg(T0,.6,Math.max(3,d-1.2)))):1.15;}
