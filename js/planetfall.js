@@ -59,6 +59,17 @@ export function planetMap(w,op){const id=placeOf(op),C=PLACE[id],R=seeded((op.se
     for(const z of[z0+.35,z1-.35])g.box((x0+x1)/2,y1+.015,z,x1-x0-.6,.03,.3,tr,MT,{b:.004});for(const x of[x0+.35,x1-.35])g.box(x,y1+.015,0,.3,.03,z1-z0-.6,tr,MT,{b:.004});
     for(let x=x0+3;x<x1;x+=6)for(const z of[z0-.3,z1+.3])g.box(x,y1-.9,z,1.1,.12,.12,0xffb870,GL(4),{b:.02});for(let z=z0+3;z<z1;z+=6)for(const x of[x0-.3,x1+.3])if(Math.abs(z)>4.5||x>x0)g.box(x,y1-.9,z,.12,.12,1.1,0xffb870,GL(4),{b:.02});}
   for(let x=31.5;x<69;x+=2.4)for(let z=-18.6;z<19;z+=2.4)if(!(x>37&&x<65&&Math.abs(z)<14))g.box(x,T1+.012,z,2.3,.03,2.3,((x*5|0)+(z*3|0))%3?c:d,MT,{b:.006});for(let x=39.3;x<63.5;x+=2.4)for(let z=-11.8;z<12.5;z+=2.36)g.box(x,T2+.012,z,2.3,.03,2.26,((x*5|0)+(z*3|0))%3?c:d,MT,{b:.006});
+  // the walls are machinery: blast doors, vents, pipes, shell racks and work lights, so the gun looks lived in from the ground
+  {const wall=(x,z,nx,nz,y0,H,L,k)=>{const ax=nx?0:1,at=(a,o,y,la,h,de,col,m,b=.05)=>g.box(x+nx*o+(ax?a:0),y0+y,z+nz*o+(ax?0:a),ax?la:de,h,ax?de:la,col,m,{b});
+      if(k===0){at(0,.16,H*.42,4,H*.8,.3,BK,DK);for(const q of[-.95,.95])at(q,.3,H*.4,1.8,H*.72,.2,c,MT,.08);at(0,.42,H*.4,.1,H*.7,.1,tr,MT);at(0,.36,H*.86,3,.14,.14,0x6fe4ff,GL(3),.02);for(let i=0;i<6;i++)at(-1.75+i*.7,.34,.14,.36,.24,.3,i%2?BK:0xc8961c,MT,.02);}
+      else if(k===1){for(let i=0;i<7;i++)at(0,.22,H*.25+i*.3,3.2,.13,.34,i%2?BK:d,DK,.02);at(0,.14,H*.25+.9,3.6,2.3,.2,GR,MT);at(0,.1,H*.25+.9,3,1.9,.24,0xff7a28,GL(1.1),.02);}
+      else if(k===2){for(let i=0;i<5;i++)g.cyl(x+nx*.55+(ax?i*.6-1.2:0),y0+.95,z+nz*.55+(ax?0:i*.6-1.2),.2,.24,1.5,0x9a6a24,CH,{s:12}).cyl(x+nx*.55+(ax?i*.6-1.2:0),y0+1.9,z+nz*.55+(ax?0:i*.6-1.2),.03,.2,.45,0x6a2a18,MT,{s:12});at(0,.5,.16,3.4,.26,.9,BK,DK);at(0,.5,1.35,3.4,.1,.7,GR,MT,.02);}
+      else{for(const q of[-.5,.1,.6])g.cyl(x+nx*.35+(ax?q:0),y0+H/2-.2,z+nz*.35+(ax?0:q),.16,.16,H-.6,q>.5?tr:GR,CH,{s:12});at(.1,.35,H*.55,1.9,.5,.5,BK,DK);}
+    };
+    for(const k of[-1,1]){for(const[a,t]of[[36,3],[41,0],[47,2],[51.5,1],[56.5,3],[61,0],[66,1]])wall(a,k*20.2,0,k,0,T1,5,t);for(const[a,t]of[[8,2],[12.6,1],[17,3]])wall(29.8,k*a,-1,0,0,T1,5,t);for(const[a,t]of[[41,1],[62,3]])wall(a,k*13.2,0,k,T1,T2-T1,4,t);wall(37.8,k*9,-1,0,T1,T2-T1,4,1);wall(64.2,k*9,1,0,T1,T2-T1,4,3);}wall(37.8,0,-1,0,T1,T2-T1,4,0);wall(64.2,0,1,0,T1,T2-T1,4,0);
+    for(const k of[-1,1])for(const y of[T1*.84,T1*.84+.3])g.cyl(50,y,k*20.62,.11,.11,38,y>4.2?tr:GR,CH,{rz:HP,s:10});}
+  // lift pads on the ground throw you up to the first terrace, so a fall costs seconds rather than a walk round
+  w.pads=[];for(const[x,ux]of[[36,36],[66.3,66.3]])for(const k of[-1,1]){const z=k*24.4;g.cyl(x,.1,z,1.5,1.7,.2,BK,DK,{s:30}).cyl(x,.22,z,1.15,1.15,.06,0x58e8ff,GL(2.2),{s:30}).ring(x,.24,z,1.4,.08,tr,MT,{rx:HP,s:30});for(const q of[-1,1])g.box(x+q*1.75,.7,z,.22,1.4,.5,c,MT,{b:.05}).box(x+q*1.62,1.15,z,.05,.35,.3,0x58e8ff,GL(3),{b:.02});w.pads.push({x,z,tx:ux,tz:k*16.9,k});}
   // a parapet on three sides; the front is open, which is the quick way down
   for(const[x0,z0,x1,z1]of[[33,-20,70,-19.6],[33,19.6,70,20],[69.6,-20,70,20]]){w.solid(x0,T1,z0,x1,T1+1.05,z1,nn);box(x0,T1,z0,x1,T1+.95,z1,d,DK,{b:.08});box(x0-.06,T1+.95,z0-.06,x1+.06,T1+1.07,z1+.06,c,MT,{b:.04});}
   const stair=(x0,x1,z0,z1,y0,y1,n)=>{for(let i=0;i<n;i++){const a=x0+(x1-x0)*i/n,y=y0+(y1-y0)*(i+1)/n;w.solid(a,y0,z0,x1,y,z1,nn);g.box((a+a+(x1-x0)/n)/2,(y0+y)/2,(z0+z1)/2,(x1-x0)/n,y-y0,z1-z0,i%2?d:c,DK,{b:.03}).box(a+.06,y-.03,(z0+z1)/2,.1,.08,z1-z0-.1,tr,MT,{b:.01});}};
@@ -69,7 +80,7 @@ export function planetMap(w,op){const id=placeOf(op),C=PLACE[id],R=seeded((op.se
   g.box(62.3,T2+.55,0,1.2,1.1,3.4,BK,DK,{b:.1}).box(61.75,T2+1.25,0,.5,.1,3.2,GR,MT,{b:.03,rz:.5}).box(62.6,T2+1.75,0,.16,1,3.2,0x0c1a20,DK,{b:.04});for(let i=0;i<5;i++)g.box(62.5,T2+1.75,-1.25+i*.62,.03,.5+.2*(i%2),.5,i===2?0xff6a30:0x5fdcff,GL(2.4),{b:.02});w.solid(61.6,T2,-1.8,63,T2+1.2,1.8,nn);block(61.6,-1.8,63,1.8);block(43.2,-6.8,57,6.8);w.solid(44.4,T2,-5.6,55.8,T2+3,5.6,nn);
   for(const[x,z]of[[34,-16],[34,16],[67,-12],[67,12],[67,0],[41,-9.5],[41,9.5],[60,-10],[60,10]])w.light(x,z,10,0xffb070,1.3);
   // crates and barrels on the decks, for cover
-  for(const[t,x,z]of[['crate',33,-9],['crate',33,-10.3],['crate',33.2,9.6],['barrel',35.6,-15],['barrel',35.8,15.4],['ammobox',32.6,-13],['ammobox',32.6,13],['container',66.5,2],['crate',39.5,-18.2],['crate',39.5,18.2],['crate',61,-16.4],['crate',61,16.4],['barrel',67.6,-8],['barrel',67.6,8]])s.one(t,x,z,0,{any:1,y:T1+w.defH(t)});
+  for(const[t,x,z]of[['crate',33,-9],['crate',33,-10.3],['crate',33.2,9.6],['barrel',35.6,-15],['barrel',35.8,15.4],['ammobox',32.6,-13],['ammobox',32.6,13],['crate',68.6,2.2],['crate',68.6,-2.4],['crate',39.5,-18.2],['crate',39.5,18.2],['crate',61,-16.4],['crate',61,16.4],['barrel',67.6,-8],['barrel',67.6,8]])s.one(t,x,z,0,{any:1,y:T1+w.defH(t)});
   for(const[t,x,z]of[['crate',40,-11],['crate',40,11],['barrel',62,-11],['barrel',62,11],['ammobox',61,7],['ammobox',61,-7],['gas',58,-8.4],['gas',42,8.2]])s.one(t,x,z,0,{any:1,y:T2+w.defH(t)});
   // where loose things lie: the deck above ground level, if there is one here
   w.lvl=(x,z)=>x>E[0]&&x<E[2]&&z>E[1]&&z<E[3]?T2:x>54.6&&x<58.6&&Math.abs(z)<17?T2:x>45&&x<54.6&&Math.abs(z)>13&&Math.abs(z)<17?T1+Math.min(10,Math.floor((x-45)/.96)+1)*.48:x>A[0]&&x<A[2]&&z>A[1]&&z<A[3]?T1:x>20.4&&x<=30&&Math.abs(z)<4?Math.min(10,Math.floor((x-20.4)/.96)+1)*.48:0;
@@ -195,6 +206,19 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
   const arrow=(x,z)=>[x,W.lvl(x,z)+1,z];
   for(const[x,z]of C.flak)S.flak.push(new Flak(G,x,z,S));
 
+  // ---- lift pads ----
+  const hopping=dt=>{const q=p(),h=S.hop;if(h){h.t+=dt/.85;const k=Math.min(1,h.t);q.held=true;q.x=lerp(h.x,h.tx,k);q.z=lerp(h.z,h.tz,k);q.y=lerp(h.y,T1,k)+Math.sin(k*Math.PI)*3.4;q.vx=q.vz=q.vy=0;if(Math.random()<dt*60)fx.add(P.GLOW,q.x+rnd(-.4,.4),q.y,q.z+rnd(-.4,.4),0,-3,0,.35,.4,.1,1,5,8,.8);if(k>=1){S.hop=null;q.held=false;q.y=T1;G.sound('land',q,1);G.shake(.15);}return;}
+    for(const a of W.pads){if(Math.random()<dt*7)fx.add(P.GLOW,a.x+rnd(-1,1),.3,a.z+rnd(-1,1),0,rnd(2,4),0,.9,.16,.04,.8,4,6,.7);if(q.y<.9&&!q.held&&q.alive&&Math.hypot(q.x-a.x,q.z-a.z)<1.35){S.hop={t:0,x:q.x,z:q.z,y:q.y,...{tx:a.tx,tz:a.tz}};q.dive=null;q.tilt=0;G.sound('dive');fx.add(P.RING,a.x,.4,a.z,0,0,0,.5,1,5,1,5,8,.8);}}};
+  // ---- the landing you opened the way for: pods with your own side in them ----
+  const PODS=[],podG=()=>{const g=new Geo(.3),o=0x5d6a70;g.cyl(0,1.9,0,1.05,1.3,2.9,o,MT,{s:20}).cyl(0,3.6,0,.4,1.05,.6,BK,DK,{s:20}).cyl(0,.3,0,1.45,1.1,.5,0x1c1a18,RB,{s:20}).ring(0,2.9,0,1.16,.07,0x58e8ff,GL(3),{rx:HP,s:28});for(let i=0;i<4;i++){const a=i*HP+.4;g.box(Math.cos(a)*1.75,.75,Math.sin(a)*1.75,.14,2.1,1.2,i%2?o:0x2f6f8a,MT,{ry:-a,rz:-.95,b:.04}).box(Math.cos(a)*1.24,1.9,Math.sin(a)*1.24,.06,1.5,.8,0x9fe8ff,GL(1.3),{ry:-a,b:.02});}return g.build();};let pg=null;
+  const pod=(x,z)=>{pg||=podG();const m=new THREE.Mesh(pg,W.mProp);m.castShadow=true;m.position.set(x,190,z);m.rotation.y=rnd(6.28);W.scene.add(m);PODS.push({m,x,z,y:190+rnd(60)});};
+  const podding=dt=>{for(const o of PODS)if(!o.on){o.y-=105*dt;const m=o.m;m.position.y=Math.max(0,o.y);for(let i=0;i<2;i++)fx.add(P.FIRE,o.x+rnd(-.6,.6),o.y+rnd(2,6),o.z+rnd(-.6,.6),0,12,0,.5,2.6,1,3,3,3);fx.add(P.SMOKE,o.x,o.y+6,o.z,0,2,0,1.6,1.4,4.5,.3,.28,.26,.35);
+      if(o.y<=0){o.on=1;G.sound('torpHit',o,1);G.shake(.45,o);fx.blast(o.x,.4,o.z,2);fx.decal(o.x,.015,o.z,0,1,0,3.4,1);for(let i=0;i<16;i++){const a=rnd(6.28);fx.add(P.SMOKE,o.x,.4,o.z,Math.cos(a)*rnd(4,10),rnd(.4,2),Math.sin(a)*rnd(4,10),rnd(1,2),.7,3,.4,.36,.32,.4,0,1.5);}W.solid(o.x-1.1,0,o.z-1.1,o.x+1.1,3.6,o.z+1.1);}}
+    // and they keep coming down behind the front for as long as the climb lasts
+    if((S.ph==='climb'||S.ph==='deck')&&(S.pt=(S.pt||2)-dt)<0){S.pt=rnd(2.5,5);const x=rnd(-170,-78),z=rnd(-90,90);S.tracer(x,170,z,rnd(-6,6),-95,rnd(-6,6),1.75,.5,[8,4.5,1.8],(a,b,c)=>{for(let i=0;i<4;i++)fx.add(P.SMOKE,a+rnd(-3,3),4,c+rnd(-3,3),rnd(-3,3),rnd(1,5),rnd(-3,3),rnd(2,4),3,9,.34,.31,.28,.5);fx.add(P.FLASH,a,4,c,0,0,0,.16,8,14,8,5,2);});}};
+  const landing=()=>{const q=p();let n=0;for(let i=0;i<80&&n<(lowQ?4:6);i++){const x=rnd(-44,12),z=rnd(-30,30);if(Math.abs(z)<4||Math.hypot(x-q.x,z-q.z)<8||!W.free(x,z)||S.flak.some(f=>Math.hypot(f.x-x,f.z-z)<6)||PODS.some(o=>Math.hypot(o.x-x,o.z-z)<9))continue;later(.5+n*.33,()=>pod(x,z));n++;}};
+  const SQUAD=[{n:'trooper',name:'Rivet',hp:420,tint:[.62,1.2,.78],side:1,say:'Rivet and Clamp are with you'},{n:'hunter',name:'Clamp',hp:360,tint:[.7,1.2,.92],side:-1}];
+
   // ---- 1: the fall ----
   const fall=()=>{S.ph='fall';const q=p();S.f={x:-54,y:335,z:0,vx:0,vz:0,T:0,n:0};q.held=true;q.dive={t:.4,land:true};q.tx=1;q.tz=0;q.yaw=HP;G.calm=true;G.sound('dropLoop');ord({icon:'go',head:C.name,text:op?.order||'Fall through the flak',sub:'Steer with W A S D. Land on a flak gun to crush it'});
     cine((c,rdt)=>{const f=S.f,k=ss((f.T-1.5)/1.6),g=ss(1-f.y/60);c.fov=lerp(68,80,k);v.set(lerp(f.x+11,f.x-6.2,k),lerp(f.y-5,f.y+lerp(7.5,4,g),k),lerp(f.z+6,f.z,k));c.position.copy(v);c.lookAt(lerp(f.x,f.x+10,k),lerp(f.y+5,f.y-lerp(12,1.5,g),k),lerp(f.z-3,f.z+f.vz*.1,k));},'pfsky');};
@@ -214,7 +238,7 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
     for(const e of G.enemies)if(e.alive&&Math.hypot(e.x-x,e.z-z)<10)e.hurt(700,(e.x-x)*9,9,(e.z-z)*9);line();};
 
   // ---- 2: the flak line ----
-  const line=()=>{S.left=S.flak.filter(f=>f.alive).length;S.sp=2.5;S.sup=10;S.n=Math.round((20+hard*3)*more);ord({icon:'break',head:C.name,text:'Destroy the flak guns',sub:'Nobody else can land until they are gone',kill:S.flak.filter(f=>f.alive)});
+  const line=()=>{S.left=S.flak.filter(f=>f.alive).length;S.sp=2.5;S.sup=10;S.n=Math.round((20+hard*3)*more);ord({icon:'break',head:C.name,text:'Destroy the flak guns',sub:'Your army cannot land until they are gone',kill:S.flak.filter(f=>f.alive)});
     if(id==='ugly')later(16,()=>S.ph==='line'&&!S.air&&air('ugly'));};
   const air=k=>{if(S.air||S.ph!=='line')return;
     if(k==='ugly')S.air=G.air.raid({fighters:2,bombs:true,hp:.85,gap:2});
@@ -223,19 +247,20 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
     G.say(k==='comfort'?'Corvette overhead':'Fighters inbound');};
   const gunship=()=>{const f=S.flak.filter(f=>f.alive),t=pick(f);S.air2=G.air.raid({gunship:1,around:t&&{x:t.x-8,z:t.z*.6},crashAt:t&&{x:t.x,z:t.z}});S.tgt=t;const c=G.boss=S.air2.craft[0];G.say('Gunship');later(3,()=>c.alive&&G.say('Drop it on the last guns'));};
   S.onFlak=f=>{if(S.ph!=='line')return;const n=S.flak.filter(q=>q.alive).length;S.left=n;G.freeze(.08);G.ammo(.3);later(.9,()=>{supply('hp',true);supply('ammo');supply('nade');});G.say(n?n===1?'One flak gun left':n+' flak guns left':'Flak line broken');
-    if(id==='ugly'&&n<=3)later(2,()=>air('ugly'));if(id==='ember'&&n<=3)later(2,()=>air('ember'));if(id==='ember'&&n===2)later(7,()=>S.ph==='line'&&!S.air2&&S.flak.some(f=>f.alive)&&gunship());if(id==='comfort'&&!n)later(2.5,()=>air('comfort'));};
+    if(id==='ugly'&&n<=3)later(2,()=>air('ugly'));if(id==='ember'&&n<=3)later(2,()=>air('ember'));if(id==='ember'&&n===2)later(7,()=>S.ph==='line'&&!S.air2&&S.flak.some(f=>f.alive)&&gunship());if(id==='comfort'&&!n)later(2.5,()=>air('comfort'));
+    if(!n&&id!=='comfort')later(1.2,()=>{const L=[S.air,S.air2].filter(a=>a&&!a.done);if(S.ph==='line'&&L.length)ord({icon:'kill',head:C.name,text:'Clear the sky',sub:'The landing waits for you. Shoot their engines',kill:L.flatMap(a=>a.marks)});});};
   const lining=dt=>{S.sup-=dt;if(S.sup<0){S.sup=rnd(11,15);if(G.pick.length<9){supply('ammo');if(p().hp<60)supply('hp',true);}}
     S.sp-=dt;if(S.sp<0&&S.n>0&&foot()<(lowQ?4:5)+(op.threat>3?1:0)&&!(id==='comfort'&&S.air&&foot()>1)){S.sp=rnd(1.5,3.2)/more;S.n--;drop();}
     // the gunship comes down on a gun and takes it with it
     if(S.air2&&S.tgt?.alive&&!S.air2.craft[0].alive){const c=S.air2.craft[0];if(c.y<4||c.gone){S.tgt.kill();G.say('That is one way to do it');}}
-    if(!S.left&&(!S.air||S.air.done)&&(id!=='comfort'||S.air)&&(!S.air2||S.air2.done)){S.ph='calm';ord({icon:'done',text:'Flak line broken',sub:'The gun is turning'});clear();G.sound('bigGunTurn');later(3.2,awe);}};
+    if(!S.left&&(!S.air||S.air.done)&&(id!=='comfort'||S.air)&&(!S.air2||S.air2.done)){S.ph='calm';ord({icon:'done',text:'Flak line broken',sub:'Your army is landing'});clear();landing();later(1.6,()=>G.sound('bigGunTurn'));later(4.2,awe);}};
 
   // ---- 3: the gun fires ----
   const awe=()=>{S.ph='awe';S.t=0;G.say('');S.hush=true;const q=p();q.held=true;G.sound('alarm');
     const sh=S.victim,a=V(-14,7,10);cine((c,rdt)=>{const t=S.t;if(t<2.4){const k=ss(t/2.4);c.fov=60;c.position.set(lerp(6,11,k),lerp(4,6,k),lerp(9,5,k));const m=gun.tip(lerp(14,50,k),v);c.lookAt(m.x,m.y,m.z);}else{const g=sh.g.position;c.fov=damp(c.fov,t<3.4?58:46,2,rdt);c.position.copy(a);S.look=S.look||V().copy(g);S.look.lerp(g,1-Math.exp(-5*rdt));c.lookAt(S.look.x,Math.max(S.look.y,8),S.look.z);}});};
   const awing=dt=>{const t=S.t;gun.ch=t<2?ss(t/1.9):gun.ch;if(t>2&&!S.a1){S.a1=1;boomGun(S.victim,()=>{const s=S.victim;G.space.flash=.5;G.shake(.8);G.sound('finalBlast');const c=s.at(0,0,0);for(let i=0;i<6;i++){const q=s.at(rnd(-.3,.3),0,0);fx.burst(q.x,q.y,q.z,rnd(20,40));}fx.add(P.RING,c.x,c.y,c.z,0,0,0,1.4,20,170,6,4,2,.8);s.S.snap('reactor',{speed:12});s.S.punch(0,0,0,26,40);s.alive=false;const vel=V(-14,2,-10);s.mv=d=>{vel.y-=17*d;s.pos.addScaledVector(vel,d);s.roll+=d*.16;s.pitch-=d*.13;if(Math.random()<d*40){const q=s.at(rnd(-.4,.4),0,0,v);fx.add(P.FIRE,q.x,q.y,q.z,0,6,0,1.3,14,24,3,3,3);fx.add(P.SMOKE,q.x,q.y,q.z,0,5,0,4,12,34,.05,.045,.042,.7,0,0);}
         if(s.pos.y<14&&!s.dn){s.dn=1;s.mv=()=>{};S.crash={x:s.pos.x,z:s.pos.z};downed(s.pos.x,s.pos.z);}};});}
-    if(t>8.6||S.skip&&S.a1)climb();};
+    if((t>8.6||S.skip&&S.a1)&&!S.cut)S.cut=G.cut(climb);};
   // a great ship hits the land beyond the ridge
   const downed=(x,z)=>{G.space.flash=1;G.sound('warshipFall');G.shake(1);(S.col||=[]).push({x,y:20,z});for(let i=0;i<12;i++)later(i*.09,()=>{fx.burst(x+rnd(-50,50),rnd(10,50),z+rnd(-50,50),rnd(28,60));});for(let i=0;i<24;i++)fx.add(P.SMOKE,x+rnd(-40,40),rnd(5,40),z+rnd(-40,40),rnd(-16,16),rnd(6,18),rnd(-16,16),rnd(5,8),24,70,.14,.12,.1,.6,0,.3);
     // then the shock wave reaches you
@@ -247,14 +272,15 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
   const PW=[[62,-15.3],[62,15.3]];
   const climb=()=>{S.hush=false;S.skip=false;S.ph='climb';S.t=0;S.ch=0;S.gt=8;S.sp=5;S.sup=12;S.n=Math.round((15+hard*3)*more);const q=p();q.held=false;cine(null);G.checkpoint(1);G.ammo(.6);supply('hp');supply('ammo');
     if(q.x>19||Math.abs(q.z)>30)put(16,0,HP);q.yaw=Math.atan2(25-q.x,-q.z);S.victim.alive=false;
+    if(!G.mates.list.length)later(1.6,()=>S.ph==='climb'&&!G.mates.list.length&&G.mates.join(2,SQUAD));
     S.pow=PW.map(([x,z])=>{const g=new Geo(.3),o=C.paint;g.cyl(0,-1.2,0,1.3,1.5,.5,o[1],DK,{s:26}).cyl(0,.1,0,.72,.72,2.4,0x58e8ff,GL(2.6),{s:22}).cyl(0,1.45,0,1.3,1.1,.5,o[0],MT,{s:26});for(let i=0;i<5;i++){const a=i*1.257;g.box(Math.cos(a)*1.1,.1,Math.sin(a)*1.1,.3,2.5,.26,o[0],MT,{ry:-a,b:.05});}return new Target(G,{at:[x,T1+1.45,z],h:[1.2,1.45,1.2],hp:520,n:'Power unit',kind:'power',geo:g,pts:900000,boom:5,cold:true,dead:()=>power(x,z)});});
     S.wall=[-1,1].map(k=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(4,3.6).rotateY(-HP),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{t:{value:0},k:{value:1}},vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 q;uniform float t,k;void main(){float w=sin(q.y*40.-t*7.)*.5+.5,e=pow(max(abs(q.x-.5),abs(q.y-.5))*2.,7.);gl_FragColor=vec4(vec3(.15,.8,1.2)*(.22+w*.2+e*1.8)*k,1.);}'}));m.position.set(44.7,T1+1.8,k*15);W.scene.add(m);W.close(43.5,k>0?13:-17,45,k>0?17:-13,3);return{m,c:W.solid(44.4,T1,k>0?13:-17,45,T1+3.6,k>0?17:-13,{nonav:true}),k};});
-    ord({icon:'go',head:C.name,text:'Climb the gun',sub:'It will keep firing. Take the stairs at the front',at:arrow(33,0),label:'Stairs',reach:5,onDone:()=>{ord({icon:'break',head:C.name,text:'Destroy both power units',sub:'They feed the barriers on the upper stairs',kill:S.pow.filter(f=>f.alive)});}});
+    S.o1=ord({icon:'go',head:C.name,text:'Climb the gun',sub:'Stairs at the front, blue lift pads at the sides',at:arrow(33,0),label:'Stairs',reach:5,onDone:()=>{ord({icon:'break',head:C.name,text:'Destroy both power units',sub:'They feed the barriers on the upper stairs',kill:S.pow.filter(f=>f.alive)});}});
     for(let i=0;i<5;i++)on(SP1.slice(0,6),i===4?'hunter':'trooper',.4);};
   const power=(x,z)=>{if(S.ph!=='climb')return;G.say('Power unit destroyed');G.ammo(.35);G.sound('barrier');supply('hp',true);supply('ammo',true);const n=S.pow.filter(f=>f.alive).length;
-    if(n){later(1.2,()=>{if(C.boss){const e=G.boss=on([[35,0],[34,-14],[34,14]],C.boss,9);e.hp*=(op.bossHp||1)*.7;e.max=e.hp;G.intro(e);}else for(let i=0;i<2;i++)on(SP1,'heavy',9);});return;}
+    if(n){const f=S.pow.find(f=>f.alive);ord({icon:'break',head:C.name,text:'Destroy the other power unit',sub:'On the far side. Go round behind the gun',at:arrow(f.x,f.z*1.12),label:'Power unit',trail:true,kill:[f]});later(1.2,()=>{if(C.boss){const e=G.boss=on([[35,0],[34,-14],[34,14]],C.boss,9);e.hp*=(op.bossHp||1)*.7;e.max=e.hp;G.intro(e);}else for(let i=0;i<2;i++)on(SP1,'heavy',9);});return;}
     for(const w of S.wall){W.remove(w.c);W.close(43.5,w.k>0?13:-17,45,w.k>0?17:-13,-3);w.off=1;}G.sound('barrier');S.ph='deck';S.sp=6;S.n=Math.round(6*more);ord({icon:'go',head:C.name,text:'Take the firing room',sub:'Up the side stairs, behind the gun',at:[60.7,T2+1,0],label:'Firing room'});for(const k of['trooper','hunter','trooper','crusher','trooper'])on(SP2,k,.4);};
-  const climbing=dt=>{const q=p();for(const o of S.pow)o.off=S.ph==='climb'&&!S.up;if(q.y>3.4)S.up=1;S.sup-=dt;if(S.sup<0){S.sup=rnd(11,15);if(G.pick.length<9){supply('ammo',true);if(q.hp<60)supply('hp',true);}}
+  const climbing=dt=>{const q=p();for(const o of S.pow)o.off=S.ph==='climb'&&!S.up;if(q.y>3.4&&!S.hop&&!S.up){S.up=1;if(S.o1?.on)S.o1.done();}S.sup-=dt;if(S.sup<0){S.sup=rnd(11,15);if(G.pick.length<9){supply('ammo',true);if(q.hp<60)supply('hp',true);}}
     S.sp-=dt;if(S.sp<0&&S.n>0&&foot()<(lowQ?5:6)){S.sp=rnd(2,3.6)/more;S.n--;on(S.ph==='deck'&&q.y>T1+1?SP2:SP1,kind(),7);}
     // it goes on firing over your head: the blast throws anyone standing near it
     S.gt-=dt;gun.ch=clamp(1-S.gt/2.6,0,1);if(S.gt<2.6&&!S.w1){S.w1=1;G.sound('bigGunTurn');if(!S.told&&q.y>3){S.told=1;G.say('It is about to fire. Brace');}}
@@ -266,7 +292,7 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
   const mouse=e=>{if(S.ph!=='gun'||G.state!=='play'||A.t<3.4)return;const k=.0015*G.opt.sens;A.yaw-=clamp(e.movementX,-250,250)*k;A.pit=clamp(A.pit-clamp(e.movementY,-250,250)*k*(G.opt.invert?-1:1),-.02,1.1);};addEventListener('mousemove',mouse);
   const css=document.createElement('style');css.textContent=CSS;const ui=document.createElement('div');ui.id='pf';ui.innerHTML=HTML;document.head.append(css);document.body.append(ui);const pip=ui.querySelector('#pfp'),ld=ui.querySelector('#pfl');
   const eye=o=>{return o.set(gun.piv.x-Math.sin(A.yaw)*15,gun.piv.y+6.4,gun.piv.z-Math.cos(A.yaw)*15);},look=o=>{const c=Math.cos(A.pit);return o.set(Math.sin(A.yaw)*c,Math.sin(A.pit),Math.cos(A.yaw)*c);};
-  const room=()=>{S.ph='gun';S.t=0;G.checkpoint(2);clear();G.boss=null;gun.cols(false);const q=p();put(60.7,0,-HP);q.held=true;G.I.fire=G.I.aim=false;Object.assign(A,{t:0,rel:1,hp:1,msl:[],cd:3.5,yaw:gun.yaw,pit:.35,from:gun.yaw});const f=S.foes.find(s=>s.alive);A.to=Math.atan2(f.pos.x-GX,f.pos.z);gun.slew=1.5;G.sound('bigGunTurn');ord({icon:'grab',head:C.name,text:'Turn the gun round',sub:'It is yours now'});
+  const room=()=>{S.ph='gun';S.t=0;G.checkpoint(2);clear();G.boss=null;gun.cols(false);const q=p();S.hop=null;put(60.7,0,-HP);q.held=true;G.I.fire=G.I.aim=false;Object.assign(A,{t:0,rel:1,hp:1,msl:[],cd:3.5,yaw:gun.yaw,pit:.35,from:gun.yaw});const f=S.foes.find(s=>s.alive);A.to=Math.atan2(f.pos.x-GX,f.pos.z);gun.slew=1.5;G.sound('bigGunTurn');ord({icon:'grab',head:C.name,text:'Turn the gun round',sub:'It is yours now'});
     const E=V(),D=V();cine((c,rdt)=>{const k=ss(A.t/3.2);eye(E);look(D);c.fov=lerp(64,G.I.aim?50:58,k);v.copy(E);if(k<1)v.y+=(1-k)*7;c.position.copy(v);c.lookAt(E.x+D.x*100,E.y+D.y*100,E.z+D.z*100);},'pfgun');G.orders.gauge('The gun',()=>A.hp);};
   const gunning=dt=>{A.t+=dt;if(A.t<3.4){const k=ss(A.t/3.2);A.yaw=A.from+angDiff(A.to,A.from)*k;A.pit=lerp(.35,Math.atan2(S.foes.find(s=>s.alive).pos.y-24,180),k);if(A.t>2.9&&!A.told){A.told=1;gun.slew=.85;ord({icon:'kill',head:C.name,text:S.foes.length>1?'Shoot down both warships':'Shoot down the warship',sub:'Hit the glowing reactor in the middle',at:()=>{const f=S.foes.find(s=>s.alive);if(!f)return null;const q=f.at(-.04,0,0,v);return[q.x,q.y,q.z];},label:'Reactor'});}}
     const o=eye(u).clone(),d=look(V()),aim=o.clone().addScaledVector(d,270);gun.aim(aim.x,aim.y,aim.z);gun.tp=Math.max(gun.tp,-.02);
@@ -315,13 +341,13 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
 
   G.air.ready();
   return S.M={S,
-    start(n=0){const q=p();arm();if(n){for(const f of S.flak)f.kill(0,0,0,true);S.left=0;S.victim.alive=false;S.fleet.pop().dispose();W.scene.remove(S.victim.g);S.col=[{x:-190,y:20,z:-180}];G.calm=false;}
+    start(n=0){const q=p();arm();if(n){for(const f of S.flak)f.kill(0,0,0,true);S.left=0;S.victim.alive=false;S.fleet.pop().dispose();W.scene.remove(S.victim.g);S.col=[{x:-190,y:20,z:-180}];landing();G.calm=false;}
       if(!n)return fall();put(16,0,HP);if(n===1)return climb();if(n===2)return room();
       room();A.t=9;for(const f of S.foes)if(f!==S.foes.at(-1)){f.alive=false;f.g.visible=false;f.mv=()=>{};}const f=S.foes.at(-1);f.alive=false;brk(f);run();},
     key(k){if((S.ph==='fall'||S.ph==='awe')&&(k==='Space'||k==='Enter')){S.skip=true;return true;}return S.ph==='gun'&&/^(Space|KeyC|ShiftLeft|ShiftRight|KeyT)$/.test(k);},
-    update(dt){S.t+=dt;if(S.cls)body.add(S.cls);for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();things(dt);war(dt);for(const f of S.flak)f.tick(dt);if(S.ph!=='gun'&&S.ph!=='end'&&S.ph!=='run')gun.ch=S.ph==='climb'||S.ph==='deck'||S.ph==='awe'?gun.ch:0;gun.update(dt);
+    update(dt){S.t+=dt;if(S.cls)body.add(S.cls);for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();things(dt);war(dt);podding(dt);if(S.ph==='climb'||S.ph==='deck')hopping(dt);for(const f of S.flak)f.tick(dt);if(S.ph!=='gun'&&S.ph!=='end'&&S.ph!=='run')gun.ch=S.ph==='climb'||S.ph==='deck'||S.ph==='awe'?gun.ch:0;gun.update(dt);
       for(const o of S.pow||[])if(o.alive)o.update(dt);for(const w of S.wall||[]){w.m.material.uniforms.t.value+=dt;if(w.off&&w.m.visible){const k=w.m.material.uniforms.k;k.value-=dt*1.6;if(k.value<=0)w.m.visible=false;}}
       if(S.rain&&(S.ph==='line'||S.ph==='climb')&&(S.rt=(S.rt??S.rain)-dt)<0){S.rt=S.rain*rnd(.6,1.4);sky();}
       G.space.flash=Math.max(0,G.space.flash-dt*2.2);
       if(S.ph==='fall')falling(dt);else if(S.ph==='line')lining(dt);else if(S.ph==='awe')awing(dt);else if(S.ph==='climb'||S.ph==='deck')climbing(dt);else if(S.ph==='gun')gunning(dt);else if(S.ph==='break'){if(S.t>3)run();}else if(S.ph==='run')running(dt);else if(S.ph==='end'&&S.t>6.4&&!S.won){S.won=1;turn++;G.win();}},
-    dispose(){removeEventListener('mousemove',mouse);css.remove();ui.remove();for(const k of['cin','pfsky','pfgun'])body.remove(k);for(const s of[...S.fleet,...S.foes])s.dispose();rg.dispose();dg.dispose();for(const r of RG){r.material.dispose();r.children[0].material.dispose();}G.alarm=false;G.orders.gauge();}};}
+    dispose(){removeEventListener('mousemove',mouse);css.remove();ui.remove();for(const k of['cin','pfsky','pfgun'])body.remove(k);for(const s of[...S.fleet,...S.foes])s.dispose();rg.dispose();dg.dispose();pg?.dispose();for(const r of RG){r.material.dispose();r.children[0].material.dispose();}G.alarm=false;G.orders.gauge();}};}

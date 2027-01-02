@@ -35,7 +35,8 @@ export class Mates{
   constructor(G){this.G=G;this.list=[];}
   spot(c){const G=this.G,W=G.world,p=G.player;for(let i=0;i<30;i++){const a=p.yaw+c.side*(1.2+i*.07),d=3+i*.06,x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;if(W.roomAt(x,z)&&W.free(x,z)&&W.sees(p,p.y+1.4,{x,z},p.y+1.4))return[x,z];}return[p.x,p.z];}
   place(e){const[x,z]=this.spot(e.c),h=this.G.world.roomAt(x,z)?.h||9;e.x=x;e.z=z;e.y=this.G.player.y+Math.min(12,h-2.5);e.vx=e.vy=e.vz=0;e.drop=true;e.farT=0;e.downT=0;e.tilt=0;}
-  join(n=2){const G=this.G;for(const c of CREW.slice(0,n)){if(this.list.some(e=>e.c===c))continue;const e=new Mate(G,c,0,0);this.place(e);this.list.push(e);}if(this.list.length){G.say(CREW[0].say);G.sound('dive');}}
+  // crew: other robots than Nut and Bolt, as [{n,name,hp,tint,side,say}]
+  join(n=2,crew=CREW){const G=this.G;for(const c of crew.slice(0,n)){if(this.list.some(e=>e.c===c))continue;const e=new Mate(G,c,0,0);this.place(e);this.list.push(e);}if(this.list.length){G.say(crew[0].say);G.sound('dive');}}
   // an enemy bullet may hit one of them on its way
   hit(b,L){for(const e of this.list){if(e.downT>0||e.drop)continue;const h=this.G.segHit({t:{},x:e.x,y:e.y,z:e.z,h:1.95,rad:.42},b,L);if(h){e.hurt(b.dmg);const k=h.k;this.G.fx.sparks(b.x+b.dx*k,b.y+b.dy*k,b.z+b.dz*k,-b.dx,0,-b.dz,5);return true;}}return false;}
   get here(){return this.list.length>0&&!this.G.space.on;}
