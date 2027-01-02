@@ -96,14 +96,14 @@ export function deadship(w){
   w.blocks(24.5,-3.4,4,4,0);w.blocks(14,4.4,4,3,0);for(const[x,z,n]of[[9.6,4,1],[10.9,4.3,2],[27.2,4.3,2],[28.4,4.6,1],[22,-7,1],[36,4.6,2]])c(x,z,n);for(const[x,z]of[[16.3,-3.8],[17,-4.4],[26.6,-6.6],[31.4,2.6],[31.9,-2.9],[12,8.6],[37.4,-3.2]])b(x,z);one('ammobox',7,2.9);one('ammobox',30,-9);one('ammobox',22,11.6);
   for(const[x,z]of[[30,0],[24,-10],[36,7]])for(let i=0;i<3;i++)crawl(A,x,z,i*2.1+x,7,.05,.6);vein(A,[[39.8,-2.6,2.6],[39.6,-2.8,1.2],[38.6,-2.4],[36,-1.6],[33,-2],[30,0],[27,1.4],[24,.6]],.09,.9);vein(A,[[39.8,2.7,2.2],[39.5,2.9,.8],[38,2.6],[35,3.1],[32.6,5.6]],.07,.8);
   mark('bay',()=>{for(const[x,z]of[[7,3],[20,-1],[32,2]])w.lampAt(x,z,7.2,0xbfd2e6,.95,11);});mark('bayE',()=>{w.light(3,0,8,0xff7a50,.9);w.light(39,0,8,0x58ff78,1);w.light(16,-16,17,0x9db8e0,2.2);w.light(30,0,6,0x50ff70,.7);w.light(13,13,8,0xff8a50,.5);});w.shafts.push([10,22,-16,-16,8.5,4,13,0x9db8e0]);
-  w.lampAt(45,0,3.7,0xbfe0d0,1.1,7);one('ammobox',46,3.2);crawl(c1,41,-3,0,5,.07,1);crawl(c1,49,3,Math.PI,5,.07,1);
+  mark('p1',()=>w.lampAt(45,0,3.7,0xbfe0d0,1.1,7));one('ammobox',46,3.2);crawl(c1,41,-3,0,5,.07,1);crawl(c1,49,3,Math.PI,5,.07,1);
 
   // ---- 2: the repair ward, racks and all ----
   const n0=w.grid.lights.length,sp=new Spot(w,B,{open:'WE',R});ROOMS.ward.build(sp);lit.ward=w.grid.lights.slice(n0);
   for(const p of[...w.props])if(w.roomAt(p.x,p.z)===B&&(p.z<-14.4&&p.x>76&&p.x<93.6||p.z<-9&&p.z>-12&&p.x>78&&p.x<82)){const d=w.chaos.dolls.findIndex(q=>q.p===p);if(d>=0)w.chaos.dolls.splice(d,1);p.alive=false;w.remove(p.c);w.place(p);w.props.splice(w.props.indexOf(p),1);}
   w.blow=[new Blowout(w,B,80,92,-18,-1)];w.signs.push(['HAZ',86,.02,-16.6,12,.9,'floor']);
   for(let i=0;i<7;i++)crawl(B,93,i%2?-3:3,Math.PI+(i-3)*.3,9,.07,1);vein(B,[[93.8,-2.8,2.9],[93.5,-3,1],[92,-3.4],[88,-4],[84,-2.8],[80,-3.4],[76,-2.2]],.11,1.2);vein(B,[[93.8,2.8,2.9],[93.5,3,1],[91,3.6],[87,3],[83,4.2]],.1,1.2);mark('wardE',()=>{w.light(92,0,9,0x58ff78,1.1);w.light(86,-17,8,0xff6a30,.9);w.light(60,0,10,0x38a050,.45);w.light(76,8,10,0x38a050,.45);});
-  w.lampAt(99,0,3.7,0xbfe0d0,1,7);one('ammobox',100,-3.2);crawl(c2,95,2.6,0,5,.08,1.2);crawl(c2,103,-3,Math.PI,5,.08,1.2);
+  mark('p2',()=>w.lampAt(99,0,3.7,0xbfe0d0,1,7));one('ammobox',100,-3.2);crawl(c2,95,2.6,0,5,.08,1.2);crawl(c2,103,-3,Math.PI,5,.08,1.2);
 
   // ---- 3: the furnace. Cold until the burners are lit ----
   w.cold=[];for(const s of[-1,1]){const z0=s>0?10.6:-14.8,z1=z0+4.2;w.pool(F,113,z0,139,z1);const hot=w.scene.children.at(-1),q=w.pools.pop(),crust=new THREE.Mesh(new Geo(.5).box(126,-.02,(z0+z1)/2,26,.1,4.2,0x1b1613,[.1,.9,0]).build(),w.mFloor);crust.receiveShadow=true;w.scene.add(crust);hot.visible=false;w.cold.push({hot,crust,q,on:0});
@@ -127,7 +127,7 @@ export function deadship(w){
   for(const[x,z]of[[107.5,8],[144.5,8],[107.5,-9]])col(x,z,5,0x7c7264);one('tank',110,17.6);one('tank',142,17.4);one('cell',145.6,-9);one('cryo',119,-17.6);one('cryo',133,17.8);one('ammobox',111,-8);one('ammobox',141,8.2);one('ammobox',126,-9);one('ammobox',121,17.6);hang('ladle',112,7,7.4);hang('ladle',140,7,-7.4);hang('ladle',126,7.4,6.6);for(const[x,z,n]of[[109,4.6,2],[110.3,4.9,1],[143,-4.4,2],[142,3.8,1],[106.5,-15,2]])c(x,z,n);for(const[x,z]of[[121,-7.8],[131,7.9],[131.7,8.4],[113,8],[138.6,-8.6]])b(x,z);w.blocks(121,4,4,3,0);w.blocks(128,-4,4,3,0);
   for(let i=0;i<8;i++)crawl(F,147,i%2?-3.2:3.2,Math.PI+(i-3.5)*.28,8,.09,1.2);
   mark('furn',()=>{for(const[x,z]of[[110,0],[126,-4],[126,5],[142,0],[112,-16],[140,16]])w.lampAt(x,z,8,0xdfe4ea,1.15,11);w.light(146,0,9,0x58ff78,1);});mark('fire',()=>{for(const s of[-1,1])for(const x of[116,126,136])w.light(x,s*12.7,11,0xff6a24,3);w.light(126,-15,18,0xff8030,4.2);});
-  w.lampAt(153,0,3.7,0xa0f0b0,1,7);one('ammobox',152,3.2);crawl(c3,149,-3,0,5,.1,1.5);crawl(c3,149,3,0,5,.1,1.5);
+  mark('p3',()=>w.lampAt(153,0,3.7,0xa0f0b0,1,7));one('ammobox',152,3.2);crawl(c3,149,-3,0,5,.1,1.5);crawl(c3,149,3,0,5,.1,1.5);
 
   // ---- 4: the virus core ----
   const cx=182,cz=0;S(K,cx,0,cz,9,.45,9,0x23292a,undefined,{b:.14});w.solid(cx-1.7,.4,cz-1.7,cx+1.7,3.2,cz+1.7,{});w.grid.fill(cx-1.5,cz-1.5,cx+1.5,cz+1.5,1);K.g.cyl(cx,1.2,cz,1.7,3.1,1.6,0x1d2224,DK,{s:28}).cyl(cx,2.4,cz,1.1,1.6,1.3,0x2c4a22,FLESH,{s:20}).ring(cx,.52,cz,3.9,.08,GREEN,GLOW(1.4),{rx:HP,s:48});
