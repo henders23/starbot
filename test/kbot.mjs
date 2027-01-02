@@ -1,5 +1,5 @@
 // Plays the Kraken by itself without drawing. node kbot.mjs [easy|normal|hard] [checkpoint] [seconds] [god: no dying] [war: as played on the war map]
-import {open} from './h.mjs';const[,,diff='normal',cp=0,lim=420,god='',war='']=process.argv;const p=await open({q:'low'});
+import {open,film,chunk,qual} from './h.mjs';const[,,diff='normal',cp=0,lim=420,god='',war='']=process.argv;const p=await open({q:qual});
 await p.evaluate(async({diff,cp,god,war})=>{const G=game;G.opt.diff=diff;G.pause=()=>{};const op=war?{...G.op,free:false,place:'deep',threat:4,foes:1,bossHp:1}:undefined;if(war)G.war.settle=()=>{};await G.play('kraken');if(cp)G.begin('kraken',cp,op||G.op);window.B={t:0,log:[],deaths:0,cpu:0,max:0,n:0,ph:{},hurt:{}};const L=s=>B.log.push(Math.round(B.t)+'s '+s+' hp '+Math.round(G.player.hp)+' hull '+G.mission.S.hull.toFixed(2)+' at '+[G.player.x,G.player.y,G.player.z].map(Math.round));
  const say=G.say.bind(G);G.say=t=>{L(t);say(t);};const F2={};
  window.step=()=>{const P=G.player,W=G.world,K=G.keys,M=G.mission,S=M.S;for(const k in K)K[k]=false;G.I.fire=false;if(G.state==='perk')return G.take(0);if(G.state==='over'){if(G.won){B.end=1;return;}B.deaths++;L('DIED '+S.ph);G.begin('kraken',G.cp,G.op);return;}
@@ -16,6 +16,6 @@ await p.evaluate(async({diff,cp,god,war})=>{const G=game;G.opt.diff=diff;G.pause
   B.st=Math.hypot(P.vx,P.vy,P.vz)<2&&Math.hypot(mx,my,mz)>.3?(B.st||0)+1:Math.max(0,(B.st||0)-2);if(B.st>50){B.st=0;B.un=30;B.uy=Math.random()*6.28;}if(B.un>0){B.un--;G.I.fire=false;for(const k in K)K[k]=false;P.yaw=B.uy;K.KeyW=1;}
   const has=i=>P.own[i]&&P.ammo[i].m+P.ammo[i].r>0;B.gt=(B.gt||0)-1;if(B.gt<0||!has(P.gun)){B.gt=110;const g=P.own.map((_,i)=>i).filter(i=>has(i)&&i!==6&&i<8&&!(bd<7&&i===3));if(g.length)P.swap(g[Math.random()*g.length|0]);}
   const a=performance.now();G.tick(1/30);const d=performance.now()-a;B.cpu+=d;B.n++;if(d>B.max){B.max=d;B.mp=S.ph;}B.t+=1/30;if(!Number.isFinite(P.x+P.y+P.z)){B.end=1;L('NAN');}};},{diff,cp:+cp,god,war});
-for(let i=0;i<lim/10;i++){const r=await p.evaluate(()=>{for(let i=0;i<300&&!B.end;i++)step();return B.end||B.deaths>6;});if(r||p.errs.some(e=>/PAGE/.test(e)))break;}
+for(let i=0;i<lim*30/chunk;i++){const r=await p.evaluate(n=>{for(let i=0;i<n&&!B.end;i++)step();return B.end||B.deaths>6;},chunk);await film(p);if(r||p.errs.some(e=>/PAGE/.test(e)))break;}
 console.log(await p.evaluate(()=>{const R=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v|0]));return B.log.join('\n')+'\n'+JSON.stringify({won:!!game.won,t:B.t|0,deaths:B.deaths,ph:R(B.ph),hurt:R(B.hurt),cpu:+(B.cpu/B.n).toFixed(2),max:B.max|0,at:B.mp,stats:game.stats,arms:game.mission.K.live().map(a=>a.nm+' '+a.act+' '+(a.hp|0)+' '+[a.x,a.cy,a.z].map(Math.round))});}));
 console.log([...new Set(p.errs.filter(e=>!/ReadPixels|ERR_FAILED/.test(e)))].slice(0,5).join('\n---\n'));await p.done();

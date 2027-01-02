@@ -1,5 +1,5 @@
 // Plays the labyrinth from start to finish without drawing. node mazebot.mjs [traps, such as lift,lock] [easy|normal|hard] [god]
-import {open} from './h.mjs';const[,,tr='lift,lamp',diff='normal',god]=process.argv;const p=await open({q:'low'});
+import {open,film,chunk,qual} from './h.mjs';const[,,tr='lift,lamp',diff='normal',god]=process.argv;const p=await open({q:qual});
 await p.evaluate(async({tr,diff,god})=>{const G=game;G.opt.diff=diff;await(await import('/js/missions/index.js')).loadMission('maze',G);G.begin("maze",0,{free:true,threat:3});if(window.CP)0;G.pause=()=>{};const order=tr.split(',');window.B={t:0,log:[],n:0,cpu:0,max:0,deaths:0,acts:{},spr:0};
  const say=G.say.bind(G),L=s=>{const P=G.player;B.log.push(Math.round(B.t)+'s '+s+' | hp '+Math.round(P.hp)+' at '+P.x.toFixed(0)+','+P.z.toFixed(0)+' live '+G.enemies.length);};G.say=t=>{L(t);say(t);};
  window.step=()=>{const P=G.player,W=G.world,M=W.maze,m=G.mission,S=m.S,T=m.T,K=G.keys,b=m.boss;for(const k in K)K[k]=false;if(god)P.hp=P.max;
@@ -19,6 +19,6 @@ await p.evaluate(async({tr,diff,god})=>{const G=game;G.opt.diff=diff;await(await
   if(tg){const c=G.cam.position,x=tg[0]-c.x,y=tg[1]-c.y,z=tg[2]-c.z;P.yaw=Math.atan2(x,z);P.pitch=Math.atan2(y,Math.hypot(x,z));G.I.fire=(B.n%50)<40;if(Math.random()<.01)G.dive();}else{G.I.fire=false;if(mx||mz)P.yaw=Math.atan2(mx,mz);}
   const s=Math.sin(P.yaw),c=Math.cos(P.yaw),f=mx*s+mz*c,r=-mx*c+mz*s;if(f>.35)K.KeyW=1;if(f<-.35)K.KeyS=1;if(r>.35)K.KeyD=1;if(r<-.35)K.KeyA=1;
   if(S.ph!==B.ph){B.ph=S.ph;L('-- '+S.ph);}const t0=performance.now();G.tick(1/30);const q=performance.now()-t0;B.cpu+=q;B.n++;B.max=Math.max(B.max,q);B.t+=1/30;};},{tr,diff,god});
-for(let i=0;i<45;i++){const r=await p.evaluate(()=>{for(let i=0;i<300&&!B.end;i++)step();return B.end||B.deaths>5;});if(r||p.errs.some(e=>/PAGE/.test(e)))break;}
+for(let i=0;i<13500/chunk;i++){const r=await p.evaluate(n=>{for(let i=0;i<n&&!B.end;i++)step();return B.end||B.deaths>5;},chunk);await film(p);if(r||p.errs.some(e=>/PAGE/.test(e)))break;}
 console.log(await p.evaluate(()=>{const b=game.mission.boss;return B.log.join('\n')+'\nend '+B.end+' t '+Math.round(B.t)+' deaths '+B.deaths+' acts '+JSON.stringify(B.acts)+' legs '+game.stats.legs+' blind '+B.blind+' cpu '+(B.cpu/B.n).toFixed(2)+' max '+B.max.toFixed(0)+' props '+game.world.props.length+' '+JSON.stringify(b&&[b.act,b.x,b.y,b.z,b.hold])+game.state+' at '+game.player.x.toFixed(1)+','+game.player.z.toFixed(1)+' '+S_();function S_(){return game.mission.S.ph;}}));
 console.log([...new Set(p.errs.filter(e=>!/ReadPixels|ERR_FAILED/.test(e)))].slice(0,5).join('\n'));await p.done();
