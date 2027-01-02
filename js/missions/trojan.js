@@ -2,4 +2,4 @@
 import {trojanMap} from '../trojanmap.js';
 import {trojan} from '../trojan.js';
 export default {map:trojanMap,script:trojan,sounds:/^(belt|scan|crateBurst|fighter|ambCargo|ambBay|airRush|windowDive|bigGunTurn|finalBlast|thrustGo|lockGo|hullHit|hullGroan)/,
-  won:'Hangar destroyed',lost:G=>G.mission?.S.fled?'Their fighters got away':'Scrapped',pay:['Hangar destroyed',1500],feat:G=>['Fighters stopped on the ground',Math.min(1,(G.stats.grounded||0)/7)]};
+  same:true,won:'Hangar destroyed',lost:G=>G.mission?.S.fled?'Their fighters got away':'Scrapped',pay:['Hangar destroyed',1500],feat:G=>['Fighters stopped on the ground',Math.min(1,(G.stats.grounded||0)/7)]};

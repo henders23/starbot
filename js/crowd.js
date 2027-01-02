@@ -10,7 +10,7 @@
 //   C.blast(x,y,z,r,dmg)   hurts them. G.explode, the shockwave and the punch already do this while a crowd exists; so do the player's bullets
 //   C.suck={x,y,z}         out of the airlock: everyone is dragged to that spot, and past it
 //   C.live, C.dead         how many stand, how many fell.   C.onKill(member)   called for each
-// Cost on this machine's counter: 200 standing robots are about 230,000 triangles on medium and 110,000 on low, in 2 draw calls per kind.
+// Cost on this machine's counter: 200 standing robots are about 300,000 triangles, in 2 draw calls per kind. Floor reflections (medium and up) leave them out.
 import * as THREE from '../vendor/three.module.min.js';
 import {clamp,damp,rnd,pick,angDiff} from './util.js';
 import {uber} from './gfx.js';
@@ -56,11 +56,12 @@ let R=null;const DISC=()=>new THREE.CircleGeometry(.55,14).rotateX(-Math.PI/2);
 export class Crowd{
   constructor(G,o={}){this.G=G;this.W=G.world;this.max=o.max||200;this.mix=o.mix||{trooper:1};this.hp=o.hp||38;this.cap=o.cap??14;this.reach=o.reach??13;this.a=[];this.cheer=0;this.eye=.35;this.live=this.dead=0;this.k={};this.t=0;this.shT=1;this.wkT=0;this.grid=new Map();
     for(const n in this.mix){const b=baked(G,n),m=skin(n,b.J),L=['near','far'].map(l=>{const g=new THREE.InstancedBufferGeometry();g.index=b[l].index;for(const k in b[l].attributes)g.setAttribute(k,b[l].attributes[k]);const q=new THREE.InstancedMesh(g,m,this.max);g.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array(this.max*4),4).setUsage(THREE.DynamicDrawUsage));g.setAttribute('iB',new THREE.InstancedBufferAttribute(new Float32Array(this.max*4),4).setUsage(THREE.DynamicDrawUsage));
-        q.setColorAt(0,new THREE.Color(1,1,1));q.instanceMatrix.setUsage(THREE.DynamicDrawUsage);q.frustumCulled=false;q.receiveShadow=true;q.count=0;this.W.scene.add(q);return q;});this.k[n]=L;}
+        q.setColorAt(0,new THREE.Color(1,1,1));q.instanceMatrix.setUsage(THREE.DynamicDrawUsage);q.frustumCulled=false;q.receiveShadow=true;q.layers.set(2);q.count=0;this.W.scene.add(q);return q;});this.k[n]=L;}
     const d=this.disc=new THREE.InstancedMesh(DISC(),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),this.max);d.frustumCulled=false;d.count=0;d.renderOrder=1;this.W.scene.add(d);
     // a point of light on every face, so that two hundred eyes read from across a hall
     const e=this.eyes=new THREE.Points(new THREE.BufferGeometry(),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{h:{value:500}},vertexShader:'uniform float h;attribute float k;varying float a;void main(){a=k;vec4 m=modelViewMatrix*vec4(position,1.);m.z+=.16;gl_Position=projectionMatrix*m;gl_PointSize=clamp(h*.2*(.7+k*.3)/-m.z,2.,46.);}',fragmentShader:'varying float a;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;float s=(1.-r);gl_FragColor=vec4((vec3(3.,.22,.06)*s*s*s+vec3(4.,2.6,1.6)*smoothstep(.1,0.,r))*a,1.);}'}));
     for(const[n,k]of[['position',3],['k',1]])e.geometry.setAttribute(n,new THREE.BufferAttribute(new Float32Array(this.max*k),k).setUsage(THREE.DynamicDrawUsage));e.frustumCulled=false;e.renderOrder=7;this.W.scene.add(e);
+    G.cam.layers.enable(2);// floor reflections have their own camera, which leaves the bodies out and keeps the eyes
     this.hook();}
   get enemies(){let n=0;for(const e of this.G.enemies)if(e.alive)n++;return n;}
   kind(){let s=0;for(const k in this.mix)s+=this.mix[k];s*=Math.random();for(const k in this.mix)if((s-=this.mix[k])<=0)return k;return Object.keys(this.mix)[0];}
@@ -79,7 +80,7 @@ export class Crowd{
   remove(m){m.gone=true;const i=this.a.indexOf(m);if(i>=0){this.a[i]=this.a[this.a.length-1];this.a.pop();}this.live--;}
   // hand one over to the game as a real enemy
   wake(m,o={}){const G=this.G;this.remove(m);const e=new(G.cls?.[m.kind]||G.Enemy)(G,m.kind,m.x,m.z,{yaw:m.yaw,...o});e.y=m.y;e.vx=m.vx;e.vz=m.vz;G.enemies.push(e);return e;}
-  kill(m,ix,iy,iz,how){const G=this.G;if(m.gone)return;this.dead++;this.onKill?.(m);if(!how&&(this.full=(this.full||0)+1)<5&&G.enemies.length<46){const e=this.wake(m);e.hp=1;e.draw(0);G.kill(e,ix,iy,iz);return;}
+  kill(m,ix,iy,iz,how){const G=this.G;if(m.gone)return;this.dead++;this.onKill?.(m);if(!how&&(this.full=(this.full||0)+1)<5&&G.enemies.length<(G.g.qn==='low'?15:22)){const e=this.wake(m);e.hp=1;e.draw(0);G.kill(e,ix,iy,iz);return;}
     // too many at once for the full treatment: straight to pieces
     this.remove(m);const d=(this.dum??={})[m.kind]??=new G.Enemy(G,m.kind,0,0,{});Object.assign(d,{x:m.x,y:m.y,z:m.z,yaw:m.yaw,vx:0,vz:0});d.draw(0);const s=G.stats;s.kills++;G.combo++;G.comboT=3.4;s.bestCombo=Math.max(s.bestCombo,G.combo);
     if(this.full<12)G.scrap(d,ix*.14,Math.max(2,iy*.3),iz*.14);else G.pieces(d,['torso','head','uaL','thR'],ix*.14,4,iz*.14);G.fx.sparks(m.x,m.y+1,m.z,0,.5,0,7,[1,.65,.25],7);if(Math.random()<.4)G.fx.smoke(m.x,m.y+.8,m.z,1,1,.1);G.sound('break',m,.7);if(Math.random()<.14)G.drop(m.x,m.z,G.player.hp<50?'hp':'ammo',.5);}
@@ -97,15 +98,17 @@ export class Crowd{
     const g=this.grid;g.clear();for(const m of this.a){const k=(m.x/1.5|0)*4096+(m.z/1.5|0);m.nx=g.get(k);g.set(k,m);}
     for(const w of G.ars.wells)for(const m of[...this.a]){const dx=w.x-m.x,dz=w.z-m.z,d=Math.hypot(dx,dz);if(d<11){m.vx+=dx/d*dt*60/(1+d*.2);m.vz+=dz/d*dt*60/(1+d*.2);m.stag=.3;if(d<1.3){this.remove(m);this.dead++;this.onKill?.(m);G.stats.kills++;G.combo++;G.comboT=3.4;}}}
     if(this.tick%12===0)for(const h of G.hz.a)if(h.k==='fire')for(const m of[...this.a])if(Math.hypot(m.x-h.x,m.z-h.z)<h.r)this.hurt(m,16,0,0,0);
-    const suck=this.suck;let near=0;
+    const suck=this.suck;let near=0,ring=0;
     for(let i=this.a.length-1;i>=0;i--){const m=this.a[i];if(!m)continue;m.hit=Math.max(0,(m.hit||0)-dt*8);
       if(suck){m.air=(m.air||0)+dt;if(m.air>(m.hold??=rnd(.1,1.6)+Math.hypot(m.x-suck.x,m.z-suck.z)*.022)){const dx=suck.x-m.x,dy=suck.y-m.y,dz=suck.z-m.z,d=Math.hypot(dx,dy,dz)||1,f=m.out?0:46;if(m.x>suck.x-3)m.out=1;m.vx+=(m.out?30:dx/d*f)*dt;m.vy+=m.out?0:(dy/d*f+4)*dt;m.vz+=dz/d*f*dt*(m.out?0:1);m.x+=m.vx*dt;m.y=Math.max(0,m.y+m.vy*dt);m.z+=m.vz*dt;m.roll=(m.roll||0)+dt*(3+m.ch*3);m.run=1;m.ph+=dt*17;m.wave=1;if(m.x>suck.x+260)this.remove(m);}else{m.run=.25;m.lean=-.35;m.ph+=dt*9;m.yaw+=clamp(angDiff(Math.atan2(suck.x-m.x,suck.z-m.z)+Math.PI,m.yaw),-dt*6,dt*6);}continue;}
       const dx=p.x-m.x,dz=p.z-m.z,d=Math.hypot(dx,dz)||.01;let wx=0,wz=0,sp=0;
       if(m.stag>0)m.stag-=dt;
       if(m.snap){m.snap.t-=dt;if(m.snap.t<=0){const w=Math.atan2(m.snap.x-m.x,m.snap.z-m.z),k=angDiff(w,m.yaw);m.yaw+=clamp(k,-dt*11,dt*11);m.eye=damp(m.eye??this.eye,2.4,14,dt);m.look=m.lookTo=0;}}
       else if(this.mob&&!(m.stag>0)){m.eye??=2;m.snap=null;
-        if(d<1.9){m.cd-=dt;if(m.cd<.25)m.wave=1;if(m.cd<0){m.cd=rnd(1.1,2);if(p.alive&&p.y<2.2){p.hurt(6,m.x,m.z);G.sound('swish',m);}}}
+        if(d<1.9){m.cd-=dt;if(m.cd<.25)m.wave=1;if(m.cd<0){m.cd=rnd(1.1,2);if(p.alive&&p.y<2.2){p.hurt(4,m.x,m.z);G.sound('swish',m);}}}
         else{if((this.tick+m.n)%8===0||m.wx===undefined){if(d<4)m.wx=dx/d,m.wz=dz/d;else{W.toward(m.x,m.z,A);if(A.x||A.z){m.wx=A.x;m.wz=A.z;}else{m.wx=dx/d;m.wz=dz/d;}}}wx=m.wx;wz=m.wz;sp=m.sp*D.sp;}
+        // four at a time get within reach; the others close a ring and wait their turn, so the player can still be seen
+        if(d<5.2&&++ring>4){const k=d<4?-1:d<4.8?.15:1,t=m.n%2?.5:-.5;wx=dx/d*k-dz/d*t;wz=dz/d*k+dx/d*t;sp=m.sp*.7;if(d<4.8&&Math.hypot(m.vx,m.vz)<1.5)m.yaw+=clamp(angDiff(Math.atan2(dx,dz),m.yaw),-dt*6,dt*6);}
         if(d<this.reach)near++;}
       else if(this.flee){const ex=m.x-this.flee.x,ez=m.z-this.flee.z,e=Math.hypot(ex,ez)||1;wx=ex/e;wz=ez/e;sp=m.sp;}
       else if(m.to){const ex=m.to[0]-m.x,ez=m.to[1]-m.z,e=Math.hypot(ex,ez);if(e<.5){m.to=null;}else{wx=ex/e;wz=ez/e;sp=Math.min(1.9*m.ch,e*2);}}
@@ -125,10 +128,10 @@ export class Crowd{
     this.shT-=dt*D.agg;if(this.shT<0&&this.a.length){this.shT=this.burst>0?.09:rnd(.25,.8);if(!(this.burst>0)||this.who?.gone){this.who=null;for(let i=0;i<6&&!this.who;i++){const m=pick(this.a),d=Math.hypot(m.x-p.x,m.z-p.z);if(d>5&&d<44&&m.kind!=='reaper'&&W.sees(m,m.y+1.5,p,p.y+1.2))this.who=m;}this.burst=this.who?4:0;}
       const m=this.who;if(m&&this.burst>0){this.burst--;const d=Math.hypot(p.x-m.x,p.z-m.z),s=.05*D.spread,X=(p.x-m.x)/d+rnd(-s,s),Y=(p.y+1.1-m.y-1.4)/d+rnd(-s,s),Z=(p.z-m.z)/d+rnd(-s,s),l=Math.hypot(X,Y,Z);G.shot({x:m.x+X*.7,y:m.y+1.4,z:m.z+Z*.7,dx:X/l,dy:Y/l,dz:Z/l,v:30,dmg:4,mine:false,col:[1,.28,.1],len:1.1,push:1});G.fx.muzzle(m.x+X*.7,m.y+1.4,m.z+Z*.7,X/l,Y/l,Z/l,.3);G.sound('eshot',m);}}}
   // after the camera has moved: aim at robots in the crowd, then write out the ones in view
-  present(){const G=this.G,c=G.cam,p=G.player,low=G.g.qn==='low',near=low?8:15,W=this.W;
+  present(){const G=this.G,c=G.cam,p=G.player,low=G.g.qn==='low',near=low?4.5:7.5,W=this.W;
     if(!G.cin&&p.alive&&this.a.length){const o=c.position,f=V.set(0,0,-1).applyQuaternion(c.quaternion),T=p.aimPt.distanceTo(o);let b=null,bt=T;for(const m of this.a){const X=m.x-o.x,Z=m.z-o.z,k=X*f.x+Z*f.z;if(k<1)continue;const h=f.x*f.x+f.z*f.z,t=k/h;if(t>bt||Math.hypot(X-f.x*t,Z-f.z*t)>.45)continue;const y=o.y+f.y*t-m.y;if(y<.05||y>2)continue;bt=t;b=m;}if(b){p.aimPt.set(o.x+f.x*bt,o.y+f.y*bt,o.z+f.z*bt);p.aim.set(p.aimPt.x-p.x,p.aimPt.y-p.y-1.45,p.aimPt.z-p.z).normalize();}}
     R??=new THREE.Frustum();c.updateMatrixWorld();R.setFromProjectionMatrix(M.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));const sph=(this.sph??=new THREE.Sphere(new THREE.Vector3(),1.5));for(const k in this.k)for(const q of this.k[k])q.count=0;let dn=0,en=0;const ep=this.eyes.geometry.attributes.position.array,ek=this.eyes.geometry.attributes.k.array,D=this.disc,t=G.time,suck=this.suck;
-    for(const m of this.a){sph.center.set(m.x,m.y+1,m.z);if(!R.intersectsSphere(sph))continue;const d=sph.center.distanceTo(c.position),q=this.k[m.kind][d<near?0:1],i=q.count++;
+    for(const m of this.a){sph.center.set(m.x,m.y+1,m.z);if(!R.intersectsSphere(sph))continue;const d=sph.center.distanceTo(c.position);if(d<2.6&&!G.cin)continue;const q=this.k[m.kind][d<near?0:1],i=q.count++;
       Q.setFromEuler(E.set(0,m.yaw,0));if(m.roll){Q2.setFromEuler(E.set(m.roll,m.roll*.6,m.roll*.3));Q.multiply(Q2);}M.compose(V.set(m.x,m.y,m.z),Q,S.setScalar(m.s*(m.out&&suck?clamp((250-(m.x-suck.x))/60,.01,1):1)));q.setMatrixAt(i,M);
       const a=q.geometry.attributes.iA.array,b=q.geometry.attributes.iB.array,j=i*4;a[j]=m.ph;a[j+1]=m.run;a[j+2]=m.look;a[j+3]=m.ar||0;b[j]=(m.eye??this.eye)+(m.hit||0)*3;b[j+1]=(m.lean||0)+Math.sin(t*1.7+m.ch*40)*.014*(1-Math.min(1,m.run));const f=m.tone*(1+(m.hit||0)*3),k=q.instanceColor.array;k[i*3]=k[i*3+1]=k[i*3+2]=f;
       if(!m.out&&(m.eye??this.eye)>.5){const w=m.yaw+m.look,X=Math.sin(w),Z=Math.cos(w),f=(X*(c.position.x-m.x)+Z*(c.position.z-m.z))/d;if(f>.1){ep[en*3]=m.x+X*.2+Math.sin(m.yaw)*m.run*.3;ep[en*3+1]=m.y+1.78*m.s;ep[en*3+2]=m.z+Z*.2+Math.cos(m.yaw)*m.run*.3;ek[en++]=Math.min(1,(m.eye??0)*.5)*Math.min(1,f*2);}}

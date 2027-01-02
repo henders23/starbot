@@ -57,5 +57,6 @@ A Capture at any place without its own mission plays `remix` (places.js): three 
 - Aircraft: `G.air.raid({...})`, options at the top of js/air.js. A planet level can use `js/places/planets.js` or the desert in js/airfield.js.
 - Rooms: js/places/rooms.js and `join()`. Ships that break apart: README, "Ships that break apart".
 - The arena: `build(w)` in js/places/arena.js gives a pit with gates, blades, lava, screens and spotlights (`w.arena`). `new Crowd(w, seats)` in the same file draws thousands of robots that cheer and do the wave in a few draw calls; any level can use it. js/missions/gladiator.js shows timed waves through the gates and guns thrown to the player.
+- Crowds that fight: `Crowd` in js/crowd.js (not the seated one in arena.js) draws a couple of hundred robots that walk, stare, cheer, flee, charge the player and turn into real enemies when they get close. Explosions, bullets and the railgun hit them. Options at the top of the file; js/trojan.js uses most of them.
 - Camera moves: set `G.cin = (camera, rdt) => {...}` and set it back to null.
 - Robot allies, turrets and giant set pieces: keep them in your own file and say so at its top, so other missions can use them.

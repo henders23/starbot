@@ -1,4 +1,4 @@
-// Trojan Horse. node trojan.mjs shots [quality] [name,name] [folder]  staged pictures   |   node trojan.mjs play [quality]  plays it through with a simple pilot
+// Trojan Horse. node trojan.mjs shots [quality] [name,name] [folder]  staged pictures   |   node trojan.mjs play [quality]  plays it through with a simple pilot   |   node trojan.mjs lose  ways to lose, and starting twice
 import {open} from './h.mjs';const[,,what='play',q='low',only,dir='/tmp']=process.argv,p=await open({q,ctx:what==='shots'?{viewport:{width:960,height:540}}:{viewport:{width:480,height:270}}});
 await p.evaluate(async()=>{game.pause=()=>{};await(await import('/js/missions/index.js')).loadMission('trojan',game);window.S=()=>game.mission.S;window.R=game.draw;
   window.T=(n,f)=>{for(let i=0;i<n;i++){f?.(i);game.tick(1/60);}};
@@ -7,4 +7,29 @@ if(what==='shots'){const V={open0:`game.begin('trojan',0);T(40)`,open1:`T(150)`,
    b0:`to(70);S().yaw=1;game.I.aim=false;S().marks=game.mission.birds.filter((b,i)=>[1,2,5].includes(i));T(1);game.mission.key('Space');T(14)`,b1:`T(90)`,b2:`T(100)`,b3:`T(75)`,b4:`T(50)`,f0:`game.player.mod.god=true;T(60)`,f1:`T(150,()=>{game.I.fire=true})`,f2:`game.I.fire=false;game.mission.birds[6].start();T(560)`,f3:`game.mission.birds[6].hurt(9999);T(70)`,
    fly0:`game.begin('trojan',2);game.player.mod.god=true;T(20);game.player.x=108;game.player.z=-17;T(200)`,fly1:`S().yaw=-1.9;S().pit=-.25;game.I.fire=true;T(90);game.I.aim=true;T(50)`,v0:`game.I.fire=game.I.aim=false;S().yaw=1.2;T(30);for(const t of game.space.targets)t.hurt(99999);T(75)`,v1:`T(60)`,v2:`T(80)`,v3:`T(100)`,v4:`T(110)`,v5:`T(110)`,v6:`T(70)`,v7:`T(110)`};
   for(const k in V){const t=Date.now(),s=await p.evaluate(c=>{try{eval(c);game.draw();return S().ph+' t'+S().t.toFixed(1)+' x'+S().x.toFixed(1)+' crowd '+game.mission.C.a.length+' en '+game.enemies.length+' '+JSON.stringify(game.g.stats);}catch(e){return e.stack;}},V[k]);if(!only||only==='all'||only.split(',').includes(k)){await p.screenshot({path:`${dir}/t_${k}.png`});}console.log(k,s,Date.now()-t);if(only&&only!=='all'&&k===only.split(',').pop())break;}}
+if(what==='lose'){console.log(await p.evaluate(()=>{const o=[];const run=(n,f)=>{for(let i=0;i<n&&game.state==='play';i++){f?.();game.tick(1/60);}};
+  game.begin('trojan',1);run(20);for(const b of game.mission.birds)b.start();run(1500,()=>{game.player.hp=100;});o.push(`all launch: ${game.state}, alive ${game.player.alive}, away ${S().gone}, "${game.M?.lost?.(game)??''}"`);
+  skip();let n=0;run(2400,()=>{game.I.aim=true;n++;if(S().ph==='burst'&&!window.sp){window.sp=1;o.push('lid left up: found out at x '+S().x.toFixed(0)+' after '+(n/60|0)+' s');}});game.I.aim=false;
+  game.begin('trojan',2);game.player.x=108;game.player.z=-17;n=0;run(3600,()=>{if(S().ph==='fly')n++;});o.push(`idle in the fighter: ${S().ph} after ${n/60|0} s, hull ${S().hull?.toFixed(2)}, ${game.state}`);
+  game.begin('trojan',0);run(30);game.begin('trojan',0);run(30);o.push('started twice: '+S().ph+' sights '+document.querySelectorAll('#tsight').length);return o.join('\n');}));}
+if(what==='play'){const from=+(only||0);
+  // the pilot aims with the real camera angles and holds real keys; only its eyes are better than a person's
+  await p.evaluate(cp=>{game.begin('trojan',cp);window.LOG=[];let ph='',n=0;const K=game.keys,I=game.I,log=m=>LOG.push((n/60).toFixed(0)+'s '+m);window.DEATHS=0;
+    window.step=()=>{const s=S(),P=game.player;n++;if(s.ph!==ph){ph=s.ph;log(`${ph} hull ${P.hp|0} crowd ${game.mission.C.a.length} escaped ${s.gone}`);}
+      for(const k in K)K[k]=false;I.fire=I.aim=false;
+      if(!P.alive){if(!window.dd){window.dd=1;DEATHS++;log('died in '+ph+(s.fled?' (fighters away)':''));}if(game.state!=='play'){game.begin('trojan',ph==='fly'||ph==='grab'||ph==='board'?2:1);window.dd=0;}return game.tick(1/60);}
+      if(ph==='belt'){if(s.b&&s.b.t<.95)K[s.b.dx<0?'KeyA':'KeyD']=true;else if(!s.at&&s.x>42&&s.marks.length<3&&s.sus<.5){I.aim=true;const t=game.mission.birds.filter(b=>b.i!==7&&!s.marks.includes(b)).sort((a,b)=>Math.abs(a.x-s.x)-Math.abs(b.x-s.x))[0],c=game.cam.position;s.yaw=Math.atan2(t.x-c.x,t.z-c.z);s.pit=Math.atan2(t.y-c.y,Math.hypot(t.x-c.x,t.z-c.z));I.fire=n%20<3;}if(s.x>70)game.mission.key('Space');}
+      else if(ph==='fight'||ph==='grab'){const W=game.world,c=game.cam.position;let b=null,bd=1e9;const sees=(x,y,z)=>{const d=Math.hypot(x-c.x,y-c.y,z-c.z);return W.ray(c.x,c.y,c.z,(x-c.x)/d,(y-c.y)/d,(z-c.z)/d,d).t>d-2.5;};
+        for(const e of[...game.enemies.filter(e=>e.alive),...game.mission.C.a]){const d=Math.hypot(e.x-P.x,e.z-P.z);if(d<bd&&d<11&&sees(e.x,(e.y||0)+1.3,e.z)){bd=d;b=[e.x,(e.y||0)+1.35,e.z];}}
+        const g=ph==='grab'?{x:108,z:-17*1}:game.mission.birds.filter(q=>q.alive&&q.i!==7).sort((a,b)=>(b.st!=='park')-(a.st!=='park')||Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z))[0]||game.boss||{x:80,z:8},gd=Math.hypot(g.x-P.x,g.z-P.z);if(ph==='grab'){const q=game.mission.birds[7];g.x=q.x;g.z=q.z-Math.sign(q.z)*4;}
+        if((bd>5||!b)&&ph==='fight'&&gd<32&&sees(g.x,g.y||1.5,g.z))b=[g.x,(g.fixed?g.y:1.9),g.z];if(!b)b=[g.x,1.5,g.z];
+        P.yaw=Math.atan2(b[0]-c.x,b[2]-c.z);P.pitch=Math.atan2(b[1]-c.y,Math.hypot(b[0]-c.x,b[2]-c.z));I.fire=true;if(n%240===0)I.nade=true;if(P.hp<70&&n%30===0)I.shock=true;
+        const A={x:0,z:0};let wx=g.x-P.x,wz=g.z-P.z;window.nv??=n%2;const l=Math.hypot(wx,wz)||1;let ox=wx/l,oz=wz/l;if(W.ray(P.x,P.y+.6,P.z,ox,0,oz,3).t<3){const k=(n/90|0)%2?1:-1;[ox,oz]=[-oz*k,ox*k];if(n%40===0)K.Space=true;}
+        if(ph==='fight'&&gd<14){const a=n*.012;ox=Math.cos(a);oz=Math.sin(a);}const f=ox*Math.sin(P.yaw)+oz*Math.cos(P.yaw),r=-ox*Math.cos(P.yaw)+oz*Math.sin(P.yaw);K.KeyW=f>.3;K.KeyS=f<-.3;K.KeyD=r>.3;K.KeyA=r<-.3;if(ph==='grab')K.KeyE=gd<4;}
+      else if(ph==='fly'){const t=game.space.targets.find(t=>t.alive&&!t.gone),b=game.mission.ship,c=game.cam.position;if(t){s.yaw=Math.atan2(t.x-c.x,t.z-c.z);s.pit=Math.atan2(t.y-c.y,Math.hypot(t.x-c.x,t.z-c.z));I.fire=I.aim=true;K[n%240<120?'KeyA':'KeyD']=true;if(Math.hypot(t.x-b.x,t.z-b.z)>34)K.KeyW=true;}}
+      game.tick(1/60);};},from);
+  let r;for(let i=0;i<60;i++){r=await p.evaluate(()=>{const a=performance.now();let k=0;while(performance.now()-a<1500&&game.state!=='won'&&!S().won&&DEATHS<8&&k<1800){step();k++;}(window.MS??=[]).push((performance.now()-a)/Math.max(1,k));const L=LOG.splice(0);return{L,end:game.state==='won'||S().won||DEATHS>=8,s:`${game.state} ${S().ph} deaths ${DEATHS} birds ${game.mission.birds.filter(b=>b.alive).length} gone ${S().gone} hull ${game.player.hp|0} fighter ${S().hull||''} worst ms/tick ${Math.max(...MS).toFixed(1)}`};});for(const l of r.L)console.log(l);if(r.end)break;}
+  console.log(r.s);
+  // leaving puts everything back
+  console.log('left clean:',await p.evaluate(()=>{game.begin('survive',0);game.tick(1/60);return !Object.hasOwn(game,'explode')&&!game.crowd&&!document.querySelector('#tsight')&&!document.body.classList.contains('boxed');}));}
 console.log([...new Set(p.errs.filter(e=>!/ReadPixels|ERR_FAILED/.test(e)))].slice(0,6).join('\n'));await p.done();

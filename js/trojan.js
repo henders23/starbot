@@ -53,12 +53,13 @@ class Actor{
   draw(B,dt){if(!this.on)return;Object.assign(this.q,{x:this.x,y:this.y,z:this.z,yaw:this.yaw,vx:this.vx,vz:this.vz,aim:this.aim,tilt:this.stoop||0,tx:Math.sin(this.yaw),tz:Math.cos(this.yaw),swing:this.swing||0,relaxed:!this.swing});pose(this.r,this.q,dt||0);this.r.far=false;B.draw(this.r);}
 }
 
+let KEEP=0;// fighters already wrecked when the player last fell: a retry does not bring them all back
 export function trojan(G,op={}){
   const W=G.world,F=W.field,low=G.g.qn==='low',pl=()=>G.player,Q=[],later=(t,f)=>Q.push({t,f}),give=o=>G.orders.give(o);
   const S={ph:'out',t:0,x:3,v:0,sus:0,lid:0,lidW:0,yaw:HP,pit:0,marks:[],gone:0,down:0,launch:14,spool:9,caught:0,later,lean:0},N=low?130:210;
   const C=new Crowd(G,{max:N,mix:{trooper:6,hunter:2,reaper:1},hp:36,cap:low?8:10}),acts=[],fuses=[];let birds=[],emit=[],box=null,others=[],scan=null,lights=[],blade=null,ship=null;
   const parked=()=>birds.filter(b=>b.alive&&b.i!==MINE),phase=p=>{S.ph=p;S.t=0;};
-  S.killed=(b,air)=>{S.down++;const left=parked().length;G.say(air?'Shot down':left?'Fighter destroyed':'Every fighter is scrap');
+  S.killed=(b,air)=>{S.down++;KEEP=Math.min(5,S.down);const left=parked().length;G.say(air?'Shot down':left?'Fighter destroyed':'Every fighter is scrap');
     // burning fuel runs along the line to the next one
     const L=birds.filter(o=>o.alive&&o.st!=='go'&&o.i!==MINE&&Math.sign(o.z)===Math.sign(b.z)).sort((p,q)=>Math.abs(p.x-b.x)-Math.abs(q.x-b.x))[0];if(!air&&L&&Math.abs(L.x-b.x)<20)fuses.push({b:L,x:b.x-3,z:b.z+Math.sign(b.z)*9,leg:0,s:Math.sign(b.z)});};
   S.leaving=b=>{G.orders.cur?.set({sub:'One is heading for the opening'});};
@@ -99,10 +100,10 @@ export function trojan(G,op={}){
   // the reaper tries the crate in front first
   function stab(r,last){r.swing=1;G.sound('swish',r);later(.14,()=>{G.sound('punchHit',r,1.4);G.fx.sparks(29,BELT+1.2,1,0,.2,1,26,[1,.6,.2],8);const m=others.find(o=>Math.abs(o.position.x-29)<1.5);if(m)m.userData.j=1;r.swing=0;if(last){G.fx.smoke(29,1.6,1,6,1,.1);G.fx.blast(29,1.7,.4,2.2);G.sound('boom',r,.5);G.sound('whoa',r);if(m){m.visible=false;m.userData.dead=1;for(let i=0;i<34;i++)W.chunk(29+rnd(-1,1),1.7+rnd(-.8,.8),rnd(-.7,.7),rnd(-4,4),rnd(1,6),rnd(-3,4),rnd(.1,.5),pick([0x74402c,0x3a4045,0x5a4a3a]),i%2);}}});}
   // a blade comes through your own wall: lean away from it
-  function thrust(i){const side=[0,1,0][i],z=.9,dx=side?.42:-.42;S.b={t:0,dx,z};S.pull=.05;G.sound('clank',{x:S.x,z:1});give({text:side?'Lean left':'Lean right',sub:side?'Hold A':'Hold D',icon:'warn',urgent:true,quiet:i>0});S.reap.swing=0;
+  function thrust(i){const side=[0,1,0][i],z=.9,dx=side?-.42:.42;S.b={t:0,dx,z};S.pull=.05;G.sound('clank',{x:S.x,z:1});give({text:side?'Lean left':'Lean right',sub:side?'Hold A':'Hold D',icon:'warn',urgent:true,quiet:i>0});S.reap.swing=0;
     later(.95,()=>{S.reap.swing=1;G.sound('swish',S.reap);G.sound('punchHit',null,1.6);G.shake(.35);S.b.in=1;G.fx.sparks(S.x+dx,EYE-.06,.84,0,.1,-1,22,[1,.7,.35],5);
       // looking at the wall, right is toward -x
-      const at=box?G.cam.position.x-S.x:0;if(Math.abs(at-dx)<.36){const p=pl();p.inv=0;G.hurtFx(18,S.x,2);p.hp=Math.max(20,p.hp-18);S.sus=Math.min(.97,S.sus+.3);G.say('It hit something solid');}else G.say(['Missed','Missed again','Nothing but scrap'][i]);});
+      const at=box?G.cam.position.x-S.x:0;if(Math.abs(at-dx)<.6){const p=pl();p.inv=0;G.hurtFx(18,S.x,2);p.hp=Math.max(20,p.hp-18);S.sus=Math.min(.97,S.sus+.3);G.say('It hit something solid');}else G.say(['Missed','Missed again','Nothing but scrap'][i]);});
     later(1.5,()=>{if(S.b)S.b.in=0;S.reap.swing=0;if(i===2)give({text:'Hold still',icon:'hold',quiet:true});});}
   const aimMark=()=>{if(S.lid<.5||S.x<X0+2)return null;const c=G.cam.position;let b=null,bk=.985;v.set(Math.sin(S.yaw)*Math.cos(S.pit),Math.sin(S.pit),Math.cos(S.yaw)*Math.cos(S.pit));for(const t of birds){if(!t.alive||t.i===MINE)continue;u.set(t.x-c.x,t.y-c.y,t.z-c.z);const d=u.length(),k=u.dot(v)/d-.0;if(k>bk-Math.min(.06,1.4/d)&&k>bk-.08){bk=k;b=t;}}return b;};
   function mark(){const t=aimMark();if(!t)return G.sound('empty');if(S.marks.includes(t)||S.marks.length>=MARKS)return;S.marks.push(t);G.sound('lockGo');G.sound('uiPick');G.fx.add(P.RING,t.x,t.y+2,t.z,0,0,0,.5,1,7,.4,4,1.2,1);if(!S.free)give({text:S.marks.length<MARKS?'Mark their fighters':'Four marked. Lid down',sub:'Rockets go there first',icon:'break',at:S.marks,label:'Marked',count:`${S.marks.length} of ${MARKS}`,quiet:true,trail:false});else G.orders.cur?.set({at:S.marks,label:'Marked',count:`${S.marks.length} marked`});}
@@ -153,7 +154,7 @@ export function trojan(G,op={}){
     S.launch-=dt*(L.length?1:0);if(S.launch<0){const b=L.filter(b=>b.st==='park');S.launch=(b.length>4?13:16)/Math.sqrt(G.diff.agg);if(b.length){const n=pick(b);n.start();G.orders.cur?.set({sub:'One is starting its engines'});if(!S.told){S.told=1;G.say('They are trying to launch');}}}
     if(!S.bossed&&(S.bossT-=dt)<0){S.bossed=1;const a=S.big,x=a?.on?a.x:92,z=a?.on?a.z:9;if(a)a.on=false;const e=G.boss=G.spawn('marauder',x,z,{hp:(op.bossHp||1)*.62,yaw:a?.yaw});G.intro(e);G.say('He knew it');}
     if(Math.random()<dt*.055&&G.enemies.filter(e=>e.alive).length<(low?9:12)){const d=pick(W.drops[0]);if(Math.hypot(d[0]-p.x,d[1]-p.z)>9)G.spawn(pick(['crusher','grinder','heavy','wasp']),d[0],d[1],{drop:12});}
-    if((S.pk=(S.pk??9)-dt)<0){S.pk=rnd(9,14);const d=pick(W.drops[0]);G.pickup(Math.random()<.5?'hp':'ammo',d[0],d[1]);}
+    if((S.pk=(S.pk??9)-dt)<0){S.pk=p.hp<45?rnd(4,6):rnd(8,12);const d=[...W.drops[0]].sort((a,b)=>Math.abs(Math.hypot(a[0]-p.x,a[1]-p.z)-9)-Math.abs(Math.hypot(b[0]-p.x,b[1]-p.z)-9))[rnd(3)|0];G.pickup(p.hp<55||Math.random()<.5?'hp':'ammo',d[0],d[1]);}
     if(!L.length){if(!S.clear){S.clear=1;G.orders.bonus&&0;if(G.boss?.alive)give({text:'Destroy the Marauder',icon:'kill',kill:[G.boss],urgent:true});}if(S.bossed&&!G.boss?.alive&&G.finalT<=0)grab();}}
 
   // ---------- 3: theirs is yours ----------
@@ -162,7 +163,7 @@ export function trojan(G,op={}){
     for(const[y,z]of[[4.6,MOUTH+.9],[12.4,MOUTH+.9],[4.6,-MOUTH-.9],[12.4,-MOUTH-.9]])emit.push(new Target(G,{kind:'emit',n:'Emitter',at:[X1-2.6,y,z],h:[1.5,1.9,1.6],hp:900,boom:8,pts:900000,geo:emitter(),stump:new Geo(.6).box(0,-.6,0,1.6,1.2,1.8,0x1c1a18,DK,{b:.2,rz:.2}),dead(){const n=emit.filter(t=>t.alive).length;F.k=.25+n*.18;F.hit(rnd(2,14),rnd(-20,20));G.freeze(.12,1);G.shake(.8);G.say(['','One emitter left','Two left','Three left'][n]||'');if(!n)later(.5,vent);}}));
     const from=G.cam.position.clone();G.cin=(c,rdt)=>{const t=S.t,k=smooth(0,1.3,t);chase(c,rdt,1);c.position.lerpVectors(from,c.position,k);c.lookAt(b.x+Math.sin(S.yaw)*8*k,b.y+.5,b.z+Math.cos(S.yaw)*8*k);if(t>1.5&&S.ph==='board'){phase('fly');S.eyes=true;G.cin=chase;p.hurt=hit;G.checkpoint(2);G.sound('thrustGo',null,1.3);give({text:'Blow the four emitters',sub:'They hold the way out shut. Right mouse fires rockets',icon:'break',kill:emit,label:'Emitter'});G.orders.gauge('Your fighter',()=>S.hull);}};}
   const emitter=()=>{const g=new Geo(.6).box(.6,0,0,1.4,3.4,2.6,0x3a4045,DK,{b:.2}).cyl(-.5,0,0,.95,1.15,2.8,0x59636a,MT,{s:18}).cyl(-.5,0,0,.6,.6,3.1,0x58b8ff,GL(4),{s:16});for(let i=0;i<3;i++)g.ring(-.5,-.9+i*.9,0,1.15,.14,0x8e7020,MT,{rx:HP,s:22});return g;};
-  const hit=d=>{if(S.ph!=='fly')return;S.hull-=d*.0028*G.diff.taken;S.jolt=1;if(Math.random()<.3)G.sound('hullHit',null,.5);G.hurtA=Math.min(1,G.hurtA+.12);if(S.hull<=0){const p=pl();delete p.hurt;S.ph='dead';G.cin=null;p.hidden=false;ship.vx=0;ship.blow();p.x=ship.x;p.z=ship.z;p.inv=0;p.mod.god=false;p.hp=.01;p.hurt(99,ship.x+1,ship.z);}};
+  const hit=d=>{if(S.ph!=='fly')return;S.hull-=d*.0021*G.diff.taken;S.jolt=1;if(Math.random()<.3)G.sound('hullHit',null,.5);G.hurtA=Math.min(1,G.hurtA+.12);if(S.hull<=0){const p=pl();delete p.hurt;S.ph='dead';G.cin=null;p.hidden=false;ship.vx=0;ship.blow();p.x=ship.x;p.z=ship.z;p.inv=0;p.mod.god=false;p.hp=.01;p.hurt(99,ship.x+1,ship.z);}};
   function chase(c,rdt){const b=ship,cp=Math.cos(S.pit),s=Math.sin(S.yaw),n=Math.cos(S.yaw);S.cy=damp(S.cy??S.yaw,S.yaw,14,rdt);const fx=s*cp,fy=Math.sin(S.pit),fz=n*cp,D=12.5;let d=D;const h=W.ray(b.x,b.y+2,b.z,-fx,-fy+.26,-fz,D,q=>!!q.prop);d=Math.max(5,Math.min(D,h.t-.8));
     c.position.set(b.x-fx*d,clamp(b.y+2+(-fy+.26)*d,1,20.4),b.z-fz*d);c.lookAt(c.position.x+fx*30,c.position.y+fy*30-2.2,c.position.z+fz*30);c.fov=damp(c.fov,68+Math.hypot(b.vx,b.vz)*.3,5,rdt);}
   function flying(dt){const b=ship,p=pl(),ax=G.axes(),s=Math.sin(S.yaw),n=Math.cos(S.yaw),cp=Math.cos(S.pit),sp=17,ly=(G.keys.Space?1:0)-(G.keys.ControlLeft||G.keys.KeyC?1:0);
@@ -211,9 +212,9 @@ export function trojan(G,op={}){
   const M0={S,C,get birds(){return birds;},get ship(){return ship;},
     start(cp=0){U.uFog.value.w=.0055;U.uAmb.value.setScalar(.27);const p=pl();birds=PADS.map((_,i)=>new Bird(G,S,i));S.cp=cp;people(cp===2?(low?70:110):N-12);
       S.big=new Actor(G,'marauder',78,14,Math.PI,2.6);S.big.r.tint=null;acts.push(S.big);
-      if(!cp){for(const[x,z,y]of[[13,3.4,-2],[13,-3.4,-1],[31,3.5,-2],[41,3.2,-2],[41,-3.2,-1]])acts.push(new Actor(G,'hunter',x,z,y));for(const a of acts)if(a.n==='hunter')a.look=[a.x-4,1.6,0];hide();phase('out');opening();return;}
+      if(!cp){KEEP=0;for(const[x,z,y]of[[13,3.4,-2],[13,-3.4,-1],[31,3.5,-2],[41,3.2,-2],[41,-3.2,-1]])acts.push(new Actor(G,'hunter',x,z,y));for(const a of acts)if(a.n==='hunter')a.look=[a.x-4,1.6,0];hide();phase('out');opening();return;}
       S.x=64;p.x=64;p.y=BELT;p.yaw=HP;for(const g of[2,3,5])p.give(g);for(const m of[...C.a])if(Math.hypot(m.x-p.x,m.z)<9)C.remove(m);const kill=n=>{for(const b of birds.slice(0,n)){b.alive=false;b.st='wreck';b.y=1.1;b.roll=rnd(-.3,.3);for(const j of['wL','wR','eL','eR'])b.r.hide[j]=true;W.remove(b.c);const k=W.props.indexOf(b);if(k>=0)W.props.splice(k,1);S.down++;}};
-      if(cp===1){kill(2);later(.1,()=>fight(1));phase('fight');S.launch=9;S.bossT=11;}else{kill(7);S.big.on=false;S.bossed=1;C.mob=true;G.calm=false;G.alarm=true;p.x=92;p.z=-6;p.y=0;for(const m of[...C.a])if(Math.hypot(m.x-p.x,m.z-p.z)<9)C.remove(m);grab();}},
+      if(cp===1){kill(Math.max(2,KEEP));later(.1,()=>fight(1));phase('fight');S.launch=9;S.bossT=11;}else{kill(7);S.big.on=false;S.bossed=1;C.mob=true;G.calm=false;G.alarm=true;p.x=92;p.z=-6;p.y=0;for(const m of[...C.a])if(Math.hypot(m.x-p.x,m.z-p.z)<9)C.remove(m);grab();}},
     key(k){if(S.ph==='out'&&k==='Space'&&S.t>.6){S.t=99;return true;}if(S.ph==='belt'){if(k==='Space'){if(S.x>X0+4)burst();else G.sound('empty');return true;}if(/^(Key[EQFGTRXCZ]|Digit|Tab|Shift)/.test(k))return true;}if(['burst','board','fly','vent','away'].includes(S.ph)&&!/^(Key[WASDCP]|Arrow|Space|Escape|Control)/.test(k))return true;},
     update(dt){shell();S.t+=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();
       if(S.ph==='out'&&S.t>6.4)inside();
