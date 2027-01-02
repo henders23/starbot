@@ -108,7 +108,7 @@ const s1=new THREE.Vector3(),t1=new THREE.Vector3(),p1=new THREE.Vector3(),z1=ne
 export function pose(r,st,dt){
   if(r.k.d.pose)return r.k.d.pose(r,st,dt);r.flash=Math.max(0,r.flash-dt*9);const k=r.k.kind;if(k==='craft')return;
   if(k==='walker')return poseWalker(r,st,dt);if(k==='wheel')return poseWheel(r,st,dt);if(k==='drone')return poseDrone(r,st,dt);
-  const o=r.o,sc=SCALE[r.n],d=r.k.d,hero=r.n==='hero',big=d.big,reap=d.blades,mech=d.mech;
+  const o=r.o,sc=SCALE[r.n],d=r.k.d,hero=r.n==='hero'||d.hero,big=d.big,reap=d.blades,mech=d.mech;
   const sy=Math.sin(st.yaw),cy=Math.cos(st.yaw),lf=(st.vx*sy+st.vz*cy)/sc,ls=(st.vx*cy-st.vz*sy)/sc,sp=Math.hypot(lf,ls),tilt=st.tilt||0;
   r.sp=damp(r.sp||0,sp,12,dt);const run=clamp(r.sp/5.5,0,1),mv=clamp(r.sp/1.2,0,1);
   const stride=.16+run*.3;r.ph+=dt*(r.sp/(stride*2)*Math.PI*.62+.001);{const g=Math.sin(r.ph)>0;if(g!==r.sg){r.sg=g;if(mv>.6)r.stepped=true;}}
@@ -189,6 +189,6 @@ const mz=new THREE.Vector3();
 // where each gun's shots leave, in the space of the part named
 const MUZ=[[0,-1.05,.0],[0,-1.06,.085],[0,-.99,.03],[0,-.91,.07],[0,-1.2,.09],[0,-.84,0],[0,-.84,.05],[0,-.86,.085],[0,-1.01,.07],[0,-.89,.085]];
 export const MZ={trooper:['gun',0,-1.04,0],hunter:['gun',0,-1.06,.085],heavy:['faR',0,-1.02,0],heavyL:['faL',.03,-.96,.08],foreman:['faR',0,-.93,.05],marauder:['gunR',-.03,0,.96],marauderL:['gunL',.03,0,.96],marauderP:['pack',0,.1,.26],dread:['gunR',0,-.3,2.4],dreadL:['gunL',.18,-.4,2.1],dreadH:['head',0,-.02,.4],wasp:['gat',0,0,.46],waspL:['body',.42,-.5,.5],grinder:['body',-.53,-.02,1.1],grinderL:['body',.53,-.02,1.1],reaper:['faR',0,-.9,0],crusher:['faR',0,-.8,0]};
-export function muzzle(r,side,out){let m;if(r.n==='hero')m=['g'+(r.gun||0)+side,...MUZ[r.gun||0]];else{m=MZ[r.n+side]||MZ[r.n];}const j=r.o[m[0]];
+export function muzzle(r,side,out){let m;if(r.n==='hero'||r.k.d.hero)m=['g'+(r.gun||0)+side,...MUZ[r.gun||0]];else{m=MZ[r.n+side]||MZ[r.n];}const j=r.o[m[0]];
   j.updateWorldMatrix(true,false);return out.set(m[1],m[2],m[3]).applyMatrix4(j.matrixWorld);}
 export const jointPos=(r,j,x,y,z,out)=>out.set(x,y,z).applyMatrix4(r.o[j].matrixWorld);

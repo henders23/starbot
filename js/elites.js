@@ -216,7 +216,7 @@ export class Elites{
   kill(e){if(ELITE[e.n]){known[e.n]=(known[e.n]||0)+1;save();}if(e.n==='warden'&&e.links){const G=this.G;for(const q of e.links)if(q.ward===e&&q.alive){q.wardT=0;q.stun=Math.max(q.stun,.9);G.fx.burst(q.x,q.cy,q.z,1.1,[.3,.7,1]);}if(e.links.length){G.sound('glass',e,1.3);G.ui.note('Shields down');}e.links=[];}}
   // the shield took it
   block(e,ix,iz){const G=this.G;G.blocked=1;e.wardF=1;if(Math.random()<.5){const l=Math.hypot(ix,iz)||1;G.fx.sparks(e.x-ix/l*e.rad*1.5,e.cy+rnd(-.4,.6),e.z-iz/l*e.rad*1.5,-ix/l,.3,-iz/l,3,[.4,.8,1],5);}}
-  lost(){let n=this.by;if(!n&&this.G.enemies.some(e=>e.n==='warden'&&e.alive&&e.links?.length))n='warden';this.note=n;}
+  lost(){let n=this.by;if(!n&&!this.G.story?.foe?.alive&&this.G.enemies.some(e=>e.n==='warden'&&e.alive&&e.links?.length))n='warden';this.note=n;}
   show(){const n=this.note,L=dom.line;L.hidden=!n||this.G.state==='won'||this.G.won;if(!n)return;L.style.setProperty('--c',ELITE[n].col);const b=document.createElement('b');b.textContent=NAME[n]+'. ';L.replaceChildren(b,ELITE[n].why);for(const t of dom.tags)t.d.hidden=true;}
   shell(s){s.x0=s.x;s.y0=s.y;s.z0=s.z;s.t=0;const W=this.G.world,r=W.roomAt(s.tx,s.tz);if(!r){s.tx=this.G.player.x;s.tz=this.G.player.z;}s.ty=W.ground(s.tx,s.tz,.2,s.ty+.5);s.H=clamp((r?.h||12)-1-Math.max(s.y0,s.ty),.4,6);this.shells.push(s);}
   update(dt){const G=this.G,fx=G.fx;G.blocked=0;

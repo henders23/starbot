@@ -11,6 +11,7 @@ import {clamp,lerp,rnd,pick,smooth,seeded} from './util.js';
 import {Geo} from './geo.js';
 import {U,LightGrid,uber} from './gfx.js';
 import {SKIN} from './skins.js';
+import {INTRO} from './story/script.js';
 import {pose} from './robots.js';
 import {P} from './fx.js';
 import {loadHull,hullMesh} from './breakup.js';
@@ -52,11 +53,11 @@ const MT=[.5,.55,0],DK=[.7,.5,0],GL=k=>[0,.5,k],FL=4; // FL: height of the found
 // ---- the film ----
 const SHOTS=[
   // a city at dusk, before
-  {d:7.5,set:'city',say:[1.3,6.2,'Every light down there is somebody’s home.'],loops:[['musMap',.75],['ambCity',1.5]],
+  {d:7.5,set:'city',say:[1.3,6.2,INTRO[0]],loops:[['musMap',.75],['ambCity',1.5]],
     on(m){m.fleet(0);m.city.u.lit.value=.62;},
     up(m,t,k){m.fade=smooth(0,2,t);const q=k*k*.25+k*.75;m.cam(...m.way(0,q),lerp(-60,-150,q),lerp(20,62,q),lerp(40,66,q),42);}},
   // something enormous slides over the rooftops
-  {d:6.8,set:'city',say:[2.6,6.3,'Then the Crown Fleet came.'],loops:[['musKaiju',.7],['ambCity',1]],snd:[[.1,'hullGroan',1.3],[2.2,'golFar',1],[3.9,'hullGroan',1]],
+  {d:6.8,set:'city',say:[2.6,6.3,INTRO[1]],loops:[['musKaiju',.7],['ambCity',1]],snd:[[.1,'hullGroan',1.3],[2.2,'golFar',1],[3.9,'hullGroan',1]],
     on(m){m.fleet(1);m.ships[0].position.set(250,178,-20);m.ships[0].rotation.set(0,Math.PI+.22,0);},
     up(m,t,k){const s=m.ships[0];s.position.x=lerp(430,30,k);s.position.z=lerp(-60,-10,k);m.shake(.1+.16*k);m.cam(-38,3,42-k*4,lerp(60,20,k),lerp(64,96,k),-34,58);m.dim(1-.35*smooth(.25,.8,k));}},
   // three of them, and what they do
@@ -67,23 +68,24 @@ const SHOTS=[
         if(a>0){if(!m.hit[i]){m.hit[i]=1;m.G.fx.add(P.GLOW,x,20,z,0,0,0,.7,60,210,9,4.6,1.6);m.shake(.5);}m.city.crush(x,z,26+Math.max(0,t-1-i*.7)*17);if(Math.random()<dt*9){const q=rnd(TAU),r=rnd(10,55);m.G.fx.add(P.BOIL,x+Math.cos(q)*r,rnd(4,26),z+Math.sin(q)*r,rnd(-6,6),rnd(8,24),rnd(-6,6),rnd(1.6,3),rnd(8,14),rnd(24,42),1,1,1,.95,-2,.5);}if(Math.random()<dt*22)m.G.fx.add(P.SPARK,x+rnd(-20,20),8,z+rnd(-20,20),rnd(-22,22),rnd(40,95),rnd(-22,22),rnd(1,2.2),.7,.2,14,6,1.6,1,16);}});
       m.dim(1-.25*k,.3*k);}},
   // the whole world, from above
-  {d:8,set:'orbit',say:[1.2,6.8,'It melts down worlds to build more ships.'],loops:[['musKaiju',1],['ambSpace',1]],snd:[[0,'warshipFall',.8],[3.4,'hullGroan',.9]],
+  {d:8,set:'orbit',say:[1.2,6.8,INTRO[2]],loops:[['musKaiju',1],['ambSpace',1]],snd:[[0,'warshipFall',.8],[3.4,'hullGroan',.9]],
     on(m){m.show({planet:1,base:1,fleet:1});m.planet.position.set(0,-470,-820);},
     up(m,t,k){const q=smooth(0,1,k);m.planet.material.uniforms.m.value=lerp(.3,.95,k);m.planet.rotation.y=.4+k*.06;m.cam(lerp(-90,30,q),lerp(60,150,q),lerp(-330,40,q),lerp(-10,40,q),lerp(-70,40,q),-800,44);m.flow(smooth(.02,.3,k));m.sail(t,26);}},
   // the robots on that world fight back, and lose
-  {d:7.6,set:'city',say:[.9,5.6,'The war robots fought back.'],loops:[['musKaiju',1]],snd:[[3.3,'boomBig',1],[5,'boomBig',.8],[5.9,'hullGroan',1.4],[6.5,'finalBlast',.9]],
+  {d:7.6,set:'city',say:[.9,5.6,INTRO[3]],loops:[['musKaiju',1]],snd:[[3.3,'boomBig',1],[5,'boomBig',.8],[5.9,'hullGroan',1.4],[6.5,'finalBlast',.9]],
     on(m){m.fleet(1);m.ships[0].position.set(20,150,330);m.ships[0].rotation.set(0,.15,0);m.stage('street');},
     up(m,t,k,dt){m.cam(lerp(-3.4,2.2,k),lerp(2.3,4.3,k),lerp(-10,-8,k),lerp(1,0,k),lerp(2.6,2.1,k),12,50);m.street(t,dt);m.dim(.8,.12);const e=smooth(6.5,7.5,t);m.white=e*e*26;if(e>0)m.shake(.5);}},
   // what became of them
-  {d:7,set:'foundry',say:[1,6,'They were melted down too.'],loops:[['ambFoundry',2],['beltLoop',.6],['pitLava',.5],['musSlow',.7]],snd:[[1.6,'clank',1],[3.2,'clank',1.2],[4.3,'furnaceUp',.7],[5.4,'clank',1]],
+  {d:7,set:'foundry',say:[1,6,INTRO[4]],loops:[['ambFoundry',2],['beltLoop',.6],['pitLava',.5],['musSlow',.7]],snd:[[1.6,'clank',1],[3.2,'clank',1.2],[4.3,'furnaceUp',.7],[5.4,'clank',1]],
     on(m){m.stage('belt');},
     up(m,t,k,dt){m.fade=smooth(0,.7,t);m.belt(t,dt);m.cam(lerp(3.3,2.1,k),FL+lerp(4.9,3.3,k),lerp(-24,-15.5,k),lerp(-.9,-.5,k),FL+lerp(1.5,1.3,k),lerp(-13,2,k),44);}},
   // one of them, at the end of the belt
   {d:5.2,set:'foundry',loops:[['ambFoundry',2],['beltLoop',.6],['pitLava',.9],['musSlow',.7]],snd:[[2.55,'hullGroan',.6],[3.95,'furnaceUp',1.3],[4,'sizzle',1.4]],
     on(m){m.stage('fall');},
-    up(m,t,k,dt){m.belt(t,dt,true);const y=m.me.root.position.y,z=m.me.root.position.z;m.cam(2.1,FL+lerp(2.9,2.5,smooth(0,2.6,t)),lerp(.4,1.9,smooth(0,2.6,t)),0,lerp(FL+2.35,clamp(y,1.5,FL+2.4),smooth(2.5,3.4,t)),Math.min(z,3.2),40);m.fade=1-smooth(4.5,5.1,t);}},
+    // somebody is watching from the walkway. Who it is, and what it did, comes later: js/story/script.js
+    up(m,t,k,dt){m.belt(t,dt,true);if(m.sv){pose(m.sv,m.sv.st,dt);m.draw.push(m.sv);}const y=m.me.root.position.y,z=m.me.root.position.z;m.cam(2.1,FL+lerp(2.9,2.5,smooth(0,2.6,t)),lerp(.4,1.9,smooth(0,2.6,t)),0,lerp(FL+2.35,clamp(y,1.5,FL+2.4),smooth(2.5,3.4,t)),Math.min(z,3.2),40);m.fade=1-smooth(4.5,5.1,t);}},
   // and then
-  {d:5.6,set:'foundry',say:[1.9,4.8,'All but one.'],loops:[['lowHull',0]],snd:[[.5,'beat',3],[1.3,'beat',3],[2.1,'beat',3.4],[2.15,'headPing',.7],[2.9,'beat',3.8],[3.6,'beat',4.2],[4.2,'patchRise',.9],[4.3,'beat',4.6]],
+  {d:5.6,set:'foundry',say:[1.9,4.8,INTRO[5]],loops:[['lowHull',0]],snd:[[.5,'beat',3],[1.3,'beat',3],[2.1,'beat',3.4],[2.15,'headPing',.7],[2.9,'beat',3.8],[3.6,'beat',4.2],[4.2,'patchRise',.9],[4.3,'beat',4.6]],
     on(m){m.stage('wake');},
     up(m,t,k,dt){const q=smooth(1.7,5.6,t),me=m.me,s=m.st;s.x=0;s.z=7;s.y=lerp(-1.86,-.95,q);s.yaw=Math.PI;s.aim.set(0,lerp(-.75,.06,smooth(2.2,4.4,t)),-1).normalize();m.hot=1;pose(me,s,dt);m.draw.push(me);
       m.pool.material.uniforms.k.value=lerp(.025,.42,q);m.pour.material.uniforms.k.value=q*.7;m.dim(lerp(.05,.5,q));m.fade=smooth(1.3,2.3,t);m.cam(lerp(.5,.24,k),lerp(.62,.95,q),lerp(4.5,5.1,k),0,lerp(.1,.72,q),7,34);if(Math.random()<dt*16*q)m.ember(rnd(-2,2),.3,7+rnd(-2,2));}},
@@ -92,11 +94,11 @@ const SHOTS=[
     on(m){m.stage('fight');m.burst=0;},
     up(m,t,k,dt){m.fight(t,dt);}},
   // what is waiting outside
-  {d:7.2,set:'orbit',say:[1.5,6.2,'One robot. No ship. No army.'],loops:[['musPit',.6],['ambSpace',1.5]],snd:[[.9,'stepFoe',1],[1.6,'stepFoe',1],[3.6,'hullGroan',.8]],
+  {d:7.2,set:'orbit',say:[1.5,6.2,INTRO[6]],loops:[['musPit',.6],['ambSpace',1.5]],snd:[[.9,'stepFoe',1],[1.6,'stepFoe',1],[3.6,'hullGroan',.8]],
     on(m){m.show({planet:1,base:1,fleet:1,deck:1});m.planet.position.set(330,-500,-900);m.stage('edge');m.planet.material.uniforms.m.value=1;},
     up(m,t,k,dt){m.fade=smooth(0,.9,t);m.edge(t,dt);m.flow(1);m.sail(t+9,20);const q=smooth(0,1,k);m.cam(lerp(.75,1.9,q),lerp(1.75,2.5,q),lerp(2.3,7.6,q),lerp(-.5,-3.1,q),lerp(1.75,2.7,q),-9,lerp(36,46,q));}},
   // it does not wait
-  {d:5.4,set:'orbit',say:[.5,3.9,'So take theirs.'],loops:[['musPit',1]],snd:[[0,'torpFire',1.3],[.2,'torpWarp',1],[4.72,'torpHit',1.2],[4.75,'boomBig',1.2]],
+  {d:5.4,set:'orbit',say:[.5,3.9,INTRO[7]],loops:[['musPit',1]],snd:[[0,'torpFire',1.3],[.2,'torpWarp',1],[4.72,'torpHit',1.2],[4.75,'boomBig',1.2]],
     on(m){m.show({fleet:1,torp:1,base:1});m.target.position.set(0,0,0);},
     up(m,t,k,dt){m.chase(t,dt);}}];
 SHOTS.forEach((s,i)=>s.at=i?SHOTS[i-1].at+SHOTS[i-1].d:0);
@@ -171,6 +173,8 @@ export class Movie{
     // the cast
     const mk=n=>{const r=G.bots.make(n);if(n==='hero')for(const q in r.o){const k=/^([gxb])(\d)[LR]$/.exec(q);r.hide[q]=!!k&&k[2]!=='2';}r.st={x:0,y:0,z:0,yaw:0,vx:0,vz:0,aim:V(0,0,1)};return r;},many=(n,c)=>Array.from({length:c},()=>mk(n)),low=g.qn==='low';
     this.me=mk('hero');this.st=this.me.st;this.pals=many('hero',low?9:13);this.foes=[...many('trooper',low?10:16),...many('hunter',5),...many('heavy',4)];this.chief=mk('marauder');for(const r of[...this.foes,...this.pals])r.far=g.qn!=='high';this.near=low?0:3;
+    // Sterling, who is not in the game until the story needs it, so its model is handed over here
+    try{const old=!!G.bots.k.sterling,{ready}=await import('./story/sterling.js');ready(G,true);if(!live())return;const L=G.bots.k.sterling.list;if(!old){S.add(...L);this.back.push(...L);}const q=SKIN.sterling.u.uRim;if(!this.keep.rim.some(r=>r[0]===q)){const a=q.value.clone();q.value.multiplyScalar(.3);this.keep.rim.push([q,a]);}this.sv=mk('sterling');for(const q in this.sv.o)if(/^[gxb]\d[LR]$/.test(q))this.sv.hide[q]=true;Object.assign(this.sv.st,{x:-3.75,y:FL,z:-.55,yaw:1.75,relaxed:true});this.sv.st.aim.set(.95,-.42,.1).normalize();SKIN.sterling.u.uDmg.value=0;SKIN.sterling.u.uPl.value.fill(0);}catch(e){console.warn('Sterling',e);}
     // the start screen's warship, and one frame of every shot, so nothing has to be built while the film runs
     if(G.start.ready&&!G.start.ship)G.start.addShip();await rest();if(!live())return;
     for(let i=0;i<SHOTS.length;i++){this.cut(i);for(const k of[.02,.6]){this.frame(k*SHOTS[i].d,1/60);g.r.setRenderTarget(g.main);g.r.render(S,g.cam);}await rest();if(!live())return;}

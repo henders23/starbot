@@ -141,6 +141,15 @@ A tower in the enemy capital stands up and walks. You break two of its legs, cli
 ## Robot dinosaurs
 Robot dinosaurs: js/dinos.js holds the Tyrant, the Ram and the raptors (how to spawn them, how much room they need and how the player beats them is at the top of the file), js/dinopose.js moves them, js/dinopit.js is the Dinosaur pit mode. Nothing loads until `loadDinos(game)` is called. The models were made in code by `tools/dino` (`node tyrant.mjs` rewrites models/tyrant.js; js/dinomodel.js unpacks it), with no outside assets. `test/dino.mjs <quality> 'name,name'` takes pictures of every move, and `test/bot.mjs dinos 120 normal 2` plays from round 3.
 
+## The story
+Kiln, a voice in your head, narrates; Sterling, a robot off the same bench, keeps coming back. Everything hangs off `G.story` (`js/story/index.js`), and only the campaign has it.
+- **The words** are all in `js/story/script.js`, one id a line. `node tools/story.mjs ids` prints the whole script. To add recorded voices, give the sound bank an entry called `vo.<id>` (for example `vo.scene.furnace.2`): the caption then plays it and lasts as long as the recording.
+- **Captions** are `js/story/teller.js`: `G.story.teller.tell(lines,{film,map,done})`. No speech bubbles.
+- **Scenes between missions** are drawn by the war map (`starmap/scenes.js`). The third item of a line in `SCENES` is a cue, and `CUES` says what the picture does for it: the set, the camera and the cast. `due()` in `js/story/index.js` decides which scene comes when. Space or a click moves on a line, Escape skips, and the Story button on the map replays them.
+- **Sterling** is `js/story/sterling.js`. It walks into one mission in each act, after the first win there, and leaves beaten or after about a minute. On the Crown of Scrap it is the last fight, after the Dreadnought, with a checkpoint in front of it.
+- What has been seen is kept in the browser as `sb5_story`; `{"off":true}` turns the story off, which is how the other tests run.
+- Tests: `story.mjs` (the start of a campaign), `endings.mjs` (the ends of the acts), `scenes.mjs <folder>` (a picture of every line), `nemesis.mjs f1..f4` (the fights).
+
 ## Intro movie
 - `js/intro.js` is the movie, drawn live by the game: about 74 seconds, eleven shots, text on screen and no voices. It plays on the first visit (`sb5_intro` in localStorage remembers that), never by itself for people who ask for reduced motion, and again from "Watch the intro" on the start screen. Esc, Enter, Space or a click skips it. It runs into the start screen's own opening.
 - One entry of `SHOTS` is one shot: `d` seconds, `set` (city, orbit or foundry), `say` [from, to, words], `loops` and `snd` from the sound bank, `on(m)` once at the cut, `up(m,t,k,dt)` every frame. It borrows the robots, particles, sun and sky, and `close()` gives them back.
