@@ -33,11 +33,13 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 16px}dt{color:v
 @media(max-width:1000px){#foot{bottom:74px}#toast{top:150px}#top{flex-wrap:wrap;padding:12px 16px 26px}h1{font-size:35px}#secs{order:3;width:100%}#secs button{font-size:17px;padding:8px 12px;flex:1}#pan{width:370px}}
 @media(max-width:700px){#top{gap:8px 14px}#stats{gap:14px}#stats b{font-size:22px}#labels button{font-size:17px;padding:4px 9px 4px 6px;min-height:40px}#labels small{display:none}#pan{width:100%;top:38%;padding:16px 16px 20px}#pan h2{font-size:34px}#marks .t{display:none}#foot{left:16px;right:16px;bottom:70px}#foot h2{font-size:20px}#def span{padding:4px 9px;font-size:13px}#def i{display:none}#acts{left:16px;right:16px;bottom:14px}#acts button{flex:1 1 auto;padding:8px 6px;font-size:17px;white-space:nowrap}#secs button{padding:8px 6px}#secs span{display:none}#toast{top:130px;width:92vw}}
 #def i{font-style:normal}
+#labels .gal{flex-direction:column;background:#0a1013c4;padding:9px 18px 10px;font-size:29px;line-height:1;min-height:84px}#labels .gal i,#act i{display:block;font:600 14px/1.5 "IBM Plex Mono",monospace;color:var(--hot);text-align:left}#labels .gal small{font-size:13px;margin-top:6px}#labels .gal.shut{color:#9a988f}#labels .gal.shut i{color:#9a988f}
+#act{position:fixed;left:6vw;bottom:11vh;z-index:6;max-width:min(860px,86vw);text-shadow:0 2px 22px #000,0 0 6px #000a}#act i{font-size:19px}#act b{display:block;font:700 clamp(56px,8vw,118px)/.95 Rajdhani,sans-serif;letter-spacing:-.02em}#act p{font-size:25px;max-width:34em;margin-top:12px}#act button{display:block;margin-top:18px;text-shadow:none}
 #labels .soon{color:#a5a299;background:#0a1013a8}#labels .soon svg{opacity:.6}#soon{background:#1c2b30;padding:10px 14px}#veil.out{transition:opacity .35s}
 `;
 export const HTML=`<header id="top"><h1>Galactic war</h1><div id="secs"></div><div id="stats"></div></header>
 <div id="labels"></div><div id="marks"></div>
 <section id="foot"><h2 id="footT"></h2><div id="def"></div></section>
 <div id="acts"><button id="bYard">Repair yard</button><button id="bFleet">Fleet and guns</button><button id="bNew">Start over</button><button id="bTitle">Title screen</button></div>
-<div id="brand" hidden><button id="bOut">Back to the galaxy</button></div><aside id="pan" hidden></aside><div id="veil"></div><button id="skip" hidden>Skip</button><div id="toast" role="status" hidden></div>
+<div id="brand" hidden><button id="bOut">Back to the map</button></div><aside id="pan" hidden></aside><div id="veil"></div><button id="skip" hidden>Skip</button><div id="act" role="status" hidden></div><div id="toast" role="status" hidden></div>
 `;
