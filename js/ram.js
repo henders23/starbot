@@ -68,7 +68,7 @@ export function ram(G,op={}){const NAME=op.place==='twin'?'Iron Hearth':op.free=
     if(n===1)captain();if(n===4)getOut();}
   function captain(){if(S.cap)return;S.cap=1;later(1.2,()=>{const e=G.boss=G.spawn('marauder',-114,0,{drop:8});e.hp=e.max*=.62;G.intro(e);G.orders.bonus({text:'Destroy the captain',kill:[e],onDone(){G.stats.captain=1;}});});}
   function getOut(){phase('out');S.left=Math.max(S.left,24);for(const t of panes())t.off=false;give({text:'Jump out of the window',icon:'escape',urgent:true,at:[-79,3,0],label:'Window'});later(.9,()=>G.say('Get off this ship'));}
-  function burst(t){if(S.open)return;S.open=1;G.shake(1);G.slowT=.9;for(const q of panes())later(rnd(.05,.5),()=>q.kill(20,0,0));sc().vent(W.areas[2],-78,5,clamp(t.z,-9,9),1,0,6);G.say('Hull breach');}
+  function burst(t){if(S.open)return;S.open=1;G.shake(1);G.slowT=.9;for(const q of panes())later(rnd(.05,.5),()=>q.kill(20,0,0));sc().vent(W.areas[2],-78,5,clamp(t.z,-9,9),1,0,6);G.sound('windowDive');G.say('Hull breach');}
   const thrust=()=>{phase('smash');S.stage=2;for(const t of ctl())t.off=false;G.checkpoint(2);G.alarm=true;G.sound('alarm');G.shake(1);G.slowT=.5;G.say('Full thrusters');W.plume.visible=true;for(const e of G.enemies)if(e.alive&&!e.boss){e.vx-=9;e.stun=Math.max(e.stun||0,1.2);}for(const D of W.deb)for(const b of D.a)if(b.on){b.vx-=rnd(4,9);b.vy+=rnd(1,3);b.rest=false;}
     later(1.4,()=>give({text:'Smash the controls',sub:'So nobody can turn it round',icon:'break',kill:T.filter(t=>t.o.kind==='ctl')}));};
   // the starbase outside: where it is now, and how far

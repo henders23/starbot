@@ -36,9 +36,10 @@ function hub(){const g=new Geo(.35);g.cyl(0,-.1,0,1.15,.8,1.1,C.skin,SK,{s:14}).
 function finger(){const g=new Geo(.35);g.cyl(0,0,0,.34,.34,.8,C.steel,CH,{rz:HP,s:10}).box(0,.95,0,.62,1.9,.6,C.skin,SK,{b:.14,t:[.75,.8]}).box(0,.95,.34,.3,1.3,.12,C.bone,SK,{b:.04}).cyl(0,1.9,0,.27,.27,.66,C.steel,CH,{rz:HP,s:10});return g.build();}
 function talon(){const g=new Geo(.35);g.box(0,.7,.02,.5,1.45,.5,C.skin2,SK,{b:.12,t:[.72,.72]}).box(0,1.75,-.16,.32,1,.34,C.bone,CH,{b:.08,t:[.6,.6],rx:-.3}).box(0,2.45,-.5,.18,.85,.2,0xd8d2de,CH,{b:.05,t:[.15,.15],rx:-.62}).box(0,.75,-.27,.16,1,.05,C.vio,GL(2),{b:.01});return g.build();}
 function slab(){const g=new Geo(.5);g.box(0,0,0,2.2,.3,1.8,0x5c5f60,SK,{b:.06}).box(.1,-.3,0,1.7,.4,.22,0x2a2c2e,DK).box(-.3,-.3,.3,.22,.4,1.5,0x2a2c2e,DK).cyl(.5,-.4,-.4,.08,.08,1.8,0xa8652a,CH,{rz:1.3,s:7}).cyl(1.2,.05,.6,.05,.05,.9,C.steel,CH,{rz:1.2,s:6}).box(1.1,-.05,-.4,.05,.14,.8,C.hot,GL(1.6),{b:.01});return g.build();}
-// one lid of eight. It hangs from the rim of the socket at the origin and reaches in along +Y
-function lid(){const g=new Geo(.12);for(let i=0;i<4;i++){const y=2.2+i*4.1,wd=12.8*(1-(i+.35)/4.35);g.box(0,y,-i*i*.34+.5,wd,4.7,1.5,i%2?C.skin2:C.skin,SK,{b:.35,t:[.7,1],rx:-i*.13});if(i<3)g.box(0,y+.2,-i*i*.34+1.45,wd*.16,3.4,.9,C.bone,SK,{b:.2,t:[.6,.7],rx:-i*.13});}
-  g.box(0,1.4,1.3,8.6,.5,.4,C.vio,GL(1.6),{b:.05}).cyl(0,0,0,1.1,1.1,11,C.steel,CH,{rz:HP,s:12});return g.build();}
+// one lid of eight, hinged at the origin. Shut, it follows the dome of the eye: +Y runs in toward the middle and +Z faces out
+function lid(){const g=new Geo(.12),N=6;for(let i=0;i<N;i++){const f=(i+.5)/N*1.5,r=17.6*Math.cos(f),z=14.8*Math.sin(f),ty=17.6*Math.sin(f),tz=14.8*Math.cos(f),l=Math.hypot(ty,tz)*1.5/N*1.25,rx=Math.atan2(tz,ty),wd=TAU*r/8,w2=TAU*17.6*Math.cos(Math.min(1.5,f+.25))/8;
+    g.box(0,17.6-r,z,wd*1.03,l,1.1,i%2?C.skin2:C.skin,SK,{b:.3,rx,t:[clamp(w2/wd,.1,1),1]});if(i<N-1)g.box(0,17.6-r-.9*Math.cos(f),z+.9*Math.sin(f)+.3,wd*.2,l*.8,.8,C.bone,SK,{b:.2,rx});if(i===1||i===3)g.box(0,17.6-r-.65*Math.cos(f),z+.65*Math.sin(f)+.2,wd*.8,.35,.5,C.vio,GL(1.8),{b:.05,rx});}
+  g.cyl(0,0,0,1.1,1.1,11,C.steel,CH,{rz:HP,s:12});return g.build();}
 // the body: the eye is at the origin and looks along +Z, everything else is behind it
 export const CROWN=11,ROOT_R=30;
 function body(low){const g=new Geo(.1),seg=low?8:14;
@@ -240,7 +241,7 @@ export class Kraken{
     if(this.g.visible)this.waving(M);
     for(const c of this.loose){const n=c.p.length;c.z.set(0,1,.1);for(let i=0;i<n;i++){u.subVectors(c.p[Math.min(n-1,i+1)],c.p[Math.max(0,i-1)]).normalize();c.z.addScaledVector(u,-c.z.dot(u));if(c.z.lengthSq()<1e-3)c.z.set(.3,.2,1);c.z.normalize();if(c.r[i]<.01)continue;this.matrix(c.p,i,n,-1,c.z,c.r[i],M);if(i===n-1){M.scale(S3.set(1.25,1.25,1.25));this.claw(M,.5+.5*Math.sin(c.t*9),.8);}else this.put('link',M,.8);}}
     for(const b of this.bits)this.put('plate',M.compose(b.p,b.q,S3.setScalar(b.s*Math.min(1,b.t))),1);for(const s of this.slabs)this.put('slab',M.compose(s.p,s.q,S3.setScalar(s.s)),1);
-    if(this.g.visible&&!this.burstOn){const e=this.eye;for(let i=0;i<8;i++){const a=i*TAU/8,k=clamp(e.lidA*1.12-(i%2)*.1,0,1);M.makeRotationZ(-a).multiply(mA.makeTranslation(0,17.4,2)).multiply(mB.makeRotationX(lerp(Math.PI+.5,1.15,k)*1)).premultiply(this.g.matrixWorld);this.put('lid',M,1+e.r.flash*.6);}}
+    if(this.g.visible&&!this.burstOn){const e=this.eye;for(let i=0;i<8;i++){const a=i*TAU/8,k=clamp(e.lidA*1.12-(i%2)*.1,0,1);M.makeRotationZ(-a).multiply(mA.makeTranslation(0,17.4,2)).multiply(mB.makeRotationZ(Math.PI)).multiply(m4.makeRotationX(k*2.15)).premultiply(this.g.matrixWorld);this.put('lid',M,1+e.r.flash*.6);}}
     for(const k in this.im){const m=this.im[k];m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;}}}
 }
 

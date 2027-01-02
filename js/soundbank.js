@@ -13,6 +13,14 @@ async function fetchAsset(file){
   if(!r.ok)throw Error(file+' '+r.status);
   return r;
 }
+// On the playable link short sounds share files: 'pack1.mp3#start-end' (tools/pack_audio.mjs).
+const packs={};
+async function fetchSound(file){
+  const [name,range]=file.split('#');
+  if(!range)return (await fetchAsset(name)).arrayBuffer();
+  const all=await(packs[name]??=fetchAsset(name).then(r=>r.arrayBuffer()).catch(e=>{delete packs[name];throw e;}));
+  return all.slice(...range.split('-').map(Number));
+}
 export class SoundBank{
   constructor(audio){
     this.audio=audio;
@@ -30,7 +38,7 @@ export class SoundBank{
     const b=this.entries[name];
     if(!b)return;
     b.raw??=[];
-    return b.raw[i]??=fetchAsset(b.files[i]).then(r=>r.arrayBuffer())
+    return b.raw[i]??=fetchSound(b.files[i])
       .catch(e=>{console.warn('Missing sound',name,e);return null;});
   }
   async load(name,i=0){
@@ -146,7 +154,7 @@ export class SoundBank{
       if(y.welding||y.yard.torchOn)want('weldLoop',null,y.welding?.85:.29);
     }else if(active){
       const space=G.space.on;
-      want(space?'ambSpace':G.mode==='dinos'?'ambPit':this.hum(G.world,G.world.roomAt(p.x,p.z)));
+      want(space?'ambSpace':/^(dinos|gladiator)$/.test(G.mode)?'ambPit':this.hum(G.world,G.world.roomAt(p.x,p.z)));
       if(p.spinG>.08)want('spinLoop',null,p.spinG,.5+p.spinG*.5);
       if(p.alive&&p.hp<p.max*.22)want('lowHull');
       if(G.ars.held)want('gravHold');

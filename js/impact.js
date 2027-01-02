@@ -26,7 +26,7 @@ export class Impact{
     document.body.classList.add('cin');G.slowOn=false;G.cin=(cam,rdt)=>this.camera(cam,rdt);this.move(0);
     const E=(t,f)=>this.ev.push({t,f}),L=(x,y,z)=>[this.at.x+x,this.at.y+y,this.at.z+z],ring=(...a)=>this.wave(...a);
     // the bow meets the ring
-    E(0,()=>{this.hit=true;base.ram();G.space.flash=.7;G.shake(1);G.slowT=1.1;this.fire(...L(-1130,0,0),210,3.4);ring(L(-1120,0,0),X,1500,2.4,[1.4,.8,.45],1);this.boom(1.6);});
+    E(0,()=>{this.hit=true;base.ram();G.space.flash=.7;G.shake(1);G.slowT=1.1;G.sound('shipSnap');this.fire(...L(-1130,0,0),210,3.4);ring(L(-1120,0,0),X,1500,2.4,[1.4,.8,.45],1);this.boom(1.6);});
     E(.5,()=>this.fire(...L(-980,30,60),150,2.8));E(1.2,()=>this.fire(...L(-780,-20,-50),130,2.6));E(1.9,()=>this.fire(...L(-560,10,40),150,2.8));
     // into the keep
     E(2.75,()=>{G.space.flash=.6;G.shake(1);this.boom(1.6);this.fire(...L(-235,20,0),300,4);ring(L(-240,20,0),X,1400,2,[1.5,.75,.35],1);});
@@ -36,7 +36,7 @@ export class Impact{
     for(const[t,x,y,z,r]of[[4.7,80,260,-120,150],[5,-120,-130,-90,160],[5.3,60,420,40,140],[5.6,-60,560,-30,130],[5.85,40,720,20,120]])E(t,()=>{this.fire(...L(x,y,z),r,2.6);G.shake(.5);this.boom(.9);});
     // the lights go out, everything is drawn in, and for a moment it is quiet
     E(this.d.draw,()=>{this.dark=1;G.slowT=.9;ring(L(0,40,0),new THREE.Vector3(0,1,0),1500,.8,[.5,.8,1.5],-1);});
-    E(this.d.end,()=>{this.dark=2;G.space.flash=1;G.slowT=1.7;G.freeze(.1,1);G.shake(1);this.boom(2.4);for(const r of[.6,1.1])setTimeout(()=>this.boom(2),r*1000);
+    E(this.d.end,()=>{this.dark=2;G.space.flash=1;G.slowT=1.7;G.freeze(.1,1);G.shake(1);G.sound('finalBlast');this.boom(2.4);for(const r of[.6,1.1])setTimeout(()=>this.boom(2),r*1000);
       this.fire(...L(0,40,0),820,7.5,1.3);for(let i=0;i<7;i++){const a=i*.9+.3;this.fire(...L(Math.sin(a)*rnd(380,620),rnd(-120,260),Math.cos(a)*rnd(380,620)),rnd(220,330),rnd(4,6));}
       ring(L(0,20,0),new THREE.Vector3(.14,1,.1).normalize(),7600,5.2,[1.5,1.05,.8],1,5);ring(L(0,20,0),new THREE.Vector3(.1,1,.3).normalize(),4200,4.2,[.5,.8,1.7],1,3);this.shell(L(0,40,0),5200,3.4);this.aim();G.world.damage+=48e6;});
     E(this.d.end+1,()=>this.fire(...L(40,60,0),760,10,.45));

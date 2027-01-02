@@ -114,7 +114,8 @@ function script(G){
   const ringing=dt=>{for(let i=rings.length-1;i>=0;i--){const g=rings[i],q=p();g.r+=dt*85;const d=Math.hypot(q.x-g.at.x,q.y-g.at.y,q.z-g.at.z);if(!g.hit&&g.r>d){g.hit=1;const f=clamp(1.3-d/190,.15,1);q.vx+=(q.x-g.at.x)/d*52*f;q.vy+=(q.y-g.at.y)/d*52*f;q.vz+=(q.z-g.at.z)/d*52*f;if(!(sc().bt>0))q.hurt(13*f,g.at.x,g.at.z);G.shake(.5);}if(g.r>260)rings.splice(i,1);}};
   const air=(n,k)=>{const q=p();for(let i=0;i<n;i++){const a=rnd(TAU);sc().spawn(pick(k),q.x+Math.cos(a)*rnd(26,44),q.y+rnd(-14,22),q.z+Math.sin(a)*rnd(26,44));}};
   // ---- panes of the great window ----
-  const panes=()=>{const g=()=>new Geo(1).box(0,0,0,3.9,8.9,.08,0xffffff,[0,.1,0],{b:.01});for(let i=0;i<9;i++)T.push(new Target(G,{kind:'pane',raw:1,n:'Window',at:[128+i*4,5.1,-20],h:[2,4.5,.12],hp:60,glass:1,geo:g(),mat:W.mGlass,pts:45000}));};
+  const glass=W.mGlass.clone();glass.opacity=.05;glass.envMapIntensity=.2;
+  const panes=()=>{const g=()=>new Geo(1).box(0,0,0,3.9,8.9,.08,0xffffff,[0,.1,0],{b:.01});for(let i=0;i<9;i++)T.push(new Target(G,{kind:'pane',raw:1,n:'Window',at:[128+i*4,5.1,-20],h:[2,4.5,.12],hp:60,glass:1,geo:g(),mat:glass,pts:45000}));};
   const BT=[];const buttons=()=>{for(const z of GZ){const m=new THREE.Mesh(button().build(),W.mProp);m.position.set(103.6,0,z);m.castShadow=true;W.scene.add(m);BT.push({z,m,used:false,c:W.solid(103,0,z-.6,104.2,1.1,z+.6,{})});}};
   // ---- a main gun goes off ----
   const fire=g=>{g.used=true;const n=BT.filter(b=>b.used).length,z=g.z;G.sound('tele',null,1.5);G.sound('coreOpen');g.m.position.y=-.35;for(let i=0;i<5;i++)later(i*.14,()=>{G.fx.add(P.GLOW,124,4.2,z,0,0,0,.16,.5+i*.5,3,2+i*2,5+i*2,9);G.fx.light(122,4.5,z,0x50b0ff,70+i*50,.2,22);});
@@ -126,7 +127,9 @@ function script(G){
   const waving=dt=>{const q=p();for(let i=waves.length-1;i>=0;i--){const g=waves[i];g.r+=dt*13;for(let k=0;k<3;k++)G.fx.add(P.RING,-2,.12+k*.22,0,0,0,0,.05,g.r-k*.15,g.r-k*.15,3.5,1.4,.4,.8);for(let k=0;k<3;k++){const a=rnd(TAU);G.fx.add(P.FIRE,-2+Math.cos(a)*g.r,.3,Math.sin(a)*g.r,0,1.5,0,.35,.5,1.1,2.4,2.4,2.4,.8);}const d=Math.hypot(q.x+2,q.z);if(!g.hit&&Math.abs(d-g.r)<.9){if(q.y<.7&&!q.dive){g.hit=1;q.hurt(15,-2,0);q.vx+=(q.x+2)/d*9;q.vz+=q.z/d*9;q.vy=4;}}if(g.r>27)waves.splice(i,1);}};
   const coil=(s,r,y1,turns)=>{const L=[[-2+s*13,18,s*9],[-2+s*10,12.6,s*7]];for(let i=0;i<=26;i++){const k=i/26,a=s*.6+k*turns*TAU*s;L.push([-2+Math.cos(a)*r*(s>0?1:-1)*1,lerp(11.6,y1,k),Math.sin(a)*r]);}return L;};
   const coreArms=()=>{for(const[s,r,n]of[[1,3.9,'Upper arm'],[-1,5.6,'Outer arm']]){const path=coil(s,r,s>0?4.2:2.6,s>0?1.7:1.35);K.arm({name:n,path,hint:q=>V(-2-q.x,0,-q.z).normalize(),r0:1.05,r1:.55,jointAt:s>0?22:27,grow:2.6,beat:s>0?5.5:7,hp:1000,plate:520,span:24,sway:.14,crush,dead:()=>{wound(-.05);K.tally.aC=K.live(a=>a.wound).length*.5;const at=[path[1][0],15,path[1][2]];seal([at[0],14.8,at[2]],[0,-1,0],2.5);}});}};
-  const wraps=()=>{const X=[[1,1.15,'Arm one'],[4,.95,'Arm two'],[7,1.05,'Arm three'],[10,.9,'Arm four']];X.forEach(([i,turns,name],n)=>{const path=K.wrap(ship(),i,{x0:112,x1:-150+n*36,turns:n%2?-turns:turns,r:5.5});let s=0,j=0;const c=new THREE.CatmullRomCurve3(path.map(q=>V(...q)),false,'centripetal'),Lq=c.getPoints(260);for(let k=1;k<Lq.length;k++){s+=Lq[k].distanceTo(Lq[k-1]);if(!j&&Lq[k].x<158+n*5)j=s;}
+  // the four arms round the hull. Their lines are worked out while loading, and the plating under them bends (Ship.grip)
+  const X=[[1,1.15,'Arm one'],[4,.95,'Arm two'],[7,1.05,'Arm three'],[10,.9,'Arm four']];K.place(FRONT,[-1,0,0]);const PATH=X.map(([i,turns],n)=>K.wrap(ship(),i,{x0:112,x1:-150+n*36,turns:n%2?-turns:turns,r:5.5})),DENT=PATH.map(L=>L.filter(q=>q[0]<=112).map(q=>V(...q)));let bend=0;ship().gripPrep?.(DENT.map(L=>[L,4]));K.place(WIN,[0,0,1]);
+  const wraps=()=>{X.forEach(([i,turns,name],n)=>{const path=PATH[n];let s=0,j=0;const c=new THREE.CatmullRomCurve3(path.map(q=>V(...q)),false,'centripetal'),Lq=c.getPoints(260);for(let k=1;k<Lq.length;k++){s+=Lq[k].distanceTo(Lq[k-1]);if(!j&&Lq[k].x<158+n*5)j=s;}
       K.wave[i]=0;const a=K.arm({name,path,hint:q=>V(0,-4-q.y,-q.z).normalize(),r0:4.6,r1:2.3,jointAt:j,air:true,span:60,rad:5,axis:V(0,-4,0),beat:6+n,grow:.01,hp:1500,plate:900,sway:.3,base:o=>K.socket(i,o),crush:()=>{wound(.012);if(Math.random()<.6){const q=a.pt[clamp(a.N*.55+rnd(-9,9)|0,0,a.N-1)];sc().blast(q.x,q.y,q.z,rnd(6,11),{safe:1});ship().punch(q.x,q.y,q.z,10,12);}G.sound('krakCrush',null,.6);},dead:()=>{wound(-.04);armOff(i);}});});};
   const armOff=()=>{const n=K.live(a=>a.wound).length;K.tally.aO=n/4;G.say(['It has let go','One arm left','Two arms left','Three arms left'][n]);S.stun=3;bt=Math.min(bt,.01);K.eye.lid=0;later(2.5,()=>{if(S.ph==='arms')K.eye.lid=.35;});
     if(n===2)later(1.8,()=>{G.sound('wingTear');G.say('It tore the left side off');ship().breakOff('podL');G.shake(1);G.slowT=.8;wound(.06);});if(n)air(Math.round(2*foes),['trooper','hunter','wasp']);};
@@ -200,7 +203,7 @@ function script(G){
         for(let i=0;i<4;i++)fx.add(P.SMOKE,q.x+rnd(-12,25),rnd(.5,10),q.z+rnd(-9,9),rnd(35,60),0,0,.6,.5,1.6,.5,.52,.55,.25);for(let i=0;i<3;i++)fx.add(P.SPARK,q.x+rnd(-6,25),rnd(.5,9),q.z+rnd(-8,8),rnd(40,70),0,0,.5,.03,.01,5,5.5,6,.6);if((S.n=(S.n||0)-dt)<0){S.n=.07;for(const o of W.props)if(o.alive&&!o.fixed&&!o.hurt&&o.x>q.x-6&&o.x<q.x+26&&Math.random()<.35){W.kill(o,40,6,rnd(-5,5));break;}W.chunk(q.x+rnd(3,18),rnd(1,8),q.z+rnd(-7,7),rnd(30,55),rnd(-2,3),rnd(-3,3),rnd(.2,.9),0x5c5f60,1);}
         if(q.x>134){uncin();outside();q.vx=14;face(FRONT[0],6,0);G.checkpoint(4);save();}}
       // ---- outside ----
-      else if(ph==='arms'){if(!sc().on)sc().enter();const a=K.live(x=>x.wound);goal('Cut it off the ship',`${a.length} arm${a.length>1?'s':''} holding on. Dive to boost`,a.map(x=>x.mark),1-a.reduce((s,x)=>s+x.mark.hp/x.mark.max,0)/4);wound(dt*.0012*a.length);if(S.stun<=0)beaming(dt);ringing(dt);if(S.sp<0&&n<Math.round(4*foes)){S.sp=rnd(7,10);air(2,['trooper','hunter','trooper','wasp']);}
+      else if(ph==='arms'){if(bend<4){bend=Math.min(4,bend+dt*.8);for(const L of DENT)ship().grip?.(L,4,bend);}if(!sc().on)sc().enter();const a=K.live(x=>x.wound);goal('Cut it off the ship',`${a.length} arm${a.length>1?'s':''} holding on. Dive to boost`,a.map(x=>x.mark),1-a.reduce((s,x)=>s+x.mark.hp/x.mark.max,0)/4);wound(dt*.0012*a.length);if(S.stun<=0)beaming(dt);ringing(dt);if(S.sp<0&&n<Math.round(4*foes)){S.sp=rnd(7,10);air(2,['trooper','hunter','trooper','wasp']);}
         if(!a.length){S.ca=(S.ca||0)+dt;if(S.ca>2.4)openEye();}}
       else if(ph==='eye'){const e=K.eye;if(!sc().on)sc().enter();goal('Kill the eye',e.lidA>.5?'It is open. Fire everything':'It is hiding. Wait for it',K.eye.mark,1-e.hp/e.max);beaming(dt);ringing(dt);S.blink=(S.blink||0)-dt;
         if(!sw&&S.blink<0&&bt<=0){if(e.lid>0){if(S.t>9+rnd(4)&&bcd>2){e.lid=0;S.blink=2;}}else{e.lid=1;S.t=0;S.blink=5;}}
@@ -217,7 +220,7 @@ function script(G){
   function b0(){return S.bow.p.clone();}
   function ripped(){go('rip');S.bow=null;W.dA.locked=true;G.slowOn=false;const q=p();q.x=Math.min(q.x,116);S.a0.cut(true);S.a0.gone=true;S.a0.hide=true;K.loose.length=0;S.kp=[212,62,-112];put(S.kp,[-.25,-.5,.85]);K.eye.lid=1;K.reach=1;K.wantPup=.2;G.sound('krakWrap',null,1.3);G.sound('krakRoar');
     S.grab=[[5,158,1],[7,186,1],[4,232,1]].map(([i,x,s])=>{K.wave[i]=0;const a=K.socket(i).toArray(),L=[a,K.socket(i,V(),22).toArray()],a0=-2.2;for(let k=0;k<=20;k++){const q=a0+k/20*TAU*.95,rz=lerp(60,40,clamp((x-150)/90,0,1)),ry=lerp(44,30,clamp((x-150)/90,0,1));L.push([x+k*1.2,-14+Math.cos(q)*ry,Math.sin(q)*rz]);}return K.arm({name:'',path:L,hint:q=>V(0,-14-q.y,-q.z).normalize(),r0:4.4,r1:2.4,air:true,span:10,rad:5,grow:.01,k:1,sway:.2,beat:1.2});});for(const a of S.grab)a.shy=true;
-    cin(6.5,(c,k,t)=>{const a=smooth(0,1,k);c.position.set(lerp(60,-10,a),lerp(95,120,a),lerp(265,330,a));c.lookAt(lerp(150,190,a),lerp(5,30,a),lerp(-20,-30,a));c.fov=lerp(56,62,a);});}
+    cin(6.5,(c,k,t)=>{const a=smooth(0,1,k);c.position.set(lerp(95,20,a),lerp(50,88,a),lerp(178,262,a));c.lookAt(lerp(168,186,a),lerp(18,30,a),lerp(-40,-40,a));c.fov=lerp(56,62,a);});}
   function outside(){go('arms');S.stage=4;G.calm=false;G.alarm=true;const q=p();sc().enter();put(FRONT,[-1,0,0]);K.place(FRONT,[-1,0,0]);K.shown=true;K.eye.lid=.35;K.eye.heat=.15;K.reach=.4;K.wave.fill(.85);K.carry=0;K.tally.aO=1;for(const r of[R,C,A]){r.grav=undefined;}A.grav=false;wraps();bcd=6;S.sp=6;G.say('Get it off the ship');G.sound('krakRoar',null,1.2);
     G.orders.bonus({text:'Save more than half the ship'});}
   function openEye(){go('eye');S.third=0;const e=K.eye;e.hp=Math.min(e.hp,e.max);e.floor=.66;e.join();e.lid=1;e.heat=.5;K.reach=1;S.blink=6;bcd=3;S.sp=5;pulse();G.say('Everything into the eye');G.sound('krakEye',null,1.5);
@@ -225,7 +228,7 @@ function script(G){
 }
 
 export default {
-  map,script,load:async G=>{if(!await G.hull('escort'))throw new Error('The ship did not load');},
+  map,script,same:true,load:async G=>{if(!await G.hull('escort'))throw new Error('The ship did not load');},
   sounds:/^(krak|loaderGo|bowTear|airRush|wingTear|shipSnap|tailTear|podBreak|turretFire|lockGo|hullGroan|airBack|coolantGo|reactorLoop|windowDive|finalBlast|ambSpace|thrust|hullStep|hullHit|clampOn|crateBurst|rexJaw)/,
   won:'Kraken destroyed',lost:G=>G.mission?.S.hull<=0?'Your ship was crushed':'Scrapped',pay:['Kraken destroyed',1500],
   feat:G=>[`${Math.round((G.stats.ship??0)*100)}% of your ship left`,clamp(G.stats.ship??0,0,1)],
