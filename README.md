@@ -22,7 +22,7 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 - tex/: scanned metal and floor surfaces, loaded by `loadSurfaces` in js/gfx.js before the game starts
 - js/kit.js, js/geo.js: scenery and geometry builders
 - js/robots.js: weapons, the wheel enemy, robot parts and animation. js/fx.js: particles. js/audio.js and js/soundbank.js: spatial effects, looping ambience, adaptive music and the synthesis fallback
-- [audio/CREDITS.md](audio/CREDITS.md) and [audio/sounds.json](audio/sounds.json): sources, playback settings and files for [the sound list](docs/sound-list.md). Publish the audio folder with the game. Run `node audio.mjs` in test/ to check playback in Chrome.
+- [audio/CREDITS.md](audio/CREDITS.md) and [audio/sounds.json](audio/sounds.json): sources, playback settings and files for [the sound list](docs/sound-list.md). The claude.ai link holds at most 512 files, so there send link/audio/ (made by `node tools/pack_audio.mjs`) plus the single files it lists, as audio/. Anywhere else, use the audio folder as it is. Run `node audio.mjs` in test/ to check playback in Chrome.
 
 `test/bot.mjs` plays a mode automatically. In `test/`, run `npm install`, then `node bot.mjs capture 300 normal`. Needs Chrome.
 
