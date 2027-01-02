@@ -8,6 +8,7 @@ import {mission,loadMission,QUICK} from './missions/index.js';
 import {Air} from './air.js';
 import {Mates,ScrapArms} from './mates.js';
 import {War,FREE} from './war.js';
+import {Story} from './story/index.js';
 import {Space} from './space.js';
 import {loadHull,loadBreaks,HULL} from './breakup.js';
 import {Arrival,loadBurst} from './arrival.js';
@@ -54,7 +55,7 @@ class Game{
     this.pickGeo();
     this.I={mx:0,mz:0,fire:false,aim:false,nade:false,shock:false};this.keys={};this.time=0;this.ts=1;this.state='menu';this.mode='capture';this.op=FREE;this.cp=0;this.best=store.get('best',{});
     this.shakeV=0;this.kick=0;this.camD=3.4;this.camP=new THREE.Vector3();this.cin=null;this.hurtA=0;this.slowA=0;this.stats={};this.diff=DIFF[this.opt.diff]||DIFF.normal;
-    this.cls={};this.orders=new Orders(this);this.ui=new Hud(this);this.photos=new Photos(this);this.grudge=new Grudge(this);this.daily=new Daily(this);this.honours=new Honours(this);this.load('capture');this.garage=new Garage(this);this.war=new War(this);this.start=new Start(this);this.movie=new Movie(this);this.title();this.input();this.menus();
+    this.cls={};this.orders=new Orders(this);this.ui=new Hud(this);this.photos=new Photos(this);this.grudge=new Grudge(this);this.daily=new Daily(this);this.honours=new Honours(this);this.load('capture');this.garage=new Garage(this);this.story=new Story(this);this.war=new War(this);this.start=new Start(this);this.movie=new Movie(this);this.title();this.input();this.menus();
     addEventListener('resize',()=>{this.g.resize();});
     this.last=performance.now();this.ft=16;this.ftN=0;
     this.g.r.compile(s,this.cam);requestAnimationFrame(t=>this.loop(t));$('boot').remove();
@@ -74,13 +75,13 @@ class Game{
   // a camera move far outside the ship, where there is no room and no gravity
   get far(){return!!this.cin&&!(this.arr&&!this.arr.ctl);}
   // ---- menus ----
-  title(){this.state='menu';this.op=FREE;this.war.label();document.body.className='menu';$('menu').hidden=false;$('hud').hidden=true;$('over').hidden=true;$('pause').hidden=true;$('perks').hidden=true;
+  title(){this.state='menu';this.story.teller.stop();this.op=FREE;this.war.label();document.body.className='menu';$('menu').hidden=false;$('hud').hidden=true;$('over').hidden=true;$('pause').hidden=true;$('perks').hidden=true;
     if(this.mode!=='capture'||this.cp||this.world.damage)this.load('capture');const p=this.player;p.x=10;p.z=-7.4;p.yaw=-.5;p.relaxed=true;this.cp=0;
     const b=this.best;$('best').textContent=[b.time&&`Best capture: ${fmt(b.time)}`,b.wave&&`Best survival: wave ${b.wave}`].filter(Boolean).join('. ');document.exitPointerLock?.();this.movie.due?this.movie.open():this.start.open();}
   // start a mission whose code is already loaded. op says where on the war map it is; see js/missions/README.md
   begin(mode,cp=0,op=cp?this.op:FREE){this.movie.close();this.start.close();this.snd.start();this.cp=cp;this.op=op;this.setDiff();const keep=cp&&this.player?this.player:null,dmg=cp?this.world.damage:0,st=cp?this.stats:null;
     this.load(mode);if(!cp)this.photos.clear();if(st){this.stats=st;this.world.damage=dmg;}this.state='play';if(!op.free)this.war.equip(this.player,op,cp);this.mission.start(cp);if(!cp&&!op.free&&this.def.arrive&&!this.arr)this.arrive(this.def.arrive);if(keep)this.player.ammo=keep.ammo.map((a,i)=>({m:GUNS[i].mag,r:Math.max(a.r,GUNS[i].res||0)}));
-    for(const i of['menu','over','pause','perks'])$(i).hidden=true;$('hud').hidden=false;document.body.className='play';this.lock();this.ui.start();this.camP.set(0,0,0);
+    for(const i of['menu','over','pause','perks'])$(i).hidden=true;$('hud').hidden=false;document.body.className='play';this.lock();this.ui.start();this.story.begin(cp);this.camP.set(0,0,0);
     if(!cp&&this.def.opening)this.say(this.def.opening);}
   // load a mission's code and models if needed, then start it
   async play(id,op=FREE){await loadMission(id,this,op);this.begin(id,0,op);}
@@ -92,7 +93,7 @@ class Game{
   pause(){if(this.state!=='play')return;this.sound('pauseOn');this.state='pause';$('bQuit').textContent=this.op.free?'Quit to title':'Leave for the war map';$('pause').hidden=false;this.I.fire=this.I.aim=false;this.keys={};document.exitPointerLock?.();}
   resume(){this.sound('pauseOff');$('pause').hidden=true;$('opts').hidden=true;this.state='play';this.lock();this.last=performance.now();}
   checkpoint(n){if(n>0&&n!==this.cp){this.edge.n=99;this.cp=n;if(this.player.alive)this.player.hp=Math.max(this.player.hp,70);}}
-  die(){this.grudge.lost();this.sound('playerDie');this.sound('musLose');this.state='dead';this.hitStop=0;this.overT=2.2;}
+  die(){this.story.died();if(!this.story.foe?.alive)this.grudge.lost();this.sound('playerDie');this.sound('musLose');this.state='dead';this.hitStop=0;this.overT=2.2;}
   win(){this.sound('musWin');this.state='won';this.overT=.6;const t=this.stats.t;if(this.mode!=='capture')return;if(!this.best.time||t<this.best.time){this.best.time=t;store.set('best',this.best);}}
   over(){const won=this.state==='won',s=this.stats,sv=this.mode==='survive';this.state='over';document.exitPointerLock?.();if(sv){const w=this.mission.S.wave-1;if(w>(this.best.wave||0)){this.best.wave=w;store.set('best',this.best);}}
     const D=this.def,war=!this.op.free;const end=won?D.won:D.lost;$('overT').textContent=(typeof end==='function'?end(this):end)||(won?'Mission complete':'Scrapped');
@@ -275,7 +276,7 @@ class Game{
   darkness(rdt){const d=this.dark;if(!d)return 0;if(this.state==='pause'||this.state==='perk')rdt=0;else if(this.state!=='play'){this.dark=null;return 0;}this.player.inv=Math.max(this.player.inv||0,.3);d.t+=rdt;if(d.f){if(d.t>=d.out){const f=d.f;d.f=null;d.t=0;f();this.seen=false;this.glide=null;}return Math.min(1,d.f?d.t/d.out:1);}if(d.t>=d.in)this.dark=null;return 1-smooth(.1,1,d.t/d.in);}
   // Burning eyes, drawn over smoke and fire so you always know where they are and which way they look. They flare white just before a shot.
   eyes(){const c=this.cam.position;for(const e of this.enemies){if(!e.alive||e.out||e.ghost||!e.r.o||e.r.hide.head)continue;const o=e.r.o.head||e.r.o.body;if(!o)continue;const m=o.matrixWorld.elements,a=e.aim,l=Math.hypot(a.x,a.z)||1,fx=a.x/l,fz=a.z/l,cx=c.x-m[12],cz=c.z-m[14],d=Math.hypot(cx,cz)||1,f=(cx*fx+cz*fz)/d;if(f<-.1)continue;
-      const k=(e.r.root.scale.x||1)*(e.boss?1.5:1),far=clamp(d/12,1,3.2),hot=e.wind>0,i=(e.state==='idle'?.35:hot?1.7:1)*clamp(f*2+.4,0,1),w=.085*k*far**.5,h=e.r.o.head?.05:.0,g=e.hack>0?[.5,7,1.6]:hot?[9,6,3.4]:[9,1.1,.2],x=m[12]+fx*.17*k,y=m[13]+h*k,z=m[14]+fz*.17*k;
+      const k=(e.r.root.scale.x||1)*(e.boss?1.5:1),far=clamp(d/12,1,3.2),hot=e.wind>0,i=(e.state==='idle'?.35:hot?1.7:1)*clamp(f*2+.4,0,1),w=.085*k*far**.5,h=e.r.o.head?.05:.0,g=e.hack>0?[.5,7,1.6]:hot?[9,6,3.4]:e.eye||[9,1.1,.2],x=m[12]+fx*.17*k,y=m[13]+h*k,z=m[14]+fz*.17*k;
       for(const s of[-1,1])this.fx.streak(x+fz*.055*k*s,y,z-fx*.055*k*s,fz*w*s,.012*s*0,-fx*w*s,.016*k*far,g[0]*i,g[1]*i,g[2]*i);}}
   // ---- HUD ----
   hud(rdt){this.orders.draw(rdt);this.ui.draw(rdt);const set=(i,t)=>{const e=$(i);if(e.textContent!==t)e.textContent=t;};
@@ -291,11 +292,12 @@ class Game{
     const p=this.player,W=this.world,I=this.I,act=this.state==='play'||this.state==='dead'||this.state==='won';
     if(this.state==='pause'||this.state==='perk'||this.state==='over'){this.present(0,rdt);return;}
     // time control
-    let ts=1;if(this.state==='play'){const dv=p.dive?.paid&&!(p.dive.land&&p.dive.t>.35);if(this.slowOn){p.focus-=rdt/(6.5*p.mod.focus);if(p.focus<=0){p.focus=0;this.slowOn=false;this.sound('slowoff');}}else p.focus=Math.min(1,p.focus+rdt*.012);if(this.slowOn||dv)ts=.3;if(this.edge.on)ts=.22;this.edge.update(rdt);this.grudge.update(rdt);
+    let ts=1;if(this.state==='play'){const dv=p.dive?.paid&&!(p.dive.land&&p.dive.t>.35);if(this.slowOn){p.focus-=rdt/(6.5*p.mod.focus);if(p.focus<=0){p.focus=0;this.slowOn=false;this.sound('slowoff');}}else p.focus=Math.min(1,p.focus+rdt*.012);if(this.slowOn||dv)ts=.3;if(this.edge.on)ts=.22;this.edge.update(rdt);if(!this.story.foe)this.grudge.update(rdt);
       if(this.hitStop>0){this.hitStop-=rdt;ts=.06;}if(this.finalT>0){this.finalT-=rdt;ts=this.fin?.ts||.14;if(this.finalT<=0)this.camP.set(0,0,0);}}
     if(this.slowT>0&&this.state==='play'){this.slowT-=rdt;ts=Math.min(ts,.32);}
     if(this.state==='dead')ts=.25;else if(this.state==='won')ts=.4;
     this.ts=damp(this.ts,ts,ts<this.ts?16:7,rdt);const slow=clamp((1-this.ts)/.7,0,1);this.slowA=damp(this.slowA,slow,12,rdt);this.snd.slow(this.ts,this.space.on?Math.max(slow,.31):slow);if(this.slowA>.5){this.beat=(this.beat||0)-rdt;if(this.beat<0){this.beat=.85;this.sound('beat');}}
+    if(act)this.story.teller.tick(rdt);if(this.state==='play')this.story.update(rdt);
     const dt=this.dt=rdt*this.ts*(this.twist?.ts||1),pdt=this.state==='menu'?rdt:rdt*Math.min(1,this.ts*(this.ts<.9?1.35:1));this.time+=dt;
     if(act){if(this.state==='play'){this.stats.t+=rdt;if(!this.cin)this.player.calm-=this.stats.shots?rdt*2.5:rdt;}Object.assign(I,this.axes());
       for(let i=this.dly.length-1;i>=0;i--)if((this.dly[i].t-=rdt)<=0)this.dly.splice(i,1)[0].f();
