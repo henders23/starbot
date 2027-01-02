@@ -13,6 +13,14 @@ async function fetchAsset(file){
   if(!r.ok)throw Error(file+' '+r.status);
   return r;
 }
+// On the playable link short sounds share files: 'pack1.mp3#start-end' (tools/pack_audio.mjs).
+const packs={};
+async function fetchSound(file){
+  const [name,range]=file.split('#');
+  if(!range)return (await fetchAsset(name)).arrayBuffer();
+  const all=await(packs[name]??=fetchAsset(name).then(r=>r.arrayBuffer()).catch(e=>{delete packs[name];throw e;}));
+  return all.slice(...range.split('-').map(Number));
+}
 export class SoundBank{
   constructor(audio){
     this.audio=audio;
@@ -30,7 +38,7 @@ export class SoundBank{
     const b=this.entries[name];
     if(!b)return;
     b.raw??=[];
-    return b.raw[i]??=fetchAsset(b.files[i]).then(r=>r.arrayBuffer())
+    return b.raw[i]??=fetchSound(b.files[i])
       .catch(e=>{console.warn('Missing sound',name,e);return null;});
   }
   async load(name,i=0){
