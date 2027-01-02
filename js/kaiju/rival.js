@@ -44,7 +44,7 @@ export const SZ=1.2;addKind('harbour',build,1,SZ);
 
 const ACT={sweep:{T:2.1,w:.85},slam:{T:1.7,w:.75},rain:{T:2.6,w:.5},toss:{T:2,w:.9},ram:{T:2.5,w:.8},roar:{T:2,w:.3}};
 export class Rival{
-  constructor(G,K,x,z){this.G=G;this.K=K;this.r=G.bots.make('harbour');this.n='harbour';this.t={boss:'The Harbourmaster',h:3};const k=(G.diff.hp||1)*(G.op.bossHp||1);this.hp=this.max=6200*k;const q=(nm,hp,...j)=>({nm,hp:hp*k,max:hp*k,j});this.parts={claw:q('Claw',1000,'uaL','faL'),ball:q('Wrecking ball',1000,'uaR','faR','ball'),podL:q('Left missiles',520,'podL'),podR:q('Right missiles',520,'podR'),door:q('Bow plate',1500,'door')};
+  constructor(G,K,x,z){this.G=G;this.K=K;this.r=G.bots.make('harbour');this.n='harbour';this.t={boss:'The Harbourmaster',h:3};const k=(G.diff.hp||1)*(G.op.bossHp||1);this.hp=this.max=5000*k;const q=(nm,hp,...j)=>({nm,hp:hp*k,max:hp*k,j});this.parts={claw:q('Claw',1000,'uaL','faL'),ball:q('Wrecking ball',1000,'uaR','faR','ball'),podL:q('Left missiles',520,'podL'),podR:q('Right missiles',520,'podR'),door:q('Bow plate',1500,'door')};
     Object.assign(this,{x,y:0,z,yaw:Math.PI,vx:0,vz:0,h:3.4,rad:.65,alive:true,awake:false,rise:1,act:null,cd:2,stag:0,hit:null,cr:0,ln:0,tw:0,ph:0,dead:0,y0:-3.4});
     this.bp=new THREE.Vector3(x-1,1,z);this.bv=new THREE.Vector3();this.arm=[new THREE.Vector3(),new THREE.Vector3()];this.ft=[];for(const s of[1,-1])this.ft.push({s,x:x+s*.36,z,y:0,t:1,fx:0,fz:0,tx:0,tz:0});this.r.hide.core=false;}
   get cy(){return this.y+2.2;}

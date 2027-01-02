@@ -29,10 +29,12 @@ export function outdoor(w,biome,o){const B=BIOME[biome],[W,D]=o.size,hx=W/2,hz=D
   for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const k=j*(n+1)+i,x=K[i],z=K[j];p[k*3]=x;p[k*3+1]=hgt(x,z);p[k*3+2]=z;uv[k*2]=x*.19;uv[k*2+1]=(z+p[k*3+1]*.9)*.19;m[k*3]=0;m[k*3+1]=.95;if(i<n&&j<n)id.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2);}
   const g=new THREE.BufferGeometry(),F=(a,s)=>new THREE.BufferAttribute(a,s);g.setAttribute('position',F(p,3));g.setAttribute('uv',F(uv,2));g.setIndex(id);g.computeVertexNormals();const nn=g.attributes.normal;
   for(let k=0;k<N;k++){const x=p[k*3],z=p[k*3+2],s=smooth(.9,.66,nn.getY(k)),q=clamp(fbm(x*.045+3,z*.045,4)*1.5-.25+p[k*3+1]*.004,0,1);C.copy(lw).lerp(hi,q).lerp(rk,s*.85);c[k*3]=C.r;c[k*3+1]=C.g;c[k*3+2]=C.b;}
+  // height of the drawn surface, which is coarser than hgt() far out. Stand distant scenery on this
+  const at=v=>{let a=0,b=n-1;while(a<b){const q=(a+b+1)>>1;if(K[q]<=v)a=q;else b=q-1;}return[a,clamp((v-K[a])/(K[a+1]-K[a]),0,1)];},mesh=(x,z)=>{const[i,u]=at(x),[j,v]=at(z),k=j*(n+1)+i,y=q=>p[q*3+1];return u+v<1?y(k)+(y(k+1)-y(k))*u+(y(k+n+1)-y(k))*v:y(k+n+2)+(y(k+n+1)-y(k+n+2))*(1-u)+(y(k+1)-y(k+n+2))*(1-v);};
   g.setAttribute('color',F(c,3));g.setAttribute('aMat',F(m,3));g.computeBoundingSphere();r.f={build:()=>g};
   const d=new THREE.Vector3(...B.sun[2]).normalize(),mid=new THREE.Color(B.mid);w.scene.add(dome(w,B,d));
   w.look={amb:new THREE.Vector3(mid.r,mid.g,mid.b).multiplyScalar(B.amb).add(new THREE.Vector3(.05,.06,.075)),fog:new THREE.Vector4(mid.r*.8,mid.g*.8,mid.b*.8,B.fog*.62),sun:[d.x*26,d.y*26,d.z*26],sunC:B.sun[0],sunI:B.sun[1]*.72,day:.85};
-  w.rockTint=B.rock[0];return{r,B,hgt,sun:d};}
+  w.rockTint=B.rock[0];return{r,B,hgt,mesh,sun:d};}
 
 // ---- sky, painted once into a picture ----
 const NOISE='float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1)),f.x),f.y),f.z);}float fb(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*ns(p);p=p*2.03+vec3(17.,9.,5.);a*=.5;}return s;}';
