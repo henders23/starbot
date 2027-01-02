@@ -14,6 +14,7 @@ await p.evaluate(async({diff,cp,cut})=>{const G=game;G.opt.diff=diff;await G.pla
   let pk=null,pd=14;for(const q of G.pick){const d=Math.hypot(q.x-P.x,q.z-P.z);if((q.t==='gun'||q.t==='hp'&&P.hp<70||q.t==='ammo')&&d<pd&&q.x>P.x-8&&S.ph!=='run'){pd=d;pk=q;}}if(pk){gx=pk.x;gz=pk.z;}
   // stuck behind a crate: go round it
   B.sx??=P.x;B.st=(B.st||0)+1;if(B.st>45){if(Math.abs(P.x-B.sx)<.7&&Math.abs(gx-P.x)>1.5)B.side=(B.side?-B.side:1),B.su=50;B.sx=P.x;B.st=0;}if(B.su>0){B.su--;gz=B.side*4.6;if(B.su>30)gx=P.x-3;}
+  const b=G.boss;if(c===9&&b?.alive){if(b.act==='punch'&&b.pz!==undefined)gz=b.pz>0?b.pz-3.4:b.pz+3.4,gx=P.x;if(b.act==='swing'&&b.at>1.15&&b.at<1.6&&Math.random()<.3)G.dive();}
   let mx=gx-P.x,mz=gz-P.z;const l=Math.hypot(mx,mz)||1;mx/=l;mz/=l;
   if(tgt){const q=G.cam.position,dx=tgt[0]-q.x,dy=tgt[1]-q.y,dz=tgt[2]-q.z;P.yaw=Math.atan2(dx,dz)+Math.sin(B.t*3)*.02;P.pitch=Math.atan2(dy,Math.hypot(dx,dz));G.I.fire=true;if(bd<4&&Math.random()<.05)G.I.shock=true;if(Math.random()<.004)G.I.nade=true;
    const has=i=>P.own[i]&&P.ammo[i].m+P.ammo[i].r>0;B.gt=(B.gt||0)-1;if(B.gt<0||!has(P.gun)){B.gt=90;const L=P.own.map((_,i)=>i).filter(i=>has(i)&&!(bd<7&&i===3)&&i<6);if(L.length)P.swap(L[Math.random()*L.length|0]);else B.dry=(B.dry||0)+1;}}else P.yaw=Math.atan2(mx,mz);

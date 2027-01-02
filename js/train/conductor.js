@@ -47,7 +47,7 @@ export class Conductor extends Enemy{
   // closed, the furnace shrugs everything off
   hurt(d,ix,iy,iz,head,part,m=1){if(part==='core')m=this.dn.door>.45||this.parts.door.hp<=0?1.5:.05;if(this.act==='idle'&&this.at<1)this.at=1;super.hurt(d,0,0,0,head,part,m);}
   blastHurt(d,x,y,z,ix,iy,iz){super.blastHurt(Math.min(d,260),x,y,z,0,0,0);}
-  lose(pt,...a){super.lose(pt,...a);const G=this.G;this.marks?.clear();if(pt.k==='door')G.dly.push({t:1.2,f:()=>this.alive&&G.say('The furnace is wide open')});this.go('reel');}
+  lose(pt,...a){super.lose(pt,...a);const G=this.G;G.pickup('hp',this.x-rnd(10,16),rnd(-4,4));G.pickup('ammo',this.x-rnd(10,16),rnd(-4,4));this.marks?.clear();if(pt.k==='door')G.dly.push({t:1.2,f:()=>this.alive&&G.say('The furnace is wide open')});this.go('reel');}
   at3(j,y,o){return o.set(0,y,0).applyMatrix4(this.r.o[j].matrixWorld);}
   face(x,z,k,dt){const w=Math.atan2(x-this.x,z-this.z);this.dn.yaw=damp(this.dn.yaw||0,clamp(angDiff(w,this.yaw),-1,1),k,dt);}
   update(dt){const G=this.G,W=G.world,p=G.player,dn=this.dn,fx=G.fx,T=this.train;this.rec=0;if(this.com)return this.die(dt);this.vx=this.vz=0;this.stun=0;
@@ -62,11 +62,11 @@ export class Conductor extends Enemy{
       case'reel':idle();dn.roll=Math.sin(a*22)*.05*(1-a/1.6);dn.lean=-.25*(1-a/1.6);if(a>1.6){dn.roll=0;this.acd=.5;this.go('wait');}break;
       case'gun':{if(!this.has('gun')){this.go('wait');break;}idle();dn.spin=damp(dn.spin,1,4,dt);this.face(p.x,p.z,2.4,dt);this.at3('gat',-2.4,U);if(a<.8){this.gz=p.z+(this.gs??=pick([-1,1]))*4.5;if(!this.did){this.did=1;G.sound('rev',this,1.3);}}else this.gz+=clamp(p.z-this.gs*3.5*Math.min(0,a-3)-this.gz,-dt*6.5,dt*6.5);
         V.set(p.x-U.x,p.y+(p.tilt>.5?.3:1)-U.y,this.gz-U.z).normalize();dn.ar.lerp(V,1-Math.exp(-9*dt)).normalize();const g=dn.ar;if(a<.8)fx.streak(U.x+g.x*7,U.y+g.y*7,U.z+g.z*7,g.x*15,g.y*15,g.z*15,.02,4,.6,.15,.7);
-        else if((this.sh=(this.sh||0)-dt)<0){this.sh=.06;const s=.02*G.diff.spread,n=V.set(g.x+rnd(-s,s),g.y+rnd(-s,s),g.z+rnd(-s,s)).normalize();G.shot({x:U.x,y:U.y,z:U.z,dx:n.x,dy:n.y,dz:n.z,v:34,dmg:7,mine:false,col:[1,.45,.15],len:1.3,push:1,own:this});fx.muzzle(U.x,U.y,U.z,g.x,g.y,g.z,1.1);fx.light(U.x,U.y,U.z,0xff8a40,16,.06,10);G.sound('eshot',this,1.2);}
+        else if((this.sh=(this.sh||0)-dt)<0){this.sh=.1;const s=.026*G.diff.spread,n=V.set(g.x+rnd(-s,s),g.y+rnd(-s,s),g.z+rnd(-s,s)).normalize();G.shot({x:U.x,y:U.y,z:U.z,dx:n.x,dy:n.y,dz:n.z,v:34,dmg:5,mine:false,col:[1,.45,.15],len:1.3,push:1,own:this});fx.muzzle(U.x,U.y,U.z,g.x,g.y,g.z,1.1);fx.light(U.x,U.y,U.z,0xff8a40,16,.06,10);G.sound('eshot',this,1.2);}
         if(a>3.6/quick+.8){this.gs=undefined;this.acd=.7;this.go('wait');}break;}
       case'punch':{idle();const t=.95/quick;dn.door=damp(dn.door,0,6,dt);if(!this.did){this.did=1;this.pz=clamp(p.z,-4.6,4.6);this.marks.lane(this.x-31,this.x-3,this.pz-1.35,this.pz+1.35,t);G.sound('slamUp',this,1.5);}
         V.set(-24,1.3-4,this.pz-this.z-2.2).normalize();dn.al.copy(V);dn.k=damp(dn.k,1,a<t?9:20,dt);dn.lean=a<t?-.14:.16;const L=a<t?-.6*(a/t):a<t+.16?27*(a-t)/.16:a<t+.5?27:Math.max(0,27-(a-t-.5)*34);dn.ext=L;
-        if(a>=t&&a<t+.16){const X=this.x-4.6-L;if(this.did<2){this.did=2;G.sound('slam',this,1.5);G.shake(.5);}if(!this.hitP&&p.alive&&Math.abs(p.z-this.pz)<1.55&&p.x>X-1&&p.x<this.x){this.hitP=true;p.hurt(34,this.x,this.pz);p.vx-=15;p.vz+=Math.sign(p.z-this.pz||1)*5;G.shake(.9);}
+        if(a>=t&&a<t+.16){const X=this.x-4.6-L;if(this.did<2){this.did=2;G.sound('slam',this,1.5);G.shake(.5);}if(!this.hitP&&p.alive&&Math.abs(p.z-this.pz)<1.55&&p.x>X-1&&p.x<this.x){this.hitP=true;p.hurt(26,this.x,this.pz);p.vx-=15;p.vz+=Math.sign(p.z-this.pz||1)*5;G.shake(.9);}
           for(const q of[...W.props])if(q.alive&&!q.armor&&Math.abs(q.z-this.pz)<1.3&&q.x>X&&q.x<this.x)W.hurt(q,400,-22,5,rnd(-6,6));for(const e of G.enemies)if(e!==this&&e.alive&&Math.abs(e.z-this.pz)<1.6&&e.x>X&&e.x<this.x)e.hurt(500,-70,12,0);for(let i=0;i<3;i++)fx.sparks(X,rnd(.1,.9),this.pz+rnd(-1,1),-1,.6,0,8,[1,.7,.3],12);}
         else if(a>t+.16&&this.did<3){this.did=3;const X=this.x-31;G.sound('boom',{x:Math.max(X,p.x-6),z:this.pz},.9);fx.add(P.RING,X,.15,this.pz,0,0,0,.5,.5,5,5,2,.7,1);fx.smoke(X,.3,this.pz,6,1.5,.3);}
         if(a>t+1.2){this.hitP=false;this.again=(this.again||0)+1;if(mad>.35&&this.again%(mad>.7?3:2)&&this.has('hammer'))this.go('punch');else{this.again=0;this.acd=.8;this.go('wait');}}break;}
@@ -93,6 +93,6 @@ export class Conductor extends Enemy{
 
 const HIT=[['torso',0,1.6,0,1.75,0,.22],['torso',0,2.9,0,1.5,0,.22],['torso',1.4,2.9,0,1,0,.22],['torso',-1.4,2.9,0,1,0,.22],['base',0,0,0,2.3,0,.1],['core',0,0,.45,.95,'core',1.5],['door',1,0,.5,1,'door',.3],['head',0,.5,.2,.85,0,1,1],['uaL',0,-1.2,0,.6,'hammer',.3],['faL',0,-1.3,0,.7,'hammer',.3],['fist',0,-.9,0,1.2,'hammer',.3],['uaR',0,-1.2,0,.6,'gun',.3],['faR',0,-1.1,0,.75,'gun',.3],['gat',0,-1.1,0,.6,'gun',.3]];
 export function loadConductor(G){if(KIND.conductor)return;addKind('conductor',model,2,1);
-  TYPE.conductor={hp:8800,sp:0,rad:2.4,h:8.4,far:30,near:0,dmg:0,cool:[1,2],pts:20000,col:[1,.5,.2],boss:'The Conductor',smash:1};HS.conductor=HIT;
+  TYPE.conductor={hp:9200,sp:0,rad:2.4,h:8.4,far:30,near:0,dmg:0,cool:[1,2],pts:20000,col:[1,.5,.2],boss:'The Conductor',smash:1};HS.conductor=HIT;
   PART.conductor={hammer:{hp:1350,j:['faL','rod','fist'],nm:'Piston arm'},gun:{hp:1150,j:['faR','gat'],nm:'Rotary cannon'},door:{hp:1150,j:['door'],nm:'Furnace door'}};
   G.cls.conductor=Conductor;G.bots.kind('conductor');G.ui.bossScan('conductor',G.ui.bossParts(Object.fromEntries(Object.entries(PART.conductor).map(([k,q])=>[k,{...q,k,max:1}]))));}

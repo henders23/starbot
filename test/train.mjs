@@ -9,7 +9,9 @@ await p.evaluate(async()=>{game.opt.diff='easy';await game.play('train');game.pa
 const S={
   stn:()=>{game.begin("train",4);run(1);game.kill(game.boss,0,0,0,"shot");run(9);window.INF=()=>{const K=M().K,q=K.st;return q&&[K.at,q.visible,q.parent===K.g,q.position.x,K.hyper,M().S.ph,M().S.hit,M().S.bits?.length,M().S.bits?.[0].o.x]};to(262,0);run(.5);},
   stn2:()=>{hk(8);run(2.6);}, stn3:()=>run(1),stn4:()=>run(1),stn5:()=>run(1.2),
-  gant2:()=>{game.begin("train");run(1);to(45.5,0);game.mission.S.gant=0;game.mission.S.g1=99;run(.5);clear();game.mission.gantry(0);run(2.6);},
+  gant2:()=>{game.begin('train');run(1);to(31.5,0);game.mission.S.g1=99;run(.5);clear();run(1);clear();to(32,2.5,Math.PI/2,.06);M().gantry(0);for(let i=0;i<400&&M().beam()>.16;i++){clear();game.tick(1/60);}game.draw(1/60);},
+  cutw:()=>{game.begin('train',1);run(1);to(123,0);run(6);clear();run(3);clear();to(122,-4,.95,.02);run(.2);},
+  perf:()=>{const o=[],R=game.g.r;R.info.autoReset=false;for(const[cp,x,t]of[[0,5,2],[0,63,1],[1,95,8],[2,181.5,2],[3,218,7],[3,246,2],[4,281,3]]){game.begin('train',cp);run(.5);to(x,0);run(t);R.info.reset();game.draw(1/60);o.push([x,R.info.render.calls,R.info.render.triangles]);}game.play('capture');run(1);R.info.reset();game.draw();o.push(['capture',R.info.render.calls,R.info.render.triangles]);window.INF=()=>o;},
   far:()=>{game.begin("train");run(1);to(63,0);run(1);to(65,0,-Math.PI/2,-.02);run(.2);clear();hk(1);run(1.1);},
   land:()=>run(.9),start:()=>{game.begin('train');run(3.2);},
   clamp:()=>{game.begin('train');run(1);to(33,0);run(2.5);to(34,2,-Math.PI/2,-.12);run(.3);},
