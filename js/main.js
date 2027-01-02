@@ -77,7 +77,7 @@ class Game{
     for(const i of['menu','over','pause','perks'])$(i).hidden=true;$('hud').hidden=false;document.body.className='play'+(touch?' touch':'');this.lock();this.ui.start();this.camP.set(0,0,0);
     if(!cp&&this.def.opening)this.say(this.def.opening);}
   // load a mission's code and models if needed, then start it
-  async play(id,op=FREE){await loadMission(id,this);this.begin(id,0,op);}
+  async play(id,op=FREE){await loadMission(id,this,op);this.begin(id,0,op);}
   // the setting, made harder or easier by how dangerous the place on the map is
   setDiff(){const d=DIFF[this.opt.diff]||DIFF.normal,k=(this.op.threat||3)-3;this.diff={...d,hp:d.hp*(1+k*.08),taken:d.taken*(1+k*.07),agg:d.agg*(1+k*.08)};}
   // the big warship models load when they are first wanted

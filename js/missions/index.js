@@ -13,6 +13,7 @@ const LIST=[
   {id:'remix',quick:['Board a new ship', 'Three rooms, laid out differently each time'],type:'capture',def:remix},
   {id:'wreck',quick:['Wreck the warship', 'Tear it apart, piece by piece, then get out'],type:'wreck',file:()=>import('./wreck.js')},
   {id:'ram',quick:['Ramming Speed','Steal a warship, aim it at a starbase, get off in time'],type:'ram',file:()=>import('./ram.js')},
+  {id:'breakin',quick:['Break-in','Chase a ship, cut your way in, rob the vault'],type:'infiltrate',file:()=>import('./breakin.js')},
   {id:'dinos',quick:['Dinosaur pit', 'A raptor pack, the Ram and the Tyrant'],type:'arena',places:['pit'],file:()=>import('./dinos.js')},
   {id:'raid',type:'raid',def:raid},
   {id:'airraid',quick:['Air raid','Fighters and a gunship over a desert outpost'],file:()=>import('./airraid.js')},
@@ -26,6 +27,6 @@ const BY=new Map(LIST.map(m=>[m.id,m]));
 export function mission(id){const m=BY.get(id);if(!m)throw new Error('No mission called '+id);if(!m.def)throw new Error(`Mission ${id} is not loaded yet: use await game.play('${id}')`);return m.def;}
 // a mission if its code is already here, or nothing
 export const peek=id=>BY.get(id)?.def;
-export async function loadMission(id,G){const m=BY.get(id);if(!m)throw new Error('No mission called '+id);if(!m.def)m.def=(await m.file()).default;await m.def.load?.(G);return m.def;}
+export async function loadMission(id,G,op){const m=BY.get(id);if(!m)throw new Error('No mission called '+id);if(!m.def)m.def=(await m.file()).default;await m.def.load?.(G,op);return m.def;}
 // which mission a place on the war map plays, or null when it is not built yet. A mission made for one place wins over a general one
 export const missionFor=(place,type)=>(LIST.find(m=>m.type===type&&m.places?.includes(place))||LIST.find(m=>m.type===type&&!m.places))?.id||null;
