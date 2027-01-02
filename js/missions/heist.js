@@ -2,7 +2,7 @@
 import {heistMap} from '../heist.js';
 import {heist} from '../heistrun.js';
 export default {
-  map:heistMap,script:heist,sounds:/^(lock[TO]|vault|star[LTB]|spotted|gateOpen|hullGroan|airRush|windowDive|finalBlast|coolantGo)/,
+  map:heistMap,script:heist,same:true,sounds:/^(lock[TO]|vault|star[LTB]|spotted|gateOpen|hullGroan|airRush|windowDive|finalBlast|coolantGo)/,
   won:'Star stolen',pay:['Star stolen',1500],
   feat:G=>['Robots burned by the star',Math.min(1,(G.stats.star||0)/30)],
 };
