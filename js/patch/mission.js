@@ -94,6 +94,7 @@ export function patchwork(G,op){
       else if(S.ph==='rise'){const e=S.e,t=S.t,hulk=S.hulk;if(t>.5&&!S.cin){S.cin=1;if(hulk)e.armHp=1000;else{e.armHp=S.F.arm;e.plateHp=S.F.plate;}e.prep();riseCin();for(const q of G.enemies)if(q.alive&&q!==e&&Math.hypot(q.x-e.x,q.z-e.z)<8)G.kill(q,(q.x-e.x)*9,12,(q.z-e.z)*9,'gun');if(hulk)later(.9,burst);}
         if(!hulk){e.dn.drag=1-smooth(2.0,3.3,t);for(const a of e.b.arms)if(a){const sd=a.i%2?-1:1,k=smooth(2.6,3.4,t);a.k=6;a.t.set(sd*(1+k*1.2),-1.1+k*2.5,1.2-k*.9);}if(t>2.2&&S.cin<2){S.cin=2;G.sound('patchRise',null,1.3);}if(t>3.5&&S.cin<3){S.cin=3;roar(e);}if(t>4.7)fight();}
         else{const k=smooth(1.4,3.6,t);e.off=-13+13*k;e.dn.fy=-3;for(const a of e.b.arms)if(a){const sd=a.i%2?-1:1,q=smooth(3.3,4.2,t);a.k=5;a.t.set(sd*(1.3+q*.8),2.2-k*1.3+q*.7,.6);}if(t<3.6)G.shake(dt*4);if(t>1.2&&S.cin<2){S.cin=2;G.sound('patchRise',null,1.5);}if(t>4.1&&S.cin<3){S.cin=3;roar(e);}if(t>5.7){e.off=0;fight();}}}
+      else if(S.ph==='heart'&&!S.heart.alive)dead(S.heart); // kicked into space, crushed or swallowed: that counts too
       else if(S.ph==='heart'){const e=S.heart,h=near(e.x,e.z)[0];if(!h&&S.t>1&&!S.more){S.more=1;const a=e.yaw;const X=clamp(e.x+Math.sin(a)*12,56,104),Z=clamp(e.z+Math.cos(a)*12,-16,16);sc.make('trooper',X,Z);}
         // if it gets there it only wins itself a little time
         if(e.alive&&h&&Math.hypot(h.p.x-e.x,h.p.z-e.z)<1.1){const at=sc.take(h);St().eat++;e.hp=Math.min(260,e.hp+60);e.max=Math.max(e.max,e.hp);e.b.lump(h.k,{from:at});G.sound('patchBuild',e);S.more=0;}}},
