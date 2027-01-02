@@ -259,6 +259,10 @@ class Game{
     // where the crosshair points in the world
     const o={x:c.position.x,y:c.position.y,z:c.position.z,dx:fx,dy:fy,dz:fz};const skip=this.camD+.2;o.x+=fx*skip;o.y+=fy*skip;o.z+=fz*skip;const w=W.ray(o.x,o.y,o.z,fx,fy,fz,out?400:70);let T=w.t,on=null;for(const e of this.enemies)if(e.alive&&!e.out){const g=this.segHit(e,o,T);if(g){T=g.k;on=e;}}
     p.aimPt.set(o.x+fx*T,o.y+fy*T,o.z+fz*T);if(T<1.2&&!on)p.aimPt.set(c.position.x+fx*12,c.position.y+fy*12,c.position.z+fz*12);p.aim.set(p.aimPt.x-p.x,p.aimPt.y-(p.y+lerp(1.45,.5,p.tilt)),p.aimPt.z-p.z).normalize();if(p.aim.x*fx+p.aim.z*fz<.2)p.aim.set(fx,fy,fz);this.aimOn=on;}
+  // Burning eyes, drawn over smoke and fire so you always know where they are and which way they look. They flare white just before a shot.
+  eyes(){const c=this.cam.position;for(const e of this.enemies){if(!e.alive||e.out||e.ghost||e.r.hide.head)continue;const o=e.r.o.head||e.r.o.body;if(!o)continue;const m=o.matrixWorld.elements,a=e.aim,l=Math.hypot(a.x,a.z)||1,fx=a.x/l,fz=a.z/l,cx=c.x-m[12],cz=c.z-m[14],d=Math.hypot(cx,cz)||1,f=(cx*fx+cz*fz)/d;if(f<-.1)continue;
+      const k=(e.r.root.scale.x||1)*(e.boss?1.5:1),far=clamp(d/12,1,3.2),hot=e.wind>0,i=(e.state==='idle'?.35:hot?1.7:1)*clamp(f*2+.4,0,1),w=.085*k*far**.5,h=e.r.o.head?.05:.0,g=e.hack>0?[.5,7,1.6]:hot?[9,6,3.4]:[9,1.1,.2],x=m[12]+fx*.17*k,y=m[13]+h*k,z=m[14]+fz*.17*k;
+      for(const s of[-1,1])this.fx.streak(x+fz*.055*k*s,y,z-fx*.055*k*s,fz*w*s,.012*s*0,-fx*w*s,.016*k*far,g[0]*i,g[1]*i,g[2]*i);}}
   // ---- HUD ----
   hud(rdt){this.orders.draw(rdt);this.ui.draw(rdt);const set=(i,t)=>{const e=$(i);if(e.textContent!==t)e.textContent=t;};
     if(this.opt.fps){$('fps').hidden=false;set('fps',`${Math.round(1000/this.ft)} fps, ${this.g.W}×${this.g.H}, ${this.g.qn}`);}else $('fps').hidden=true;}
@@ -300,6 +304,7 @@ class Game{
     const low=!this.g.q.shadow&&!this.space.on;if(low)bl(p.x,W.ground(p.x,p.z,.1,p.y+.3),p.z,1.7);
     for(const e of this.enemies){e.draw(dt);if(low)bl(e.x,W.ground(e.x,e.z,.1,e.y+.3),e.z,e.rad*3.6);}this.blob.count=n;this.blob.visible=low;this.blob.instanceMatrix.needsUpdate=true;
     for(let i=this.parts.length-1;i>=0;i--){const b=this.parts[i];b.l-=dt;if(b.l<=0){this.parts.splice(i,1);continue;}if(dt)W.body(b,dt,(b.r||.16)*b.s);const k=b.s*Math.min(1,b.l);m4.compose(v.set(b.x,b.y,b.z),b.q,u.set(k,k,k));const c=.55;if(b.jet>0&&dt){b.jet-=dt;b.rest=false;b.vy=damp(b.vy,b.y>5?0:6,5,dt);b.vx+=Math.sin(b.jet*11)*30*dt;b.vz+=Math.cos(b.jet*9)*30*dt;for(let j=0;j<2;j++)this.fx.add(P.GLOW,b.x,b.y-.1,b.z,rnd(-.5,.5),-4,rnd(-.5,.5),.3,.2,.04,8,4,1);}b.c?B.put(b.n,b.p,m4,...b.c):B.put(b.n,b.p,m4,c,c,c);if(!b.rest&&dt&&Math.random()<dt*2.5)this.fx.sparks(b.x,b.y,b.z,0,.3,0,1);}
+    if(U.uClr.value)this.eyes();
     this.mates.draw(dt);this.worns.draw(B,see);this.ars.draw(B);W.dolls?.(B);this.air.draw(B);this.mission.draw?.(B,dt);this.pickups(dt);B.end();this.mission.present?.(dt,rdt);
     this.fx.update(dt,rdt,W.vents);
     const s=this.sun;const cx=Math.round((p.x+Math.sin(p.yaw)*6)*4)/4,cz=Math.round((p.z+Math.cos(p.yaw)*6)*4)/4;const sd=W.look?.sun||[3.5,20,2.5];s.position.set(cx+sd[0],sd[1],cz+sd[2]);s.target.position.set(cx,0,cz);s.target.updateMatrixWorld();W.present?.(this);
