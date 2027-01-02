@@ -23,7 +23,7 @@ export class Space{
     p.vx=damp(p.vx,wx*max,k,dt);p.vy=damp(p.vy,wy*max,k,dt);p.vz=damp(p.vz,wz*max,k,dt);
     const q=this.suck;if(q&&q.t<q.dur){const a=Math.min(1,q.t*1.4)*34*dt;const g=(p.x-q.x)*q.dx+(p.z-q.z)*q.dz<9?1:.12;p.vx+=q.dx*a*g;p.vz+=q.dz*a*g;p.vy+=(q.y-p.y-1)*dt*1.5;if(!this.outside(p.x,p.y+1,p.z))p.vz+=(q.z-p.z)*dt*1.2;}
     // stay near the ship
-    const lim=S.len*.5+170,far=Math.hypot(p.y,p.z);if(Math.abs(p.x)>lim||far>270){p.vx-=Math.sign(p.x)*(Math.abs(p.x)>lim?40:0)*dt;if(far>270){p.vy-=p.y/far*40*dt;p.vz-=p.z/far*40*dt;}if(this.warn<=0&&!G.cin){this.warn=8;G.say('Turn back to the ship');}}this.warn-=dt;
+    const lim=S.len*.5+170,far=Math.hypot(p.y,p.z);if(this.wind){p.x+=this.wind.x*dt;p.y+=this.wind.y*dt;p.z+=this.wind.z*dt;}if(!this.adrift&&(Math.abs(p.x)>lim||far>270)){p.vx-=Math.sign(p.x)*(Math.abs(p.x)>lim?40:0)*dt;if(far>270){p.vy-=p.y/far*40*dt;p.vz-=p.z/far*40*dt;}if(this.warn<=0&&!G.cin){this.warn=8;G.say('Turn back to the ship');}}this.warn-=dt;
     const V=Math.hypot(p.vx,p.vy,p.vz),n=Math.max(1,Math.ceil(V*dt/.6)),room=()=>{const r=W.roomAt(p.x,p.z);return r&&!r.gone&&p.y>-.9&&p.y<r.h?r:null;};
     for(let i=0;i<n;i++){p.x+=p.vx*dt/n;p.y+=p.vy*dt/n;p.z+=p.vz*dt/n;const r=room();
       if(r){W.push(p,p.rad,p.h,.05);if(p.y<0){p.y=0;p.vy=Math.max(0,p.vy);}if(p.y>r.h-2){p.y=r.h-2;p.vy=Math.min(0,p.vy);}}
