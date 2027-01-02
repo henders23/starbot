@@ -191,11 +191,12 @@ export class Enemy{
     if(t.fly){this.y=damp(this.y,Math.min(this.fh+Math.sin(G.time*1.3+this.fa)*.5,(W.roomAt(this.x,this.z)?.h||9)-1.5),2,dt);}
     else{this.vy-=18*dt;this.y+=this.vy*dt;const g=W.ground(this.x,this.z,.25,this.y+.66);if(this.y<g){this.y=g;this.vy=Math.max(0,this.vy);}}
     // face and aim
-    const slowT=t.smash,want=this.dash>0||this.rev>0?Math.atan2(this.dx,this.dz):this.panic>0||this.ord?.k==='flank'&&this.hold?Math.atan2(this.vx||dx,this.vz||dz):this.los||d<6?Math.atan2(dx,dz):Math.atan2(this.vx||dx,this.vz||dz),tr=dt*(this.n==='dread'?1.5:slowT?3.5:8);this.yaw+=clamp(angDiff(want,this.yaw),-tr,tr);
+    const slowT=t.smash,want=this.dash>0||this.rev>0?Math.atan2(this.dx,this.dz):this.panic>0||this.ord?.k==='flank'&&this.hold?Math.atan2(this.vx||dx,this.vz||dz):this.los||d<6?Math.atan2(dx,dz):Math.atan2(this.vx||dx,this.vz||dz),tr=dt*(this.slew||(this.n==='dread'?1.5:slowT?3.5:8));this.yaw+=clamp(angDiff(want,this.yaw),-tr,tr);
     const ad=Math.hypot(dx,ay-this.cy,dz);v.set(dx/ad,(ay-this.cy)/ad,dz/ad);this.aim.lerp(v,1-Math.exp(-dt*(this.beam>0?1.7:this.shots>0?(slowT?2.4:4):9))).normalize();
     if(this.swing>0)this.swing=Math.max(0,this.swing-dt*2.6);
     if(!p.alive||this.stun>.05||lift||this.panic>0)return;
     this.cd-=dt;this.lc-=dt;
+    if(this.fight&&!(this.hack>0)&&!this.disarmed)return this.fight(dt,d,dx,dz,p); // js/elites.js
     if(this.n==='dread')return this.dread(dt,d);if(this.n==='marauder')return this.mech(dt,d);
     if(t.charge){if(!(this.dash>0)&&!(this.rev>0)&&this.cd<=0&&this.los&&d<19&&d>2.5){this.rev=.7;this.cd=rnd(2.4,3.8);G.sound('rev',this);}else if(d<1.9&&this.cd<1.5&&!(this.dash>0)){this.cd=2.2;p.hurt(12,this.x,this.z);p.vx+=dx/d*6;p.vz+=dz/d*6;}return;}
     // leap attack
@@ -244,7 +245,7 @@ export class Enemy{
   volley(){const G=this.G,M=this.n==='marauder',m=muzzle(this.r,M?'P':'L',v).clone(),p=G.player,D=this.n==='dread'||M;this.vol=false;this.cd=rnd(...this.t.cool)+.5;this.rec=1;const n=M?7:D?9:2;
     for(let i=0;i<n;i++){const s=(i-(n-1)/2)*(D?.16:.14),X=this.aim.x*Math.cos(s)-this.aim.z*Math.sin(s),Z=this.aim.z*Math.cos(s)+this.aim.x*Math.sin(s),up=D?rnd(.25,.7):.05,l=Math.hypot(X,this.aim.y+up,Z);G.shot({x:m.x+(D?rnd(-.3,.3):0),y:m.y+(D?rnd(-.3,.3):0),z:m.z,dx:X/l,dy:(this.aim.y+up)/l,dz:Z/l,v:D?rnd(11,15):13,dmg:this.hack>0?110:22,mine:this.hack>0,free:this.hack>0,col:[1,.3,.2],len:.7,rocket:D?3.2:2.8,own:this,push:4,home:this.hack>0?this.foeE:p,turn:D?2.1:1.5});}G.sound('rocket',this,1.4);}
   // d: damage, i*: impulse, part: what was hit
-  hurt(d,ix,iy,iz,head,part,m=1){if(!this.alive)return;const z=this.zone;this.alert();const G=this.G;if(G.calm)G.alertAll();this.r.flash=1;
+  hurt(d,ix,iy,iz,head,part,m=1){if(!this.alive)return;if(this.wardT>0&&Math.abs(ix)+Math.abs(iz)>1){this.zone=null;this.alert();return this.G.el.block(this,ix,iz);}const z=this.zone;this.alert();const G=this.G;if(G.calm)G.alertAll();this.r.flash=1;
     if(this.ice>0){if(d>10||this.boss){if(this.boss)d*=2;else{G.kill(this,ix,iy,iz,'ice');return;}}}
     if(this.n==='dread'&&part==='core'&&(this.parts.plateL.hp>0||this.parts.plateR.hp>0))m=.05;
     if(part&&part.hp>0&&part!=='core'){part.hp-=d;if(part.hp<=0)this.lose(part,ix,iy,iz);}
@@ -263,5 +264,5 @@ export class Enemy{
       if(this.n==='dread'&&this.parts.plateL.hp<=0&&this.parts.plateR.hp<=0&&!this.open){this.open=true;G.sound('coreOpen');G.dly.push({t:1.4,f:()=>this.alive&&G.say('The core is exposed')});}}}
   draw(dt){const r=this.r,S=this.boss&&SKIN[this.n];if(S)S.u.uDmg.value=clamp(1-this.hp/this.max,0,1)*.75;const c=this.G.camP,q=this.st||(this.st={aim:this.aim});r.far=Math.hypot(c.x-this.x,c.z-this.z)>this.G.g.q.lod*(this.boss?2.2:1);if(this.state==='idle')this.aim.set(Math.sin(this.yaw),-.1,Math.cos(this.yaw));
     Object.assign(q,{x:this.x,y:this.y,z:this.z,yaw:this.yaw,vx:this.ice>0?0:this.vx,vz:this.ice>0?0:this.vz,tilt:this.tilt,tx:this.tx,tz:this.tz,air:this.drop||this.air||this.float>0||this.fly2||this.void,recR:this.t.twin&&this.rs==='L'?0:this.rec,recL:this.n==='heavy'||this.t.twin&&this.rs!=='L'?0:this.rec,crouch:this.stq>0?1:this.cr,kn:this.kn,crawl:this.crawl,club:this.disarmed&&this.limb&&!this.crawl,lift:this.up?1:0,relaxed:this.state==='idle',spin:this.spin,flail:this.flail,twist:this.twist,swing:this.swing>0?1-this.swing:0,rev:this.rev>0||this.dash>0?1:0,curl:this.curl,sink:this.sink,prone:this.prone||this.crawl||this.down>0});
-    if(!(this.ice>0)||!this.posed){pose(r,q,dt);this.posed=true;}this.G.bots.draw(r);if(this.hs){for(const h of this.hs)if(r.hide[h.j])h.r=0;else h.p.set(h.o[1],h.o[2],h.o[3]).applyMatrix4(r.o[h.j].matrixWorld);this.hsOk=true;}}
+    if(!(this.ice>0)||!this.posed){pose(r,q,dt);this.posed=true;}this.dress?.(dt);this.G.bots.draw(r);if(this.hs){for(const h of this.hs)if(r.hide[h.j])h.r=0;else h.p.set(h.o[1],h.o[2],h.o[3]).applyMatrix4(r.o[h.j].matrixWorld);this.hsOk=true;}}
 }

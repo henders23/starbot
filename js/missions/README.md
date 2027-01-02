@@ -92,6 +92,15 @@ In act two two robots, Nut and Bolt (`js/mates.js`, `G.mates`), join the player 
 
 ## Waves (js/waves.js)
 
-`survive` is endless in the arena, `raid` is the counterattack: two waves in one room of the ship, then a run to the next room for three more. Each wave is a kind from `KIND`: its order, the warning before it, its light (`tint`, `amb`), who comes (`who(n)`) and what happens on a timer (`every`). Add a kind there and put its name in `LINE` (the fixed first twelve), in the `pick` list in `survive`, or in the list in `raid`.
+`survive` is endless in the arena, `raid` is the counterattack: two waves in one room of the ship, then a run to the next room for three more. Each wave is a kind from `KIND`: its order, the warning before it, its light (`tint`, `amb`), who comes (`who(n)`) and what happens on a timer (`every`). Add a kind there and put its name in `LINE` (the fixed first sixteen), in the `pick` list in `survive`, or in the list in `raid`.
 
 To look through a whole mission: `FILM=/tmp/pics EVERY=5 QUAL=medium node test/bot.mjs raid 200` (also trainbot.mjs and heist.mjs) saves a picture every five seconds of play.
+
+## Specialists
+
+`js/elites.js` has five robots that ordinary shooting does not solve, each with its own colour: bulwark (yellow shield, get behind it), warden (blue
+halo, shields the others, scrap it first), marksman (red laser, break its line of sight), bombard (orange mortar, get in close) and harpooner (green cable, dive).
+They appear only in the missions listed in `ROSTER` at the top of that file, where one in every few arrivals is swapped for one. To put them in a mission,
+add a line there; to place one by hand, `G.spawn('marksman',x,z,{drop:9})`. Pass `plain:true` to `G.spawn` for a robot that must never be swapped.
+Endless waves ask for them by name (`wall`, `snipe` and `hooks` in `js/waves.js`). Marksmen need long sight lines and bulwarks need room to walk round them.
+`node test/elites.mjs rules` checks that the wrong answer fails and the right one works; `node test/elites.mjs look <folder>` takes pictures.

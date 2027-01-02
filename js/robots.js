@@ -78,14 +78,16 @@ export class Bots{
   constructor(scene,mat){this.scene=scene;this.mat=mat;this.k={};}
   kind(n){if(this.k[n])return this.k[n];const d=KIND[n](),cap=CAP[n]||46;Geo.lod=1;const far=KIND[n]();Geo.lod=0;
     const k={J:d.J,kind:d.kind,d,names:Object.keys(d.J),mesh:[{},{}],list:[]};
-    [d,far].forEach((D,l)=>{const built=new Map();for(const q of k.names){const src=D.p[q];let e=built.get(src);if(!e){const copies=k.names.filter(x=>D.p[x]===src).length,gs=src.isBufferGeometry,m=new THREE.InstancedMesh(gs?src:src.build(),gs?src.userData.mat||SKIN[n].mat:this.mat,cap*copies);m.setColorAt(0,new THREE.Color(1,1,1));m.count=0;m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.scene.add(m);built.set(src,e=m);k.list.push(m);}k.mesh[l][q]=e;}});
+    [d,far].forEach((D,l)=>{const built=new Map();for(const q of k.names){const src=D.p[q];if(!src&&d.base)continue;let e=built.get(src);if(!e){const copies=k.names.filter(x=>D.p[x]===src).length,gs=src.isBufferGeometry,m=new THREE.InstancedMesh(gs?src:src.build(),gs?src.userData.mat||SKIN[n].mat:this.mat,cap*copies);m.setColorAt(0,new THREE.Color(1,1,1));m.count=0;m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.scene.add(m);built.set(src,e=m);k.list.push(m);}k.mesh[l][q]=e;}});
+    // a robot built on another one's body draws that body with its meshes, in its own paint
+    if(d.base){const b=this.kind(d.base);k.paint=d.paint;k.own={...k.mesh[0]};for(const q of k.names)if(!k.mesh[0][q])for(const l of[0,1])k.mesh[l][q]=b.mesh[l][q];}
     return this.k[n]=k;}
   make(n){const k=this.kind(n),r={n,k,root:new THREE.Object3D(),o:{},flash:0,ph:Math.random()*6,hide:{},tint:null};
     r.root.scale.setScalar(SCALE[n]);r.root.rotation.order='YXZ';
     for(const q of k.names){const[j,x,y,z]=k.J[q],o=new THREE.Object3D();o.position.set(x,y,z);(j?r.o[j]:r.root).add(o);r.o[q]=o;}
     return r;}
   begin(){for(const n in this.k)for(const m of this.k[n].list)m.count=0;}
-  put(n,q,mat,f=1,g=f,b=f,l=1){const m=this.k[n].mesh[l][q];if(!m)return;if(m.count>=m.instanceMatrix.count)return;m.setMatrixAt(m.count,mat);const c=m.instanceColor.array,i=m.count*3;c[i]=f;c[i+1]=g;c[i+2]=b;m.count++;}
+  put(n,q,mat,f=1,g=f,b=f,l=1){const k=this.k[n],m=k.mesh[l][q];if(!m)return;if(k.paint&&!k.own[q]){f*=k.paint[0];g*=k.paint[1];b*=k.paint[2];}if(m.count>=m.instanceMatrix.count)return;m.setMatrixAt(m.count,mat);const c=m.instanceColor.array,i=m.count*3;c[i]=f;c[i+1]=g;c[i+2]=b;m.count++;}
   draw(r){r.root.updateMatrixWorld(true);const f=1+r.flash*4,t=r.tint,H=r.hot;for(const q of r.k.names)if(!r.hide[q]){const g=H&&H[q]!==undefined?f*H[q]:f;this.put(r.n,q,r.o[q].matrixWorld,g*(t?t[0]:1),g*(t?t[1]:1),g*(t?t[2]:1),r.far?1:0);}}
   end(){for(const n in this.k)for(const m of this.k[n].list){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}}}
 }
@@ -186,7 +188,7 @@ function poseDrone(r,st,dt){r.ph+=dt*3;const s=Math.sin(st.yaw),q=Math.cos(st.ya
 const mz=new THREE.Vector3();
 // where each gun's shots leave, in the space of the part named
 const MUZ=[[0,-1.05,.0],[0,-1.06,.085],[0,-.99,.03],[0,-.91,.07],[0,-1.2,.09],[0,-.84,0],[0,-.84,.05],[0,-.86,.085],[0,-1.01,.07],[0,-.89,.085]];
-const MZ={trooper:['gun',0,-1.04,0],hunter:['gun',0,-1.06,.085],heavy:['faR',0,-1.02,0],heavyL:['faL',.03,-.96,.08],foreman:['faR',0,-.93,.05],marauder:['gunR',-.03,0,.96],marauderL:['gunL',.03,0,.96],marauderP:['pack',0,.1,.26],dread:['gunR',0,-.3,2.4],dreadL:['gunL',.18,-.4,2.1],dreadH:['head',0,-.02,.4],wasp:['gat',0,0,.46],waspL:['body',.42,-.5,.5],grinder:['body',-.53,-.02,1.1],grinderL:['body',.53,-.02,1.1],reaper:['faR',0,-.9,0],crusher:['faR',0,-.8,0]};
+export const MZ={trooper:['gun',0,-1.04,0],hunter:['gun',0,-1.06,.085],heavy:['faR',0,-1.02,0],heavyL:['faL',.03,-.96,.08],foreman:['faR',0,-.93,.05],marauder:['gunR',-.03,0,.96],marauderL:['gunL',.03,0,.96],marauderP:['pack',0,.1,.26],dread:['gunR',0,-.3,2.4],dreadL:['gunL',.18,-.4,2.1],dreadH:['head',0,-.02,.4],wasp:['gat',0,0,.46],waspL:['body',.42,-.5,.5],grinder:['body',-.53,-.02,1.1],grinderL:['body',.53,-.02,1.1],reaper:['faR',0,-.9,0],crusher:['faR',0,-.8,0]};
 export function muzzle(r,side,out){let m;if(r.n==='hero'||r.k.d.hero)m=['g'+(r.gun||0)+side,...MUZ[r.gun||0]];else{m=MZ[r.n+side]||MZ[r.n];}const j=r.o[m[0]];
   j.updateWorldMatrix(true,false);return out.set(m[1],m[2],m[3]).applyMatrix4(j.matrixWorld);}
 export const jointPos=(r,j,x,y,z,out)=>out.set(x,y,z).applyMatrix4(r.o[j].matrixWorld);
