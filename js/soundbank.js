@@ -154,7 +154,7 @@ export class SoundBank{
       if(y.welding||y.yard.torchOn)want('weldLoop',null,y.welding?.85:.29);
     }else if(active){
       const space=G.space.on;
-      want(space?'ambSpace':G.mode==='dinos'?'ambPit':this.hum(G.world,G.world.roomAt(p.x,p.z)));
+      want(space?'ambSpace':/^(dinos|gladiator)$/.test(G.mode)?'ambPit':this.hum(G.world,G.world.roomAt(p.x,p.z)));
       if(p.spinG>.08)want('spinLoop',null,p.spinG,.5+p.spinG*.5);
       if(p.alive&&p.hp<p.max*.22)want('lowHull');
       if(G.ars.held)want('gravHold');
