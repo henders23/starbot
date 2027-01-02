@@ -8,6 +8,7 @@ await p.evaluate(async({diff,cp,god})=>{const G=game;G.opt.diff=diff;G.pause=()=
   const d=q=>Math.hypot(q.x-P.x,q.z-P.z);let e=null,bd=60;for(const q of G.enemies)if(q.alive&&q.state!=='idle'){const k=d(q);if(k<bd&&W.sees(P,P.y+1.4,q,q.cy)){bd=k;e=q;}}
   let t=e&&[e.x,e.cy,e.z],go=null;const a=G.orders.cur?.at,A=typeof a==='function'?a():Array.isArray(a)&&typeof a[0]==='number'?a:null;if(A)go=[A[0],A[2]];
   if(S.ph==='lock1'){const q=M.pins.find(q=>q.alive);if(q){go=[68,-9];if(d({x:66,z:-9})<5&&(!e||bd>6||B.t%3<1.6))t=[q.x,q.y,q.z];}}
+  if(S.ph==='mint'&&S.plant?.alive){const q=S.plant;go=[q.x-1,q.z-3.5];if(d(q)<9&&(!e||bd>6||B.t%3<1.6))t=[q.x,q.y,q.z];}
   const loose=s.mode==='rest'||s.mode==='fly';if(loose&&(s.mode==='rest'||s.t>1))go=[s.x,s.z];
   if(s.mode==='held'){const w=S.wall&&!M.melt[S.wall].on&&M.melt[S.wall].o,k=w&&Math.hypot(w.x-P.x,w.z-P.z);if(w&&k<9){t=[w.x,2.2,w.z];if(s.t>.8&&Math.random()<.1)M.key('Space');}else if(e&&bd<13&&s.t>1&&Math.random()<.06)M.key('Space');}
   if(!go&&S.ph!=='lock2')go=e?(bd>9?[e.x,e.z]:null):(()=>{const q=G.enemies.find(q=>q.alive);return q?[q.x,q.z]:null;})();

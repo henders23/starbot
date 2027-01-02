@@ -49,17 +49,17 @@ export class Star{
     if(e.boss){const L=Object.values(e.parts).filter(q=>q.hp>0),q=pick(L);if(q){q.hp-=620;if(q.hp<=0)e.lose(q,ix*8,4,iz*8);}e.r.flash=1;G.hitMark(true);e.hp-=e.max*.065*(.6+this.power*.6);G.freeze(.12,1);G.shake(.6);if(e.hp<=0){G.stats.star++;G.kill(e,ix*20,8,iz*20,'gun');}return true;}
     if(e.t.smash||e.t.fly){e.hurt(330*(.5+this.power*.6),ix*36,8,iz*36);if(!e.alive)G.stats.star++;return true;}
     G.stats.star++;G.hitMark(true);const r=Math.random();G.kill(e,ix*rnd(20,46),rnd(6,16),iz*rnd(20,46),r<.45?'melt':'gun');return false;}
-  update(dt){const G=this.G,W=G.world,p=this.p;this.T+=dt;this.t+=dt;this.u.t.value=this.T;this.lift=damp(this.lift,this.mode==='held'?1:0,9,dt);
+  update(dt){const G=this.G,W=G.world,p=this.p;this.T+=dt;this.t+=dt;this.away=this.mode==='rest'||this.mode==='fly'?(this.away||0)+dt:0;this.u.t.value=this.T;this.lift=damp(this.lift,this.mode==='held'?1:0,9,dt);
     if(this.mode==='held'){this.heat=Math.min(1.25,this.heat+dt/HOLD);this.seat(v);this.x=v.x;this.y=v.y;this.z=v.z;
       if(this.heat>=1.25&&!this.G.cin&&p.alive){p.aim.y=Math.max(p.aim.y,.1);this.throw();this.o.onSlip?.();return;}if(this.heat>=1){if((this.burn-=dt)<0){this.burn=.45;const s=p.inv;p.hurt(4,p.x+rnd(-1,1),p.z+rnd(-1,1));p.inv=s;G.fx.fire?.(p.x,p.y+1.6,p.z,.6,2);}}
       for(const e of G.enemies)if(e.alive&&!e.drop&&!e.boss){const d=Math.hypot(e.x-p.x,e.z-p.z);if(d<2.1+e.rad)this.singe(e,dt*(60+this.heat*80));}}
     else if(this.mode==='fly')this.fly(dt);
     else if(this.mode==='rest'){this.heat=Math.max(0,this.heat-dt/3.5);for(const e of G.enemies)if(e.alive&&!e.drop&&Math.hypot(e.x-this.x,e.z-this.z)<2.4+e.rad)this.singe(e,dt*(e.boss?90:75));
-      const g=W.ground(this.x,this.z,.2,this.y+.1)+this.size*1.25;if(this.y>g+.05){this.mode='fly';this.vy=0;}if(!W.roomAt(this.x,this.z))this.home();}
-    if((this.mode==='rest'||this.mode==='fly'&&this.t>.55)&&p.alive&&!p.held&&!G.cin&&Math.hypot(p.x-this.x,p.z-this.z)<1.75+(this.mode==='rest'?Math.min(1.4,this.t*.2):0)&&Math.abs(p.y-this.y)<2.6){this.take();}
+      const g=W.ground(this.x,this.z,.15,this.y+.1)+this.size*1.25;if(this.y>g+.05){this.mode='fly';this.vy=0;}if(!W.roomAt(this.x,this.z))this.home();}
+    if((this.mode==='rest'||this.mode==='fly'&&this.t>.55)&&p.alive&&!p.held&&!G.cin&&Math.hypot(p.x-this.x,p.z-this.z)<1.75+(this.mode==='rest'?Math.min(1.4,this.away*.2):0)&&Math.abs(p.y-this.y)<2.6){this.take();}
     if(this.mode!=='off'&&Math.random()<dt*26){const s=this.size;G.fx.add(P.GLOW,this.x+rnd(-s,s),this.y+rnd(-s,s),this.z+rnd(-s,s),rnd(-.8,.8),rnd(.3,2),rnd(-.8,.8),rnd(.4,1),.05+s*.06,.01,7,2.8,.6,.9,-.5);}}
   singe(e,d){if(e.ice)e.ice=0;e.alert?.();const was=e.alive;if(Math.random()<d*.12)this.G.fx.fire?.(e.x,e.y+rnd(.4,e.h*.8),e.z,.5,1);e.acc=(e.acc||0)+d;if(e.acc<12)return;const q=e.acc;e.acc=0;if(e.boss){e.hp-=q;if(e.hp<=0)this.G.kill(e,0,5,0,'gun');return;}if(e.hp<=q){this.G.stats.star=(this.G.stats.star||0)+1;this.G.kill(e,0,2,0,'melt');}else e.hurt(q,0,0,0);}
-  home(){const p=this.p;this.x=p.x;this.z=p.z;this.y=p.y+2;this.vx=this.vy=this.vz=0;this.mode='fly';}
+  home(){const p=this.p;this.x=p.x;this.z=p.z;this.y=p.y+2;this.vx=this.vy=this.vz=0;this.mode='fly';this.away=0;}
   fly(dt){const G=this.G,W=G.world,r=this.size*1.25,n=Math.max(1,Math.ceil(Math.hypot(this.vx,this.vy,this.vz)*dt/.22)),h=dt/n;this.heat=Math.max(0,this.heat-dt/3.5);
     for(let i=0;i<n;i++){this.vy-=17*h;const ox=this.x,oz=this.z;this.x+=this.vx*h;this.z+=this.vz*h;this.y+=this.vy*h;const sp=Math.hypot(this.vx,this.vz);
       let hx=0,hz=0,block=null;W.near(this.x,this.z,r,c=>{if(block||c.y0>=this.y+r||c.y1<=this.y-r*.35||this.x+r<=c.x0||this.x-r>=c.x1||this.z+r<=c.z0||this.z-r>=c.z1)return;

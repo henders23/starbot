@@ -22,6 +22,8 @@ class Plant{constructor(G,x,z,dead){this.G=G;this.x=x;this.y=1.7;this.z=z;this.h
   hurt(d){if(!this.alive)return;this.hp-=d;const G=this.G;if(this.hp>0){G.fx.sparks(this.x+rnd(-1,1),rnd(1,3),this.z+rnd(-.6,.6),0,.4,0,4,[.5,.9,1],6);if(Math.random()<.4)G.fx.add(P.SMOKE,this.x+rnd(-1,1),rnd(1,3),this.z,rnd(-2,2),1,rnd(-2,2),1.2,.3,1.2,.75,.9,1,.5,0,1);return;}this.kill();}
   kill(quiet){if(!this.alive)return;this.alive=false;const G=this.G,W=G.world;W.remove(this.c);W.props.splice(W.props.indexOf(this),1);this.m.visible=false;if(quiet)return;G.explode(this.x,1.6,this.z,6,150,[.5,.9,1],null,true);for(let i=0;i<40;i++)W.chunk(this.x+rnd(-1.4,1.4),rnd(.3,3),this.z+rnd(-1,1),rnd(-7,7),rnd(1,8),rnd(-7,7),rnd(.12,.5),i%3?0xbfe8f4:0x4a5256,i%3?2:0);for(const e of G.enemies)if(e.alive&&!e.boss&&Math.hypot(e.x-this.x,e.z-this.z)<7){e.ice=3;}this.dead?.();}}
 
+// how far you got since the last checkpoint, kept when you retry: locks opened, in the mint, boss beaten
+let locksOpen=0,inMint=false,bossDown=false;
 export function heist(G,op){const W=G.world,S={ph:'hall',t:0,q:[],sp:0,cut:0,loops:[]},p=()=>G.player,Q=[],later=(t,f)=>Q.push({t,f}),O=G.orders,foes=op.foes||1,star=new Star(G,{onTake,onSlip:()=>say('It burned out of your hands')}),near=i=>W.drops[i];G.stats.star=0;
   const melt={};for(const k in WALLS)melt[k]=new Melt(G,{...WALLS[k],onHit:()=>hitWall(k),onOpen:()=>opened(k),onWarm:()=>{say('Hotter');O.cur?.set?.({sub:'Carry it longer. It gets hotter'});}});
   Object.assign(melt.hall.o,{chilled:true,room:W.areas[3],side:1,onCold:()=>{if(S.ph==='mint'&&S.cold!==1){S.cold=1;say('The wall is frozen');}}});melt.mid.o.need=1.15;melt.out.o.need=1.5;
@@ -40,7 +42,7 @@ export function heist(G,op){const W=G.world,S={ph:'hall',t:0,q:[],sp:0,cut:0,loo
   const wheel=[plate(1),plate(-1)];wheel[0].position.set(LOCKS[0][0],4.2,-19.95);wheel[1].position.set(LOCKS[1][0],4.2,19.95);const pins=[];for(let i=0;i<6;i++)pins.push(new Pin(G,i,[LOCKS[0][0],-19.5]));
   // the second lock: a cutting beam that only works while the robot holds the button down
   const cutter=new THREE.Mesh(new Geo(.5).box(0,.55,0,1.3,1.1,.8,0x3a4246,MT,{b:.1}).box(0,1.25,.1,1,.2,.7,0x1a1d20,DK,{b:.04,rx:-.4}).box(0,1.33,.06,.8,.04,.45,0x50ffa0,GL(1.6),{b:.01,rx:-.4}).cyl(0,1.6,-.5,.14,.2,1.2,0x9aa0a4,CH,{rx:HP,s:12}).build(),W.mHull);cutter.position.set(66,0,13.6);cutter.rotation.y=Math.PI;W.scene.add(cutter);W.solid(65.35,0,13.2,66.65,1.4,14,{});
-  const lockDone=(n,x,z)=>{op.heistLocks=n;G.sound('lockOpen');G.sound('vaultOpen',null,.8);G.shake(.8);G.freeze(.12,1);const D=W.vdoor;S.leak=n/3;say(['','First lock open','Second lock open','Third lock open'][n]);G.fx.blast(x,4,z,3.5,[1,.7,.25]);for(let i=0;i<3;i++)later(.25+i*.22,()=>{const X=72+i*6;G.fx.sparks(X,5.8,z>0?20:-20,0,-.4,-Math.sign(z),24,[1,.7,.3],8);G.shake(.3);});later(1,()=>{G.sound('lockTurn');G.fx.sparks(DOOR.x-1,DOOR.y+4.5,0,-1,.3,0,50,[1,.8,.4],10);S.spinV=7;});};
+  const lockDone=(n,x,z)=>{locksOpen=n;G.sound('lockOpen');G.sound('vaultOpen',null,.8);G.shake(.8);G.freeze(.12,1);const D=W.vdoor;S.leak=n/3;say(['','First lock open','Second lock open','Third lock open'][n]);G.fx.blast(x,4,z,3.5,[1,.7,.25]);for(let i=0;i<3;i++)later(.25+i*.22,()=>{const X=72+i*6;G.fx.sparks(X,5.8,z>0?20:-20,0,-.4,-Math.sign(z),24,[1,.7,.3],8);G.shake(.3);});later(1,()=>{G.sound('lockTurn');G.fx.sparks(DOOR.x-1,DOOR.y+4.5,0,-1,.3,0,50,[1,.8,.4],10);S.spinV=7;});};
 
   const ICON={};
   const order=(o)=>O.give(o);
@@ -72,10 +74,11 @@ export function heist(G,op){const W=G.world,S={ph:'hall',t:0,q:[],sp:0,cut:0,loo
   const wallOrder=(k,text,sub)=>{const o=WALLS[k];for(const n in melt)melt[n].mark(n===k);S.wall=k;order({icon:'break',text,sub,at:()=>{const q=p();return star.mode==='held'||star.mode==='fly'?[o.x+(o.ax?Math.sign(q.x-o.x)*1.2:0),1.6,o.z+(o.ax?0:Math.sign(q.z-o.z)*1.2)]:[star.x,star.y,star.z];},label:star.mode==='held'?'Burn through':'The star',trail:true});};
   function hitWall(k){O.cur?.set?.({sub:'Burning through'});if(k==='mint'&&S.ph==='lockin')say('It melts anything');}
   function opened(k){for(const n in melt)melt[n].mark(false);const w=WALLS[k];
-    if(k==='mint'){phase('mint');S.q=mix({trooper:13,hunter:5,reaper:4,crusher:1,heavy:1,wasp:1},foes);for(let i=0;i<6;i++)drop(pick(['trooper','trooper','hunter']),3);ammo(112,20);later(1.2,()=>say('The next wall is frozen'));order({icon:'break',head:'The mint',text:'Wreck the cooling plant',sub:'Mind the presses',kill:S.plant});}
+    if(k==='mint'){inMint=true;mint();}
     else if(k==='hall'){S.q=[];for(const e of G.enemies)if(e.alive&&!e.boss&&e.x>100)later(rnd(.5,3),()=>e.alive&&e.x>98&&G.kill(e,0,4,0,'hack'));G.checkpoint(3);lane();}
     else if(k==='mid'){if(S.ph!=='lane')return;lane2();}
     else if(k==='out')end();}
+  function mint(){phase('mint');S.q=mix({trooper:9,hunter:3,reaper:3,crusher:1,wasp:1},foes);for(let i=0;i<4;i++)drop(pick(['trooper','trooper','hunter']),3);ammo(112,20);ammo(118,34);later(1.2,()=>say('The next wall is frozen'));order({icon:'break',head:'The mint',text:'Wreck the cooling plant',sub:'Mind the presses',kill:S.plant});}
   // ---- the gallery: a line of shields, and something round to throw at them ----
   const line=(x,n,kinds)=>{for(let i=0;i<n;i++){const e=G.spawn(pick(kinds),x+rnd(-.3,.3),34+(i-(n-1)/2)*1.45,{yaw:HP});e.cd=rnd(1,2);e.state='fight';}};
   function lane(){phase('lane');ammo(91,31);say('Bowl them over');line(76.5,5,['trooper']);line(79.3,4,['trooper','hunter']);line(74.3,4,['trooper']);S.q=mix({grinder:2,reaper:5,trooper:7,hunter:2},foes);wallOrder('mid','Clear the gallery','Roll the star down the middle');}
@@ -106,7 +109,7 @@ export function heist(G,op){const W=G.world,S={ph:'hall',t:0,q:[],sp:0,cut:0,loo
   // rooms joined by an opening can be seen from one another: the round door, and every hole the star makes
   const [A,B,V,M,F,F2,H]=W.areas,links=[[B,V,()=>W.vdoor.turn>0||S.ph==='grab'||W.roomAt(G.player.x,G.player.z)===V],[V,M,()=>melt.mint.on],[M,F,()=>melt.hall.on],[F,F2,()=>melt.mid.on],[F2,H,()=>melt.bay.on]],cull=W.cull.bind(W);
   W.cull=(x,z)=>{cull(x,z);const r=W.roomAt(x,z);for(const[a,b,f]of links)if((r===a||r===b)&&f())for(const q of[a,b])if(!q.vis){q.vis=q.mesh.visible=q.fm.visible=true;for(const k in W.sets)if(W.sets[k].room===q)W.sets[k].im.visible=true;}};
-  return{S,star,melt,pins,get lit(){return star.mode==='held';},start(cp=0){S.stage=cp;if(!cp)op.heistLocks=0;const q=p();
+  return{S,star,melt,pins,get lit(){return star.mode==='held';},start(cp=0){S.stage=cp;if(!cp)locksOpen=0;if(cp<2)inMint=false;if(cp<4)bossDown=false;const q=p();
       if(cp)W.gate[0].locked=false;if(cp>=2)openDoor(true);
       if(cp>=1){q.give(2);q.give(3);}if(cp>=3){q.give(5);q.give(4);q.give(6);}
       if(cp<3){star.put(VC[0],4.9,VC[1],1.15);star.glow=70;}else{W.grid.set(W.starLight,.25);W.ringK=0;shutQuiet();melt.mint.hit(true);melt.hall.hit(true);star.take();O.gauge('Star cage',()=>1-clamp(star.heat,0,1));}
@@ -114,9 +117,9 @@ export function heist(G,op){const W=G.world,S={ph:'hall',t:0,q:[],sp:0,cut:0,loo
       if(cp>=2)for(const k of pins)k.kill(true);
       if(cp===0){idle(0,['trooper','trooper','trooper','trooper','hunter','trooper','trooper','reaper']);S.q=mix({trooper:9,hunter:3,reaper:3,crusher:1,grinder:1},foes);G.pickup('gun',13,-3,2);G.pickup('gun',33,7,3);order({icon:'kill',head:'The Vault',text:'Clear the banking hall'});G.arrive();}
       else if(cp===1){q.x=52.5;q.z=0;q.yaw=HP;G.calm=false;locksIn();}
-      else if(cp===2){q.x=86;q.z=2.5;q.yaw=HP;S.leak=1;toVault();}
+      else if(cp===2){q.x=86;q.z=2.5;q.yaw=HP;S.leak=1;if(!inMint)toVault();else{star.take();star.glow=undefined;W.ringK=0;shutQuiet();W.grid.set(W.starLight,.25);melt.mint.hit(true);G.calm=false;O.gauge('Star cage',()=>1-clamp(star.heat,0,1));q.x=112;q.z=13;q.yaw=0;mint();}}
       else if(cp===3){q.x=91.5;q.z=34;q.yaw=-HP;G.calm=false;lane();}
-      else{q.x=52.5;q.z=34;q.yaw=-HP;G.calm=false;melt.mid.hit(true);bossIn();}},
+      else{q.x=52.5;q.z=34;q.yaw=-HP;G.calm=false;melt.mid.hit(true);if(bossDown){melt.bay.hit(true);q.x=42;toOut();}else bossIn();}},
     key(c){if(S.film&&(c==='Space'||c==='Enter')){S.skip?.();return true;}if(c==='Space'&&star.mode==='held'&&!G.cin){if(star.throw())S.taught=true;return true;}return false;},
     update(dt){S.t+=dt;S.sp-=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();const q=p(),n=live(),D=W.vdoor;presses(dt);star.update(dt);for(const k in melt)melt[k].update(dt);
       S.spinV=damp(S.spinV||0,0,1.2,dt);D.spin+=S.spinV*dt;if(!S.film&&!D.open&&S.leak!==undefined&&star.mode==='rig')D.leak=damp(D.leak,S.leak*(.75+.25*Math.sin(S.t*3)),2,dt);S.wa=(S.wa||0)+dt*(S.ph==='lock1'?.42:0);wheel[0].rotation.z=S.wa;pins.forEach((k,i)=>{k.move(S.wa+i*1.047);k.m.scale.setScalar(damp(k.m.scale.x,1,10,dt));});
@@ -124,7 +127,7 @@ export function heist(G,op){const W=G.world,S={ph:'hall',t:0,q:[],sp:0,cut:0,loo
       // walking up to the wall with it works too
       if(mv==='held'&&S.wall&&!S.film&&!melt[S.wall].on){const o=WALLS[S.wall];if(Math.abs(o.ax?q.x-o.x:q.z-o.z)<1.25&&Math.abs(o.ax?q.z-o.z:q.x-o.x)<o.rx){S.press=(S.press||0)+dt;if(S.press>.7)melt[S.wall].hit();}else S.press=0;}
       if(mv==='held'&&star.heat>.85&&!S.hot&&S.ph!=='end'){S.hot=1;say('It is burning through. Throw it');G.sound('late');}if(star.heat<.4)S.hot=0;
-      if(mv==='rest'&&star.t>7&&star.y>-1&&Math.hypot(star.x-q.x,star.z-q.z)>3&&!S.film&&(!W.free(star.x,star.z)&&!W.free(star.x+1,star.z)&&!W.free(star.x-1,star.z)||star.t>45)){star.home();}
+      if(mv!=='held'&&star.away>7&&star.y>-1&&Math.hypot(star.x-q.x,star.z-q.z)>3&&!S.film&&(!W.free(star.x,star.z)&&!W.free(star.x+1,star.z)&&!W.free(star.x-1,star.z)||star.away>30)){star.home();}
       if(S.ph==='hall'){wave(0,11+Math.round(3*Math.min(1,S.t/25)),S.t<12?1:2);const left=S.q.length+n;O.cur?.set&&O.cur.text==='Clear the banking hall'&&(O.cur.count!==left+' left')&&O.cur.set({count:left+' left',progress:1-left/25});if(S.q.length===0&&!S.cap&&n<5){S.cap=1;G.alarm=true;G.sound('alarm');say('Armoured guards');drop('heavy',0);drop('crusher',0);later(1,()=>drop('heavy',0));S.cw=2;}
         if(S.cap&&!S.q.length&&(S.cw-=dt)<0&&fit()<1){phase('go');G.alarm=false;W.gate[0].locked=false;W.gate[0].hold=true;G.sound('gateOpen');ammo(34,1);G.calm=true;order({icon:'go',head:'Banking hall cleared',text:'Get to the vault door',at:[54,1.5,0],label:'Lock hall'});}}
       else if(S.ph==='go'){if(q.x>51){G.checkpoint(1);locksIn();}}
@@ -136,15 +139,15 @@ export function heist(G,op){const W=G.world,S={ph:'hall',t:0,q:[],sp:0,cut:0,loo
       else if(S.ph==='lock3'){if(S.t>12)wave(1,6,1);const e=S.keeper;if(e&&!e.alive&&!S.key){S.key=1;S.q=[];purge();}if(S.key&&e.gone){if(!S.fin3){S.fin3=1;lockDone(3,86,0);S.t=0;}if(S.t>2.2)openDoor();}}
       else if(S.ph==='vault'){if(Math.random()<dt*14)G.fx.add(P.GLOW,VC[0]+rnd(-14,14),rnd(.3,7),rnd(-13,13),rnd(-.2,.2),rnd(.1,.5),rnd(-.2,.2),rnd(1.5,3),.035,.015,4,2.3,.7,.8);if(Math.hypot(q.x-VC[0],q.z-VC[1])<5.2&&!S.film)grab();}
       else if(S.ph==='lockin'){if(S.t>6)wave(2,9,2);if(!S.w1&&(G.stats.star>=3||S.t>24&&S.taught||!fit())&&!S.q.length&&fit()<4&&S.t>7){S.w1=1;wallOrder('mint','Throw it at the wall','The door is shut. Make your own');}}
-      else if(S.ph==='mint'){wave(3,13,2);}
+      else if(S.ph==='mint'){if(S.t>4)wave(3,10,2);}
       else if(S.ph==='lane'){if(S.t>5&&S.q.length&&S.sp<0&&n<12){S.sp=rnd(1,2.2);const k=S.q.pop();G.spawn(k,rnd(74,77),rnd(30,38),{drop:6});}}
       else if(S.ph==='lane2'){if(S.t>6&&S.q.length&&S.sp<0&&n<11){S.sp=rnd(1.2,2.4);G.spawn(S.q.pop(),rnd(52,58),rnd(30,38),{drop:6});}
         if(S.t>9&&(S.q.length<5&&q.x<63||fit()<3&&!S.q.length||S.t>40)){S.knock+=dt;const k=Math.floor(S.knock/1.1);if(k!==S.kn){S.kn=k;if(k<3){G.sound('slam',{x:50,z:34},1.4);G.shake(.5+k*.15);G.fx.smoke(51,1.5,34,9,2,.3);for(let i=0;i<10;i++)W.chunk(51,rnd(.5,3),rnd(31,37),rnd(1,6),rnd(0,3),rnd(-2,2),rnd(.1,.3),0x6a6f70,i%2);if(!k)say('Something is behind that wall');}else bossIn();}}}
-      else if(S.ph==='boss'){const e=S.dread;if(S.t>8&&S.sp<0&&e.alive){S.sp=rnd(3.5,5.5)/G.diff.agg;if(n<7)drop(pick(['trooper','trooper','hunter','reaper','wasp']),6);if(Math.random()<.35)G.pickup(Math.random()<.6?'ammo':'hp',...far(6));}
-        if(!e.alive&&!S.dd){S.dd=1;purge();}if(S.dd&&e.gone){G.boss=null;toOut();}}
+      else if(S.ph==='boss'){const e=S.dread;if(S.t>8&&S.sp<0&&e.alive){S.sp=rnd(3.5,5.5)/G.diff.agg;if(n<5)drop(pick(['trooper','trooper','hunter','reaper','wasp']),6);if(Math.random()<.5)G.pickup(Math.random()<.5?'ammo':'hp',...far(6));}
+        if(!e.alive&&!S.dd){S.dd=1;purge();}if(S.dd&&e.gone){G.boss=null;bossDown=true;toOut();}}
       else if(S.ph==='out'){if(S.t>3)wave(6,7,1);}},
     present(dt,rdt){star.present(dt);},
     dispose(){star.dispose();for(const k in melt)melt[k].mat.dispose();if(S.sun){U.uSunC.value.copy(S.sun.c);U.uAmb.value.copy(S.sun.a);U.uSunD.value.copy(S.sun.d);U.uFog.value.w=S.sun.f;G.skyG.ships.visible=S.sun.v;G.fx.zero=false;}document.body.classList.remove('cin');}};
-  function locksIn(){idle(1,['trooper','hunter','trooper','trooper','reaper','trooper']).forEach(e=>later(.5,()=>e.alert()));G.pickup('gun',56,3,5);G.pickup('gun',76,-16,4);const n=Math.min(2,op.heistLocks||0);S.leak=n/3;if(n)for(const k of pins)k.kill(true);[startLock1,startLock2,startLock3][n]();}
+  function locksIn(){idle(1,['trooper','hunter','trooper','trooper','reaper','trooper']).forEach(e=>later(.5,()=>e.alert()));G.pickup('gun',56,3,5);G.pickup('gun',76,-16,4);const n=Math.min(2,locksOpen||0);S.leak=n/3;if(n)for(const k of pins)k.kill(true);[startLock1,startLock2,startLock3][n]();}
   function startBreak(f){phase('break');S.bt=3.2;S.nx=f;O.clear();}
   function shutQuiet(){const D=W.vdoor;D.turn=D.pull=D.bolt=D.leak=0;D.set(false);}}
