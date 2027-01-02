@@ -77,6 +77,12 @@ js/hud.js is the in-game display (it builds its own elements inside #hud) and js
 - `new Cutter(G, at, normal, radius)`: a glowing cut in any surface. `set(0 to 1, dt)`, then `open()`.
 - `node test/breakin.mjs normal store own mule` plays it by itself; the options are at the top of the file.
 
+## Kaiju rampage
+The player is the giant: the robot stays its normal size and the city is a miniature (1 unit is about 150 m), so the camera, shadows and effects all still work. Everything is in `js/kaiju/`; `play.js` is the mission and says what the other files do.
+- `city.js`: every building can be cut at any height and the top falls onto its neighbours. `new City(w)`, then `hurt`, `cut`, `quake`.
+- `titan.js` takes over the player object for one mission and gives it back in `dispose()`. `rival.js` is the boss, `units.js` the fleet, fighters, tanks and mechs.
+- Test: `cd test && node kaiju.mjs low play /tmp "" 0` plays it with a bot from a checkpoint (0 to 3); `node kaiju.mjs high shots <folder>` takes pictures of each moment.
+
 ## Ramming Speed and the starbase
 - `js/missions/ram.js` is the mission (`await game.play('ram')`); the rooms and story are in `js/ram.js`, the crash in `js/impact.js`. The ship you steal is the `machine` hull, or the `raider` where the map says frigate.
 - `js/starbase.js` builds a 2.5 km starbase in code and cuts it into 889 pieces like any ship. `await loadStarbase(gfx)`, then `new Starbase(w,{at:[x,y,z]})`. `far(eye,dir,dist)` draws it as if it were that far away.

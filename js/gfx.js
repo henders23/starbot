@@ -49,7 +49,7 @@ export function uber(tex,o={}){
         vec3 mk=texture2D(roughnessMap,vRoughnessMapUv).rgb;float gr=texture2D(uGr,vWP.xz*.083+vWP.y*.061).g,lit=step(vMat.z,.01);
         float ew=smoothstep(.1,.24,1.-length(vNormal))*smoothstep(.3,.62,gr)*lit;
         float mm=max(smoothstep(.25,.8,mk.r)*${o.refl?'.45':o.rim?'.55':o.chip||'.7'}*smoothstep(.2,.5,gr+${o.refl?'.3':'.05'}),ew*${o.rim?'.3':'.45'}*(.35+mk.r))*lit;
-        vec3 tx=sampledDiffuseColor.rgb;diffuseColor.rgb=mix(vColor*tx*${o.refl?'2.6':'1.35'},tx*${o.refl?'mix(vec3(.9),vColor*3.,.6)*.7':o.rim?'.4':'.5'},mm);
+        vec3 tx=sampledDiffuseColor.rgb;diffuseColor.rgb=mix(${o.hot?'min(vColor,vec3(1.))':'vColor'}*tx*${o.refl?'2.6':'1.35'},tx*${o.refl?'mix(vec3(.9),vColor*3.,.6)*.7':o.rim?'.4':'.5'},mm);
         float dirt=smoothstep(.55,.9,gr)*(1.-ew)*${o.rim?'.2':'.7'};
         ${o.detail===false?'diffuseColor.rgb*=1.-dirt*.35;':`float ru=smoothstep(.62,.9,texture2D(uGr,vWP.zx*.31+vWP.y*.27).g*.55+gr*.55);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-dirt*.35),texture2D(uRu,vMapUv*.8).rgb*vec3(.3,.2,.14),ru*lit*${o.refl?'.1':o.rim?'.12':'.32'});`}
         float roughnessFactor=clamp(mix(mix(.32,1.,mk.g)*vMat.y*1.5,mk.g*.55+.2,mm)*(${o.refl?'.22+gr*.95':'.8+gr*.4'})+dirt*.15,.07,1.);
@@ -59,7 +59,7 @@ export function uber(tex,o={}){
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
         ${o.refl?'normal=normalize(mix(normal,normalize(vNormal),pud*.96));':''}`)
       .replace('#include <metalnessmap_fragment>',sk?'float metalnessFactor=mix(mrp.b*.85,.35,max(so,fr));':`float metalnessFactor=mix(vMat.x,.92,mm)*(1.-pud);`)
-      .replace('#include <emissivemap_fragment>',sk?`totalEmissiveRadiance+=texture2D(map,vMapUv).rgb*mrp.r*${(+o.skin).toFixed(1)}*(1.-so)+vec3(1.,.22,.03)*(ed*ed*.35+fr*smoothstep(.8,.97,dn)*1.3)*(.6+.4*sin(uTime*9.+dn*30.));`:'totalEmissiveRadiance+=vColor*vMat.z;diffuseColor.rgb*=1.-min(vMat.z,1.)*.8;')
+      .replace('#include <emissivemap_fragment>',sk?`totalEmissiveRadiance+=texture2D(map,vMapUv).rgb*mrp.r*${(+o.skin).toFixed(1)}*(1.-so)+vec3(1.,.22,.03)*(ed*ed*.35+fr*smoothstep(.8,.97,dn)*1.3)*(.6+.4*sin(uTime*9.+dn*30.));`:'totalEmissiveRadiance+=vColor*vMat.z;'+(o.hot?'totalEmissiveRadiance+=max(vColor-1.,0.);':'')+'diffuseColor.rgb*=1.-min(vMat.z,1.)*.8;')
       .replace('#include <lights_fragment_maps>',`
         vec3 wN=inverseTransformDirection(normal,viewMatrix);
         vec3 gN=inverseTransformDirection(normalize(vNormal)*(gl_FrontFacing?1.:-1.),viewMatrix);
@@ -151,7 +151,7 @@ export class Gfx{
     this.mUp=mk({t:{value:null},h:{value:null},p:{value:new THREE.Vector2()}},`varying vec2 v;uniform sampler2D t,h;uniform vec2 p;
       void main(){vec3 c=texture2D(t,v).rgb*4.;c+=(texture2D(t,v+p*vec2(1,0)).rgb+texture2D(t,v-p*vec2(1,0)).rgb+texture2D(t,v+p*vec2(0,1)).rgb+texture2D(t,v-p*vec2(0,1)).rgb)*2.;
       c+=texture2D(t,v+p).rgb+texture2D(t,v-p).rgb+texture2D(t,v+p*vec2(1,-1)).rgb+texture2D(t,v+p*vec2(-1,1)).rgb;gl_FragColor=vec4(c/16.*.85+texture2D(h,v).rgb,1.);}`);
-    this.mOut=mk({t:{value:null},b:{value:null},slow:{value:0},hurt:{value:0},time:{value:0},asp:{value:1},fade:{value:1},kick:{value:0},fx:{value:0},ao:{value:null},aok:{value:0},px:{value:new THREE.Vector2()}},`varying vec2 v;uniform sampler2D t,b,ao;uniform float aok;uniform vec2 px;uniform float slow,hurt,time,asp,fade,kick,fx;float lm(vec3 c){float l=dot(c,vec3(.3,.59,.11));return sqrt(l/(1.+l));}
+    this.mOut=mk({t:{value:null},b:{value:null},slow:{value:0},hurt:{value:0},time:{value:0},asp:{value:1},fade:{value:1},kick:{value:0},fx:{value:0},ao:{value:null},aok:{value:0},px:{value:new THREE.Vector2()},sw:{value:[0,1,2].map(()=>new THREE.Vector4())}},`varying vec2 v;uniform vec4 sw[3];uniform sampler2D t,b,ao;uniform float aok;uniform vec2 px;uniform float slow,hurt,time,asp,fade,kick,fx;float lm(vec3 c){float l=dot(c,vec3(.3,.59,.11));return sqrt(l/(1.+l));}
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       // AgX: bright fire and lamps roll off to white the way film does, instead of clipping to pure yellow or blue
       vec3 agx(vec3 v){v=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104)*max(v,1e-6);
@@ -160,7 +160,8 @@ export class Gfx{
         return pow(clamp(mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116)*v,0.,1.),vec3(2.2));}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       void main(){vec2 d=v-.5;float r=dot(d,d);vec2 o=d*r*(.0012+slow*.03+kick*.05);
-      vec3 c;c.r=texture2D(t,v-o).r;c.g=texture2D(t,v).g;c.b=texture2D(t,v+o).b;
+      vec2 V=v;for(int i=0;i<3;i++)if(sw[i].w>0.){vec2 g=(v-sw[i].xy)*vec2(asp,1.);float l=length(g)+1e-4,e=(l-sw[i].z)/(sw[i].z*.22+.01);V-=g/l/vec2(asp,1.)*exp(-e*e)*sw[i].w;} // the air bends light as a blast wave passes
+      vec3 c;c.r=texture2D(t,V-o).r;c.g=texture2D(t,V).g;c.b=texture2D(t,V+o).b;
       vec3 nE=texture2D(t,v+vec2(px.x,0.)).rgb,nW=texture2D(t,v-vec2(px.x,0.)).rgb,nN=texture2D(t,v+vec2(0.,px.y)).rgb,nS=texture2D(t,v-vec2(0.,px.y)).rgb,nb=nE+nW+nN+nS;
       if(fx>0.){ // no multisampling on this setting: find the edge and blend along it
         float e=lm(nE),w=lm(nW),n=lm(nN),s=lm(nS),o=lm(c),hi=max(max(max(e,w),max(n,s)),o),lo=min(min(min(e,w),min(n,s)),o),ct=hi-lo;
@@ -215,4 +216,6 @@ export class Gfx{
     let up=this.d[4];for(let i=3;i>=0;i--){const u=this.mUp.uniforms;u.t.value=up.texture;u.h.value=this.d[i].texture;u.p.value.set(1/up.width,1/up.height);this.pass(this.mUp,this.u[i]);up=this.u[i];}
     if(this.aoT){const u=this.mAO.uniforms,c=this.cam;u.z.value=this.main.depthTexture;u.inv.value.copy(c.projectionMatrixInverse);u.nf.value.set(c.near,c.far);u.pr.value=c.projectionMatrix.elements[5]*.5;u.N.value=this.q.ao;u.asp.value=c.aspect;this.pass(this.mAO,this.aoT);}
     const o=this.mOut.uniforms;o.ao.value=this.aoT?.texture??null;o.aok.value=this.aoT?1:0;o.px.value.set(1/this.W,1/this.H);o.fx.value=this.q.msaa?0:1;o.t.value=this.main.texture;o.b.value=up.texture;o.asp.value=this.cam.aspect;this.pass(this.mOut,null);}
+  // blast waves on screen: where each is, how wide and how strong
+  shock(list){const v=this.sv??=new THREE.Vector3(),u=this.mOut.uniforms.sw.value,c=this.cam;for(let i=0;i<3;i++){const s=list[i];u[i].w=0;if(!s)continue;v.set(s.x,s.y,s.z).applyMatrix4(c.matrixWorldInverse);const d=-v.z;if(d<1)continue;v.applyMatrix4(c.projectionMatrix);const k=s.t/.38,R=s.r*(.3+2.6*Math.sqrt(k))/d/(2*Math.tan(c.fov*Math.PI/360));u[i].set(v.x*.5+.5,v.y*.5+.5,R,.03*(1-k)*(1-k)*Math.min(1,s.r/5)*Math.min(1,14/d));}}
 }
