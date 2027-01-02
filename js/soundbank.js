@@ -166,6 +166,8 @@ export class SoundBank{
         else if(e.t.charge)want('wheelLoop',e,1,e.dash>0?1.5:.9);
       }
       if(space&&G.space.thrust)want('thrustLoop');
+      // a mission can bring its own music: a looping sound name in mission.music, which the usual score makes way for
+      if(G.mission.music)want(G.mission.music);
       const m=G.mission.S;
       for(const l of m.loops||[])want(...l); // a mission's own loops: S.loops=[[name,position,volume,speed]]
       if(G.mode==='wreck'&&m.ph==='run')want('reactorLoop',null,1,1.65-.65*m.left/55);
@@ -181,7 +183,7 @@ export class SoundBank{
       }
       h.set(gain,pan,rate*this.speed(),n.startsWith('amb')?.24:.055);
     }
-    this.quiet=garage||['dead','won','over'].includes(G.state);
+    this.quiet=garage||!!this.entries[G.mission?.music]?.buffers?.[0]||['dead','won','over'].includes(G.state);
     this.paused=G.state==='pause'||G.state==='perk';
   }
   score(){
