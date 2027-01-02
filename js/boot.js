@@ -13,7 +13,7 @@ export class Boot{
     else{e.hurt(d,dx*10,3,dz*10);if(e.alive){knock(e,dx,dz,40);e.vx=dx*k;e.vz=dz*k;if(!big)e.vy=4;}}
     e.bowl=.85;e.bowlN=n;e.bowlV=k;}
   land(){const G=this.G,p=G.player,e=this.pick(REACH);if(!e){for(const q of[1.2,2])G.world.blast?.(p.x+this.x*q,.8,p.z+this.z*q,.5,40);return;}
-    const jet=!!p.dive?.jet;this.chain=1;this.chT=1.3;this.fling(e,this.x,this.z,jet?17:14.5,jet?90:60,0);const x=e.x-this.x*.4,y=p.y+1.1,z=e.z-this.z*.4;
+    const jet=!!p.dive?.jet;this.chain=1;this.chT=1.3;this.fling(e,this.x,this.z,jet?17:14.5,(jet?90:60)*(G.twist?.boot||1),0);const x=e.x-this.x*.4,y=p.y+1.1,z=e.z-this.z*.4;
     G.freeze(.085,true);G.shake(.38);G.sound('bonk',e);G.sound('land',e,1.2);G.fx.add(P.RING,x,y,z,0,0,0,.16,.2,1.5,4,3.4,2.4,.8);G.fx.sparks(x,y,z,this.x,.35,this.z,34,[1,.75,.35],11);G.fx.smoke(x,y,z,4,.9,.15);}
   update(dt){const G=this.G,p=G.player;this.cd-=dt;if(!this.known&&G.state==='play'&&G.stats.t>5){const s=Math.sin(p.yaw),c=Math.cos(p.yaw);this.x=s;this.z=c;if(this.pick(3.4)){this.known=1;G.say('Press F to kick');}}if(this.t>0){const a=this.t;this.t-=dt;if(!this.done&&a<=TIME-HIT){this.done=true;if(p.alive)this.land();}}
     if(this.chT>0&&(this.chT-=dt)<=0){if(this.chain>=4){G.say('Strike');G.sound('comboUp',null,1,2);}this.chain=0;}
