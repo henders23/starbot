@@ -27,6 +27,7 @@ import {pit,dinos} from './dinopit.js';
 import {Garage} from './garage.js';
 import {Air} from './air.js';
 import {airfield,airraid} from './airfield.js';
+import {Start} from './start.js';
 import {Progress,missionXp,fit,power} from './upgrades.js';
 import {PLACE_MODES,look,menu} from './places/index.js';
 
@@ -51,7 +52,7 @@ class Game{
     this.pickGeo();
     this.I={mx:0,mz:0,fire:false,aim:false,nade:false,shock:false};this.keys={};this.time=0;this.ts=1;this.state='menu';this.mode='capture';this.cp=0;this.best=store.get('best',{});
     this.shakeV=0;this.kick=0;this.camD=3.4;this.camP=new THREE.Vector3();this.cin=null;this.hurtA=0;this.slowA=0;this.stats={};this.diff=DIFF[this.opt.diff]||DIFF.normal;
-    this.orders=new Orders(this);this.ui=new Hud(this);this.load('capture');this.garage=new Garage(this);this.title();this.input();this.menus();
+    this.orders=new Orders(this);this.ui=new Hud(this);this.load('capture');this.garage=new Garage(this);this.start=new Start(this);this.title();this.input();this.menus();
     addEventListener('resize',()=>{this.g.resize();});
     this.last=performance.now();this.ft=16;this.ftN=0;
     this.g.r.compile(s,this.cam);requestAnimationFrame(t=>this.loop(t));$('boot').remove();
@@ -73,8 +74,8 @@ class Game{
   // ---- menus ----
   title(){this.state='menu';document.body.className='menu';$('menu').hidden=false;$('hud').hidden=true;$('over').hidden=true;$('pause').hidden=true;$('perks').hidden=true;
     if(this.mode!=='capture'||this.cp||this.world.damage)this.load('capture');const p=this.player;p.x=10;p.z=-7.4;p.yaw=-.5;p.relaxed=true;this.cp=0;
-    const b=this.best;$('best').textContent=[b.time&&`Best capture: ${fmt(b.time)}`,b.wave&&`Best survival: wave ${b.wave}`].filter(Boolean).join('. ');document.exitPointerLock?.();}
-  begin(mode,cp=0){this.snd.start();if(mode==='dinos'&&!this.cls){loadDinos(this).then(()=>this.begin(mode,cp)).catch(()=>this.say('The dinosaurs did not load. Reload the page'));this.lock();return;}this.cp=cp;this.diff=DIFF[this.opt.diff]||DIFF.normal;const keep=cp&&this.player?this.player:null,dmg=cp?this.world.damage:0,st=cp?this.stats:null;
+    const b=this.best;$('best').textContent=[b.time&&`Best capture: ${fmt(b.time)}`,b.wave&&`Best survival: wave ${b.wave}`].filter(Boolean).join('. ');document.exitPointerLock?.();this.start.open();}
+  begin(mode,cp=0){this.start.close();this.snd.start();if(mode==='dinos'&&!this.cls){loadDinos(this).then(()=>this.begin(mode,cp)).catch(()=>this.say('The dinosaurs did not load. Reload the page'));this.lock();return;}this.cp=cp;this.diff=DIFF[this.opt.diff]||DIFF.normal;const keep=cp&&this.player?this.player:null,dmg=cp?this.world.damage:0,st=cp?this.stats:null;
     this.load(mode);if(st){this.stats=st;this.world.damage=dmg;}this.state='play';this.mission.start(cp);if(keep)this.player.ammo=keep.ammo.map((a,i)=>({m:GUNS[i].mag,r:Math.max(a.r,GUNS[i].res||0)}));
     for(const i of['menu','over','pause','perks'])$(i).hidden=true;$('hud').hidden=false;document.body.className='play';this.lock();this.ui.start();this.camP.set(0,0,0);
     if(!cp&&MODES[mode][2])this.say(MODES[mode][2]);}
@@ -99,7 +100,7 @@ class Game{
     on('bRes',()=>this.resume());on('bQuit',()=>{this.load('capture');this.title();});on('bHome',()=>{this.load('capture');this.title();});on('again',()=>this.begin(this.mode,this.won||this.mode==='survive'?0:this.cp));
     const o=this.opt,bind=(i,k,get,ap)=>{const e=$(i);if(e.type==='checkbox')e.checked=o[k];else e.value=o[k];e.addEventListener('input',()=>{o[k]=e.type==='checkbox'?e.checked:get(e.value);store.set('opt',o);ap?.();});};
     bind('oQ','quality',String,()=>{this.auto=o.quality==='auto';this.setQ(this.auto?'medium':o.quality);});bind('oS','sens',Number);bind('oV','vol',Number,()=>this.snd.setVol(o.vol));bind('oD','diff',String,()=>{this.diff=DIFF[o.diff];});bind('oI','invert',Boolean);bind('oF','fps',Boolean);}
-  setQ(n){this.g.quality(n);this.sun.castShadow=this.g.q.shadow>0;this.sun.shadow.mapSize.setScalar(this.g.q.shadow||512);this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.fx.limit(this.g.q.parts);this.scene.traverse(o=>{if(o.material?.isMeshStandardMaterial)o.material.needsUpdate=true;});}
+  setQ(n){this.g.quality(n);this.sun.castShadow=this.g.q.shadow>0;this.sun.shadow.mapSize.setScalar(this.g.q.shadow||512);this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.fx.limit(this.g.q.parts);this.start.refresh();this.scene.traverse(o=>{if(o.material?.isMeshStandardMaterial)o.material.needsUpdate=true;});}
   input(){const K=this.keys,I=this.I,view=$('view');
     addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;const k=e.code;if(this.state==='play'&&/^(Space|Tab|Arrow|Key|Digit)/.test(k)&&!e.ctrlKey&&!e.metaKey)e.preventDefault();if(e.repeat)return;this.keys[k]=true;
       if(this.state==='perk'){const i=['Digit1','Digit2','Digit3'].indexOf(k);if(i>=0)this.take(i);return;}
@@ -253,12 +254,12 @@ class Game{
     if(this.opt.fps){$('fps').hidden=false;set('fps',`${Math.round(1000/this.ft)} fps, ${this.g.W}×${this.g.H}, ${this.g.qn}`);}else $('fps').hidden=true;}
   // ---- frame ----
   loop(t){requestAnimationFrame(x=>this.loop(x));const raw=t-this.last;this.last=t;if(raw<=0)return;this.ft=lerp(this.ft,Math.min(raw,100),.06);this.tune(raw);this.tick(Math.min(raw/1000,.05));this.draw();}
-  draw(){if(this.garage.on)return this.garage.draw();this.g.render(this.scene,this.space.on||this.cin?[]:this.world.floors?.filter(f=>f.visible));}
+  draw(){if(this.garage.on)return this.garage.draw();if(this.start.on)return this.start.draw();this.g.render(this.scene,this.space.on||this.cin?[]:this.world.floors?.filter(f=>f.visible));}
   // drop resolution, then quality, until the frame rate holds
-  tune(raw){if(this.state!=='play'&&this.state!=='garage'||document.hidden||raw>250)return;this.ftN+=raw;if(this.ftN<1600)return;this.ftN=0;const g=this.g;
+  tune(raw){if(this.state!=='play'&&this.state!=='garage'&&!this.start.on||document.hidden||raw>250)return;this.ftN+=raw;if(this.ftN<1600)return;this.ftN=0;const g=this.g;
     if(this.ft>20.5){if(g.dyn>.62){g.dyn=Math.max(.6,g.dyn-.12);this.capD=g.dyn;g.resize();}else if(this.auto&&g.qn!=='low'){this.setQ(g.qn==='high'?'medium':'low');this.capD=1;}}
     else if(this.ft<12&&g.dyn<1&&g.dyn<(this.capD||1)+.12){g.dyn=Math.min(1,g.dyn+.06);g.resize();}}
-  tick(rdt){if(this.garage.on)return this.garage.tick(rdt);
+  tick(rdt){if(this.garage.on)return this.garage.tick(rdt);if(this.start.on)return this.start.tick(rdt);
     const p=this.player,W=this.world,I=this.I,act=this.state==='play'||this.state==='dead'||this.state==='won';
     if(this.state==='pause'||this.state==='perk'||this.state==='over'){this.present(0,rdt);return;}
     // time control

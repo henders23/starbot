@@ -235,9 +235,9 @@ export function sky(scene){const g=new THREE.Group();
       vec3 c=vec3(.0012,.0018,.0032)+mix(vec3(.006,.022,.034),vec3(.085,.032,.014),smoothstep(.3,.72,w+a*.3-.1))*bd*pow(a*1.5,2.6)*2.1*(1.-.85*dk);c+=vec3(.1,.07,.05)*bd*pow(a,5.)*3.;
       vec3 q=v*140.;vec3 i=floor(q);float s=h(i);if(s>.965){vec3 o=fract(q)-.5;c+=vec3(1.,.95,.9)*smoothstep(.22,.0,length(o))*(s-.965)*70.;}
       float u=max(dot(v,normalize(vec3(.75,.32,-.55))),0.);c+=vec3(1.,.8,.55)*(pow(u,1800.)*40.+pow(u,60.)*.12);gl_FragColor=vec4(c,1.);}`}));
-  const pl=new THREE.Mesh(new THREE.SphereGeometry(150,48,32),new THREE.ShaderMaterial({depthWrite:false,vertexShader:'varying vec3 n,p,w;void main(){n=normalize(normal);p=position;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  const pl=new THREE.Mesh(new THREE.SphereGeometry(150,48,32),new THREE.ShaderMaterial({depthWrite:false,vertexShader:'varying vec3 n,p,w;void main(){n=normalize(normal);p=position;w=transpose(mat3(modelMatrix))*(cameraPosition-(modelMatrix*vec4(position,1.)).xyz);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec3 n,p,w;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float s(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      void main(){vec3 L=normalize(vec3(.75,.5,-.35)),N=normalize(n),V=normalize(cameraPosition-w);float y=p.y*.05+p.x*.012;float b=s(vec2(y*2.,1.))*.5+s(vec2(y*6.+s(p.xy*.03)*1.6,3.))*.35+s(vec2(p.x*.03+y*3.,y*9.))*.25;
+      void main(){vec3 L=normalize(vec3(.75,.5,-.35)),N=normalize(n),V=normalize(w);float y=p.y*.05+p.x*.012;float b=s(vec2(y*2.,1.))*.5+s(vec2(y*6.+s(p.xy*.03)*1.6,3.))*.35+s(vec2(p.x*.03+y*3.,y*9.))*.25;
       vec3 c=mix(vec3(.55,.16,.06),vec3(.95,.66,.38),b);float d=max(dot(N,L),0.);float r=pow(1.-clamp(dot(N,V),0.,1.),3.);gl_FragColor=vec4(c*d*1.25+vec3(1.,.5,.22)*r*(d*1.4+.03),1.);}`}));
   pl.position.set(330,-15,120);g.add(st,pl);
   // distant warships
