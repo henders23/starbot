@@ -158,6 +158,7 @@ export class SoundBank{
         else if(e.t.charge)want('wheelLoop',e,1,e.dash>0?1.5:.9);
       }
       if(space&&G.space.thrust)want('thrustLoop');
+      for(const q of G.mission.loops?.()||[])want(...q);
       const m=G.mission.S;
       if(G.mode==='wreck'&&m.ph==='run')want('reactorLoop',null,1,1.65-.65*m.left/55);
     }
