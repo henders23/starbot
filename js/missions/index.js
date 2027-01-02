@@ -14,6 +14,7 @@ const LIST=[
   {id:'wreck',quick:['Wreck the warship', 'Tear it apart, piece by piece, then get out'],type:'wreck',file:()=>import('./wreck.js')},
   {id:'ram',quick:['Ramming Speed','Steal a warship, aim it at a starbase, get off in time'],type:'ram',file:()=>import('./ram.js')},
   {id:'dinos',quick:['Dinosaur pit', 'A raptor pack, the Ram and the Tyrant'],type:'arena',places:['pit'],file:()=>import('./dinos.js')},
+  {id:'kaiju',quick:['Kaiju rampage','You are the giant. Flatten a whole city'],type:'kaiju',file:()=>import('./kaiju.js')},
   {id:'raid',type:'raid',def:raid},
   {id:'airraid',quick:['Air raid','Fighters and a gunship over a desert outpost'],file:()=>import('./airraid.js')},
   {id:'survive',quick:['Survive the waves', 'Hold the arena and pick upgrades'],def:waves},
