@@ -1,13 +1,14 @@
 // The enemy starbase: a black fortress of spires inside a ring, 2.5 km across. Built in code, then cut into pieces like any ship hull.
 //   await loadStarbase(gfx);  const s=new Starbase(w,{at:[x,y,z]});  s.ram() plays the impact worked out with Physika (tools/physika/ram.py)
+// model(min) leaves out parts whose largest side is under min square metres; tools/starbase_lite.mjs uses it for the war map.
 // Every piece of the model is in metres, y up. A ship arrives from -x and hits the ring at (-1100,0,0).
 import * as THREE from '../vendor/three.module.min.js';
 import {Ship,HULL,BREAKS,loadBreaks} from './breakup.js';
 import {seeded} from './util.js';
 export const SIZE=2500,RING=1100;
 const STONE=[.2,.205,.225],IRON=[.1,.1,.115],RUST=[.27,.13,.075],BONE=[.36,.33,.3],LAMP=[3.4,1.9,1.15],RED=[3.6,1.12,1.03],CORE=[5,2.3,1.2];
-export function model(){const P=[],N=[],C=[],I=[],R=seeded(41),M=new THREE.Matrix4(),E=new THREE.Euler(),Q=new THREE.Quaternion(),v=new THREE.Vector3(),n3=new THREE.Matrix3(),one=new THREE.Vector3(1,1,1);
-  const add=(g,x,y,z,c,rx=0,ry=0,rz=0,flat)=>{if(flat)g=g.toNonIndexed(),g.computeVertexNormals();M.compose(v.set(x,y,z),Q.setFromEuler(E.set(rx,ry,rz,'YXZ')),one);n3.getNormalMatrix(M);const p=g.attributes.position,q=g.attributes.normal,o=P.length/3;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(M);P.push(v.x,v.y,v.z);v.fromBufferAttribute(q,i).applyMatrix3(n3).normalize();N.push(v.x,v.y,v.z);C.push(...c);}if(g.index)for(const i of g.index.array)I.push(o+i);else for(let i=0;i<p.count;i++)I.push(o+i);};
+export function model(min=0){const P=[],N=[],C=[],I=[],R=seeded(41),M=new THREE.Matrix4(),E=new THREE.Euler(),Q=new THREE.Quaternion(),v=new THREE.Vector3(),n3=new THREE.Matrix3(),one=new THREE.Vector3(1,1,1);
+  const add=(g,x,y,z,c,rx=0,ry=0,rz=0,flat)=>{if(min){g.computeBoundingBox();const d=g.boundingBox.getSize(v).toArray().sort((a,b)=>b-a);if(d[0]*d[1]<min*(c[0]>1?.35:1))return;}if(flat)g=g.toNonIndexed(),g.computeVertexNormals();M.compose(v.set(x,y,z),Q.setFromEuler(E.set(rx,ry,rz,'YXZ')),one);n3.getNormalMatrix(M);const p=g.attributes.position,q=g.attributes.normal,o=P.length/3;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(M);P.push(v.x,v.y,v.z);v.fromBufferAttribute(q,i).applyMatrix3(n3).normalize();N.push(v.x,v.y,v.z);C.push(...c);}if(g.index)for(const i of g.index.array)I.push(o+i);else for(let i=0;i<p.count;i++)I.push(o+i);};
   const box=(x,y,z,w,h,d,c,ry=0,rx=0,rz=0)=>add(new THREE.BoxGeometry(w,h,d),x,y,z,c,rx,ry,rz),cone=(x,y,z,r0,r1,h,s,c,ry=0,o=true)=>add(new THREE.CylinderGeometry(r1,r0,h,s,Math.max(1,Math.round(h/180)),o),x,y+h/2,z,c,0,ry,0,true);
   // one gothic tower: tiers that narrow, corner pinnacles, lit slits, a needle on top. dir -1 hangs down
   const tower=(x,y,z,r,h,d=1,s=6)=>{let a=y,q=r,k=h;const tr=R()*3;for(let i=0;i<3;i++){const H=k*.46,r1=q*(.78-i*.06),c=i%2?IRON:STONE;d>0?cone(x,a,z,q,r1,H,s,c,tr):cone(x,a-H,z,r1,q,H,s,c,tr);if(r>26)for(let j=0;j<s;j+=i?2:1){const b=tr+j/s*6.283+.52,X=x+Math.sin(b)*q*.97,Z=z+Math.cos(b)*q*.97;d>0?cone(X,a,Z,q*.13,0,H*1.15,4,IRON):cone(X,a-H*1.15,Z,0,q*.13,H*1.15,4,IRON);}
