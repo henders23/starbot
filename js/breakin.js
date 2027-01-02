@@ -190,7 +190,7 @@ export function breakin(G,op={}){
     start(cp=0){S.stage=cp;const q=p();inside(false);G.cam.far=7000;G.cam.updateProjectionMatrix();if(cp<3&&W.gateD)W.gateD.locked=false;
       if(cp>0){q.give(2);q.give(3);}if(cp>1)q.give(5);
       if(cp<2){const s=sc();G.calm=false;q.yaw=HP;q.pitch=.02;q.vx=10;if(!cp){q.x=W.stern-STARN;q.y=W.mid+22;q.z=-20;q.give(2);q.give(3);S.chase=new Chase(G,{from:q.x,to:W.stern-75,y:q.y,z:0,seed:(op.seed||5)+3,threat:th,range:2150});phase('chase');S.waves=[.3,.56,.78];
-          give({head:op.name||'Break-in',text:'Catch that ship',sub:'Fly through the blue rings. Dive to boost',icon:'go',at:()=>[W.stern-40,W.mid,0],label:op.name||'The ship',trail:false,time:hard>0?84:100,onFail:()=>lose('It jumped without you')});G.orders.gauge('Closing in',()=>S.chase.done);}
+          give({head:op.order||op.name||'Break-in',text:'Catch that ship',sub:'Fly through the blue rings. Dive to boost',icon:'go',at:()=>[W.stern-40,W.mid,0],label:op.name||'The ship',trail:false,time:hard>0?84:100,onFail:()=>lose('It jumped without you')});G.orders.gauge('Closing in',()=>S.chase.done);}
         else{q.x=W.stern-62;q.y=W.mid+30;q.z=-30;toHull(true);}s.enter();}
       else{const way=G.stats.way||'store';if(cp===2)enter(way);else{inside(true);S.way=way;S.vg=1;S.bon=1;S.cw=S.cb=1;const[hx,h,hz]=W.holes[way];if(way!=='guard'){S.hole=new Cutter(G,[hx,h-.06,hz],[0,-1,0],2.1).open();S.beam=beam(hx,h,hz);}opened(true);door.position.z=7.3;q.x=55;q.z=2;q.yaw=-HP;take(true);}}},
     key(k){if(k!=='KeyE')return false;if(S.ph==='hull'&&S.by){clamp1(S.by);return true;}if(S.ph==='run'&&S.ne?.own){climb();return true;}const e=prey();if(e){rip(e);return true;}return false;},
@@ -220,7 +220,7 @@ export function breakin(G,op={}){
         const at=Math.hypot(q.x-48.4,q.z)<2.4&&q.alive&&!S.call;if(S.ph==='sneak'&&at){phase('crack');give({head:'The vault',text:'Crack the lock',sub:'Stay by the door',icon:'hold',at:[48.4,1.2,0],label:'Lock',urgent:S.loud});}
         if(S.ph==='crack'){if(S.call){}else{if(at){S.lk=(S.lk||0)+dt/(S.loud?10:9);door.children[0].rotation.x+=dt*.5*Math.sign(Math.sin(S.t*1.9));if(Math.random()<dt*12)G.fx.sparks(49.2,rnd(2.4,4.4),rnd(-1,1),-1,.3,0,3,[.5,.85,1],4);if((S.tk=(S.tk||0)-dt)<0){S.tk=.55;G.sound('headPing',null,.4);}}G.orders.cur?.set({progress:clamp(S.lk||0,0,1),count:at?'Turning':'Get back to the door'});if(S.lk>=1)unlock();}}}
       else if(S.ph==='open'){if(S.loud)wakeSome(6,.8);if(Math.hypot(q.x-57.5,q.z)<2&&S.door>.6)take();}
-      else if(S.ph==='run'){q.ammo[gun].r=Math.max(q.ammo[gun].r,GUNS[gun].mag*2);wakeSome(8+(th>>1)+hard*3,.62);if((S.al=(S.al||0)-dt)<0){S.al=2.6;G.sound('alarm',null,.6);}
+      else if(S.ph==='run'){q.ammo[gun].r=Math.max(q.ammo[gun].r,GUNS[gun].mag*2);wakeSome(7+(th>>1)+hard*3,.62);if((S.al=(S.al||0)-dt)<0){S.al=2.6;G.sound('alarm',null,.6);}
         let b=null,bd=1e9;for(const e of S.exits){const d=Math.hypot(e.x-q.x,e.z-q.z);if(d<bd){bd=d;b=e;}}S.ne=b&&bd<(b.own?3:5)?b:null;let txt=`${racks.left()} still climbing out`;if(S.ne?.own&&q.alive){climb();return;}
         for(const e of S.exits)if(e.cut){const on=S.ne===e&&q.alive;if(on){S.loop='cutLoop';e.k=(e.k||0)+dt/e.cut;if(S.wcut?.e!==e){S.wcut?.g.removeFromParent();S.wcut=new Cutter(G,[e.wx-e.dir[0]*.35,2.3,e.z],[-e.dir[0],0,0],1.9);S.wcut.e=e;}S.wcut.set(e.k,dt);txt='Cutting. Stay close';if(e.k>=1){blowWall(e);return;}}if(e===b)cur?.set({progress:e.k?clamp(e.k,0,1):null});}
         if(b&&cur&&(cur.label!==b.n||cur.count!==txt))cur.set({label:b.n,count:txt});}
