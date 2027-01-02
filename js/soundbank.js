@@ -1,5 +1,5 @@
 // Keep audio paths relative to the module so subdirectory deployments work.
-import {clamp,rnd} from './util.js';
+import {clamp,rnd,smooth} from './util.js';
 const base=new URL('../audio/',import.meta.url);
 const stems=['musCalm','musBass','musDrums','musDrive','musLead','musPeak','musSlow'];
 const rooms={hangar:'ambBay',hall:'ambHall',foundry:'ambFoundry',bridge:'ambBridge'};
@@ -84,7 +84,9 @@ export class SoundBank{
   hum(W,r){const k=W.stops?.find(q=>q.room===r)?.key,n=k&&'amb'+k[0].toUpperCase()+k.slice(1);return this.entries[n]?n:rooms[r?.theme]||'ambHall';}
   reset(){
     this.generation++;
-    for(const handle of this.voices)handle.stop(.045);
+    this.entranceUntil=this.impactUntil=0;
+    this.slow=false;
+    for(const handle of this.voices)handle.stop(handle.musicLoop ? .42 : .045);
     this.loops.clear();
   }
   // First gesture unlocks decoding. Give pre-fetched arrival/UI cues a short
@@ -113,8 +115,11 @@ export class SoundBank{
     p.connect(music?a.mg:b.fixed||clear?a.dry:a.sfx);
     s.playbackRate.value=fixed?1:this.speed()*(s.loop?1:rnd(.971,1.029));
     s.start(start,s.loop?s.loopStart:0);
+    if(name==='musBoss')this.entranceUntil=start+2.1;
+    if(volume>.45&&['boomBig','rail','bossDie','rexDeath','ramDeath','patchDie','finalBlast'].includes(name))this.impactUntil=start+.22;
     let lastGain=volume,lastPan=pan,lastRate=s.playbackRate.value;
     const h={
+      musicLoop:music&&s.loop,
       set(g,pan=0,rate=1,fade=.055){
         const t=c.currentTime;
         if(lastGain!==g){v.gain.setTargetAtTime(g*b.gain,t,fade);lastGain=g;}
@@ -128,7 +133,8 @@ export class SoundBank{
         s.stop(c.currentTime+fade*1.5);
       }
     };
-    if(!music||!s.loop){
+    // Only the synchronized combat stems persist across scene changes.
+    if(!music||!s.loop||!stems.includes(name)){
       this.voices.add(h);
       s.onended=()=>this.voices.delete(h);
     }
@@ -147,32 +153,53 @@ export class SoundBank{
       const {g,pan}=a.at(pos,p),gain=amount*g;
       if(gain>.018&&gain>(desired.get(name)?.gain||0))desired.set(name,{gain,pan,rate});
     };
-    if(garage){
+    const map=G.state==='map'&&G.war.on;
+    const boss=active&&G.mode!=='maze'&&(G.enemies.some(e=>e.alive&&e.boss&&!e.hidden&&(!e.craft||e.big))||
+      (G.mode==='gladiator'&&G.mission.S.ph==='owner'));
+    // A scripted mission theme takes precedence over the general boss loop.
+    const track=active&&(G.mission.music||(boss?'musPit':null));
+    const duck=a.ctx.currentTime<this.impactUntil ? .74 : 1;
+    const entrance=a.ctx.currentTime<this.entranceUntil;
+    if(map){
+      const state=G.war.map.state;
+      want('musMap',null,state.fly||state.jump!=null||state.act ? .22 : 1);
+    }else if(garage){
       const y=G.garage;
       want('ambYard');want('musYard');
       if(y.turning)want('yardTurn');
       if(y.welding||y.yard.torchOn)want('weldLoop',null,y.welding?.85:.29);
     }else if(active){
       const space=G.space.on;
-      want(space?'ambSpace':/^(dinos|gladiator)$/.test(G.mode)?'ambPit':this.hum(G.world,G.world.roomAt(p.x,p.z)));
+      const room=/^(dinos|gladiator)$/.test(G.mode)?'ambPit':G.mode==='airraid'?'ambDesert':null;
+      want(space?'ambSpace':room||this.hum(G.world,G.world.roomAt(p.x,p.z)));
+      if(track)want(track,null,entrance ? .35 : duck);
+      if(G.world.arena?.lavaOn)want('pitLava',null,.44);
+      const props=G.world.chaos;
+      if(props){
+        for(const {p} of props.rolls)want(p.t==='turbine'?'turbineRun':'rollLoop',p,.78);
+        for(const {p} of props.arms)want('armMad',p,.68);
+        for(const d of props.pud)if(d.hot>0)want('floodZap',d,.56);
+        for(const s of props.saws)if(s.k>.45&&s.m.visible)want('pitBlades',{x:s.px,z:s.pz},s.k*.72);
+      }
       if(p.spinG>.08)want('spinLoop',null,p.spinG,.5+p.spinG*.5);
       if(p.alive&&p.hp<p.max*.22)want('lowHull');
       if(G.ars.held)want('gravHold');
       for(const w of G.ars.wells)want('holeLoop',w);
       for(const h of G.hz.a)want(h.k+'Loop',h);
       for(const e of G.enemies)if(e.alive&&!e.drop){
-        if(e.crawl)want('crawl',e);
+        if(e.n==='tyrant'&&e.act==='fire')want('furnace',e,1.3);
+        else if(e.n==='ram'&&e.act==='run')want('ramRun',e,1.2);
+        else if(e.crawl&&!e.u)want('crawl',e);
         else if(e.t.fly)want('waspLoop',e);
         else if(e.t.charge)want('wheelLoop',e,1,e.dash>0?1.5:.9);
       }
       if(space&&G.space.thrust)want('thrustLoop');
-      // a mission can bring its own music: a looping sound name in mission.music, which the usual score makes way for
-      if(G.mission.music)want(G.mission.music);
       for(const q of G.mission.loops?.()||[])want(...q);
       const m=G.mission.S;
+      if(G.mode==='ram'&&(m.ph==='smash'||m.ph==='out'))want('thrustLoop',null,.67,.65+m.power*.35);
       if(G.mode==='wreck'&&m.ph==='run')want('reactorLoop',null,1,1.65-.65*m.left/55);
     }
-    for(const [n,h] of this.loops)if(!desired.has(n)){h.stop(n.startsWith('amb')?.6:.16);this.loops.delete(n);}
+    for(const [n,h] of this.loops)if(!desired.has(n)){h.stop(n.startsWith('amb')||n.startsWith('mus') ? .6 : .16);this.loops.delete(n);}
     for(const [n,{gain,pan,rate}] of desired){
       let h=this.loops.get(n);
       if(!h){
@@ -181,9 +208,11 @@ export class SoundBank{
         if(!h){if(!this.entries[n].jobs)this.load(n);continue;}
         this.loops.set(n,h);
       }
-      h.set(gain,pan,rate*this.speed(),n.startsWith('amb')?.24:.055);
+      const suspend=n===track&&a.calm;
+      h.set(suspend?0:gain,pan,rate*this.speed(),suspend ? .06 : n.startsWith('mus')||n.startsWith('amb') ? .22 : .055);
     }
-    this.quiet=garage||!!this.entries[G.mission?.music]?.buffers?.[0]||['dead','won','over'].includes(G.state);
+    this.quiet=this.loops.has('musYard')||this.loops.has('musMap')||['dead','won','over'].includes(G.state);
+    this.bed=this.loops.has(track) ? 0 : entrance ? .35 : duck;
     this.paused=G.state==='pause'||G.state==='perk';
   }
   score(){
@@ -192,13 +221,21 @@ export class SoundBank{
       const start=c.currentTime+.055;
       this.layers=stems.map(n=>this.play(n,0,0,1,start));
     }
-    if(!this.layers)return false;
+    // A quiet drone can start while the remaining layers decode.
+    if(!this.layers){
+      if(!this.quiet&&!this.bridge)this.bridge=this.play('musCalm',0);
+      this.bridge?.set(this.quiet?0:this.bed,0,1,.2);
+      return;
+    }
+    if(this.bridge){this.bridge.stop(.25);this.bridge=null;}
     const slow=a.calm&&!this.paused&&!this.quiet;
     if(this.slow&&!slow&&!this.paused&&!this.quiet)this.play('musBack');
     this.slow=slow;
     const h=this.paused?0:a.heat;
-    const gains=[h<=.25,h>.25,h>.25,h>.55,h>.7,h>.88,slow];
-    this.layers.forEach((layer,i)=>layer.set(!this.quiet&&(!slow||i===6)&&gains[i]?1:0,0,1,slow?.06:.13));
-    return true;
+    const rise=t=>smooth(t-.045,t+.045,h),battle=rise(.25);
+    const gains=[1-battle,battle,battle,rise(.55),rise(.70),rise(.88)];
+    const level=this.quiet||slow ? 0 : this.bed;
+    gains.forEach((g,i)=>this.layers[i].set(g*level,0,1,slow ? .06 : .14));
+    this.layers[6].set(slow?1:0,0,1,.09);
   }
 }

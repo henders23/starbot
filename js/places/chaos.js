@@ -23,7 +23,7 @@ export class Chaos{
   topple(p,x,z,fast=0){if(!x&&!z){const a=rnd(6.28);x=Math.sin(a);z=Math.cos(a);}const ax=Math.abs(x)>Math.abs(z),d={p,dx:ax?Math.sign(x):0,dz:ax?0:Math.sign(z),a:0,w:.35+fast,hit:new Set()};
     this.free(p);const hw=ax?p.h[0]:p.h[2],H=p.h[1]*2;d.bx=p.x+d.dx*hw;d.bz=p.z+d.dz*hw;d.by=p.y-p.h[1];d.hw=hw;d.H=H;d.lat=ax?p.h[2]:p.h[0];
     const r=this.w.ray(d.bx+d.dx*.05,Math.min(d.by+1.2,H*.6),d.bz+d.dz*.05,d.dx,0,d.dz,H,c=>c.prop);d.max=r.c&&r.t<H-.2?Math.max(.3,Math.asin(clamp(r.t/H,0,1))):Math.PI/2;d.lean=d.max<1.5;
-    d.m0=this.base(p).clone();this.tops.push(d);this.G.sound(p.def.soft?'vent':'door',p,.8);if(p.def.spark)this.w.fx.sparks(p.x,p.y-p.h[1]+.2,p.z,0,.6,0,18,[.5,.8,1],6);}
+    d.m0=this.base(p).clone();this.tops.push(d);this.G.sound(({tree:'treeFall',mast:'mastFall',stack:'stackFall',spire:'spireGo'})[p.t]||'rackTip',p,.88);if(p.def.spark)this.w.fx.sparks(p.x,p.y-p.h[1]+.2,p.z,0,.6,0,18,[.5,.8,1],6);}
   tick1(d,dt){const w=this.w,G=this.G,p=d.p;if(this.gone(p))return true;d.w+=dt*(9.5/Math.max(1.6,d.H*.62))*Math.sin(d.a+.06);d.a=Math.min(d.max,d.a+d.w*dt);const s=Math.sin(d.a),c=Math.cos(d.a),t=s/Math.max(c,.02);
     // matrix: move to the hinge, rotate, and put the body back relative to it
     const m=p.mx||(p.mx=new THREE.Matrix4());m.makeTranslation(d.bx,d.by,d.bz).multiply(M.makeRotationAxis(V.set(d.dz,0,-d.dx),d.a)).multiply(M.makeTranslation(-d.dx*d.hw,p.h[1],-d.dz*d.hw)).multiply(d.m0);w.place(p);
@@ -31,7 +31,7 @@ export class Chaos{
     if(d.a>.12){const k=d.w*d.H*.5;for(const e of G.enemies)if(e.alive&&!d.hit.has(e)&&!e.out&&under(e.x,e.z,e.rad,e.y+e.h)){d.hit.add(e);if(e.boss)e.blastHurt(p.def.soft?60:240,e.x-d.dx*2,2,e.z-d.dz*2,0,-4,0);else e.hurt(p.def.soft?70:420,d.dx*40,-6,d.dz*40);}
       const pl=G.player;if(!d.hit.has(pl)&&under(pl.x,pl.z,.35,pl.y+(pl.tilt>.5?.8:1.9))){d.hit.add(pl);pl.hurt(p.def.soft?6:Math.min(30,8+k*3),d.bx,d.bz);pl.vx+=d.dx*5;pl.vz+=d.dz*5;}
       for(const q of[...w.props])if(q!==p&&q.alive&&!q.busy&&!d.hit.has(q)&&q.t!=='lamp'&&!q.hang&&under(q.x-d.dx*(d.dx?q.h[0]:0),q.z-d.dz*(d.dz?q.h[2]:0),Math.min(q.h[0],q.h[2])*.9,q.y+q.h[1])){d.hit.add(q);
-        if(q.def.tall&&!q.spent){G.sound('clank',q,1.4);w.fx.sparks(q.x-d.dx*q.h[0],q.y+q.h[1]*.5,q.z-d.dz*q.h[2],-d.dx,.6,-d.dz,14);this.topple(q,d.dx,d.dz,d.w*.45);}else w.hurt(q,p.def.soft?20:260,d.dx*4,1,d.dz*4);}}
+        if(q.def.tall&&!q.spent){G.sound('rackHit',q,1.2);w.fx.sparks(q.x-d.dx*q.h[0],q.y+q.h[1]*.5,q.z-d.dz*q.h[2],-d.dx,.6,-d.dz,14);this.topple(q,d.dx,d.dz,d.w*.45);}else w.hurt(q,p.def.soft?20:260,d.dx*4,1,d.dz*4);}}
     if(d.a<d.max)return false;
     // it lands
     const big=Math.min(2,d.H/3);G.sound(p.def.soft?'block':'boom',{x:d.bx+d.dx*d.H*.5,z:d.bz+d.dz*d.H*.5},.35+.35*big);G.sound('land',p,1.2*big);G.shake(p.def.soft?.12:.3*big,p);
@@ -43,10 +43,10 @@ export class Chaos{
   cans(d){for(let i=0;i<26;i++)this.w.chunk(d.bx+d.dx*rnd(.5,2),.5,d.bz+d.dz*rnd(.5,2),d.dx*rnd(1,6)+rnd(-2,2),rnd(1,4),d.dz*rnd(1,6)+rnd(-2,2),.13,pick([0xc83a26,0x3a7ac8,0xd8a030,0x48a058]),0);}
   // ---- rolling: wheels, drums and boulders ----
   roll(p,x,z,v){let l=Math.hypot(x,z);if(l<.1){const a=rnd(6.28);x=Math.sin(a);z=Math.cos(a);l=1;}this.free(p);const q=this.G.player;if((q.x-p.x)*x+(q.z-p.z)*z>0&&Math.random()<.35){x=-x;z=-z;}
-    v=v||(p.t==='turbine'?11:8);this.rolls.push({p,x:x/l,z:z/l,v,r:p.def.wheel,t:p.t==='turbine'?7:5,a:0,vy:0,hit:new Map(),spin:p.t==='turbine'?3:1});this.G.sound(p.t==='turbine'?'rev':'door',p,1.4);if(p.t==='turbine')this.G.say('Turbine loose');}
+    v=v||(p.t==='turbine'?11:8);this.rolls.push({p,x:x/l,z:z/l,v,r:p.def.wheel,t:p.t==='turbine'?7:5,a:0,vy:0,hit:new Map(),spin:p.t==='turbine'?3:1});this.G.sound(p.t==='turbine'?'turbineGo':'door',p,1.25);if(p.t==='turbine')this.G.say('Turbine loose');}
   tick2(d,dt){const w=this.w,G=this.G,p=d.p,fx=w.fx;if(this.gone(p))return true;d.t-=dt;const n=Math.max(1,Math.ceil(d.v*dt/.4));
     for(let i=0;i<n;i++){const s=d.v*dt/n,h=w.ray(p.x,Math.max(.6,Math.min(1.1,p.y)),p.z,d.x,0,d.z,d.r+s,c=>c.prop||c.door&&!c.on);
-      if(h.c&&h.c!=='floor'&&h.c!=='ceil'){const k=2*(d.x*h.nx+d.z*h.nz);d.x-=k*h.nx;d.z-=k*h.nz;const l=Math.hypot(d.x,d.z)||1;d.x/=l;d.z/=l;d.v*=.86;d.hit.clear();G.sound('boom',p,.5);G.shake(.35,p);fx.sparks(p.x-h.nx*-d.r,p.y,p.z,h.nx,.4,h.nz,30,undefined,10);if(!w.roomAt(p.x,p.z))return this.finish(p),true;}else{p.x+=d.x*s;p.z+=d.z*s;}}
+      if(h.c&&h.c!=='floor'&&h.c!=='ceil'){const k=2*(d.x*h.nx+d.z*h.nz);d.x-=k*h.nx;d.z-=k*h.nz;const l=Math.hypot(d.x,d.z)||1;d.x/=l;d.z/=l;d.v*=.86;d.hit.clear();G.sound(p.t==='turbine'?'turbineHit':'boom',p,.85);G.shake(.35,p);fx.sparks(p.x-h.nx*-d.r,p.y,p.z,h.nx,.4,h.nz,30,undefined,10);if(!w.roomAt(p.x,p.z))return this.finish(p),true;}else{p.x+=d.x*s;p.z+=d.z*s;}}
     const g=d.r;if(p.y>g+.01){d.vy-=18*dt;p.y=Math.max(g,p.y+d.vy*dt);if(p.y===g){G.sound('land',p,1.5);G.shake(.4,p);d.vy=-d.vy*.25;}}else if(d.vy>0){p.y+=d.vy*dt;d.vy-=18*dt;}
     d.a+=d.v*dt/d.r*d.spin;const yaw=Math.atan2(d.x,d.z),m=p.mx||(p.mx=new THREE.Matrix4());m.makeTranslation(p.x,p.y,p.z).multiply(M.makeRotationY(yaw)).multiply(M.makeRotationX(d.a)).multiply(M.makeRotationZ(Math.sin(d.t*5)*.05));w.place(p);
     const wd=p.def.h[0]+.25,near=(o,r)=>{const X=o.x-p.x,Z=o.z-p.z,f=X*d.x+Z*d.z,s=Math.abs(X*d.z-Z*d.x);return Math.abs(f)<d.r+r&&s<wd+r;};
@@ -56,7 +56,7 @@ export class Chaos{
     if(p.t==='turbine'){for(let i=0;i<2;i++)fx.sparks(p.x-d.x*.4,.06,p.z-d.z*.4,-d.x,.5,-d.z,2,undefined,11);if(Math.random()<dt*9)G.shake(.12,p);if(Math.random()<dt*5)fx.decal(p.x,.012,p.z,0,1,0,.7,1);}else if(Math.random()<dt*20)fx.smoke(p.x,.15,p.z,1,.8,.3);
     d.v*=1-dt*(p.t==='turbine'?.06:.14);if(d.t>0&&d.v>1.6)return false;p.h=[d.r*.7,d.r*.9,d.r*.7];this.finish(p,d.x*3,2,d.z*3);return true;}
   // ---- gas bottles and kegs take off ----
-  jet(p,x,z){this.free(p);const a=Math.atan2(x||rnd(-1,1),z||rnd(-1,1))+rnd(-.5,.5);this.jets.push({p,a,t:rnd(1.6,2.6),u:rnd(.05,.5),v:5,k:rnd(6.28),n:0});this.G.sound('vent',p,.5);this.G.sound('rocket',p,.6);}
+  jet(p,x,z){this.free(p);const a=Math.atan2(x||rnd(-1,1),z||rnd(-1,1))+rnd(-.5,.5);this.jets.push({p,a,t:rnd(1.6,2.6),u:rnd(.05,.5),v:5,k:rnd(6.28),n:0});this.G.sound('bottleGo',p,1.2);}
   tick3(d,dt){const w=this.w,G=this.G,p=d.p,fx=w.fx;if(this.gone(p))return true;d.t-=dt;d.v=Math.min(17,d.v+dt*22);d.k+=dt;d.a+=Math.sin(d.k*6+p.i)*dt*4.5;const cu=Math.cos(d.u),X=Math.sin(d.a)*cu,Z=Math.cos(d.a)*cu,Y=Math.sin(d.u),s=d.v*dt,h=w.ray(p.x,p.y,p.z,X,Y,Z,s+.35,c=>c.prop===p);let boom=d.t<=0;
     if(h.c){d.n++;G.sound('bonk',p);fx.sparks(p.x,p.y,p.z,h.nx,h.ny,h.nz,14);if(h.c.prop)w.hurt(h.c.prop,40,X*8,2,Z*8);if(d.n>4)boom=true;if(h.ny)d.u=-d.u*.8+h.ny*.15;else d.a=Math.atan2(h.nx,h.nz)+rnd(-.9,.9);}else{p.x+=X*s;p.y=Math.max(.3,p.y+Y*s);p.z+=Z*s;d.u-=dt*.35;if(p.y<.5&&d.u<0)d.u=rnd(.1,.7);}
     const m=p.mx||(p.mx=new THREE.Matrix4());m.makeTranslation(p.x,p.y,p.z).multiply(M.makeRotationY(d.a)).multiply(M.makeRotationX(Math.PI/2-d.u)).multiply(M.makeRotationY(d.k*15));w.place(p);
@@ -70,7 +70,7 @@ export class Chaos{
       const cut=(o,r)=>{const a=o.x-x,b=o.z-z,f=a*X+b*Z;return f>0&&f<L&&Math.abs(a*Z-b*X)<r+.12;};for(const e of G.enemies)if(e.alive&&!e.out&&e.y<2&&cut(e,e.rad)){e.zone=pick(['armL','armR','legL','legR']);e.hurt(24,X*10,3,Z*10);}const q=G.player;if(q.y<.9&&q.tilt<.5&&cut(q,.35)&&!(d.pt>G.time)){d.pt=G.time+.4;q.hurt(9,p.x,p.z);}}
     if(d.t>0)return false;G.explode(p.x,1.2,p.z,3,70,[.4,.8,1]);this.finish(p);return true;}
   // ---- water on the floor ----
-  flood(p,R=6.5){const w=this.w,G=this.G,r=w.roomAt(p.x,p.z);if(!r)return;this.pud.push({x:p.x,z:p.z,r:1,R,t:38,on:0,hot:0,seed:rnd(9)});if(this.pud.length>MAXP)this.pud.shift();G.sound('vent',p,.7);G.sound('glass',p,1.5);G.shake(.25,p);
+  flood(p,R=6.5){const w=this.w,G=this.G,r=w.roomAt(p.x,p.z);if(!r)return;this.pud.push({x:p.x,z:p.z,r:1,R,t:38,on:0,hot:0,seed:rnd(9)});if(this.pud.length>MAXP)this.pud.shift();G.sound('tankBurst',p,1.2);G.shake(.25,p);
     for(let i=0;i<46;i++){const a=rnd(6.28),s=rnd(2,10);w.fx.add(P.SMOKE,p.x,rnd(.2,2.4),p.z,Math.sin(a)*s,rnd(0,3),Math.cos(a)*s,rnd(.5,1.1),.14,.75,.55,.75,.74,.5,8,1.5);}for(let i=0;i<30;i++){const a=rnd(6.28),s=rnd(2,7);w.fx.add(P.SPARK,p.x,rnd(.5,2.4),p.z,Math.sin(a)*s,rnd(1,5),Math.cos(a)*s,rnd(.4,1),.02,.01,1.2,1.9,1.9,1,13);}
     for(const e of G.enemies)if(e.alive&&!e.out&&!e.t.fly){const X=e.x-p.x,Z=e.z-p.z,d=Math.hypot(X,Z)||1;if(d<R){const f=1.2-d/R;e.hurt(22,X/d*60*f,3,Z/d*60*f);e.stun=Math.max(e.stun,1);}}const q=G.player,X=q.x-p.x,Z=q.z-p.z,d=Math.hypot(X,Z)||1;if(d<R){q.vx+=X/d*9*(1-d/R);q.vz+=Z/d*9*(1-d/R);}
     for(const h of G.hz.a)if(h.k==='fire'&&Math.hypot(h.x-p.x,h.z-p.z)<R)h.t=Math.min(h.t,.4);if(!this.wet)this.makeWet();}
@@ -88,10 +88,10 @@ export class Chaos{
   hazard(k,p){const w=this.w,G=this.G;switch(k){
     case'arc':this.shockWater(p.x,p.z);return false;
     case'flood':this.flood(p);return true;
-    case'glassy':for(let i=0;i<8;i++)w.fx.add(P.SMOKE,p.x+rnd(-.8,.8),p.y,p.z,rnd(-1,1),rnd(0,1),rnd(-1,1),.7,.1,.5,.5,.35,.15,.4,4);return true;
+    case'glassy':G.sound('bottles',p);for(let i=0;i<8;i++)w.fx.add(P.SMOKE,p.x+rnd(-.8,.8),p.y,p.z,rnd(-1,1),rnd(0,1),rnd(-1,1),.7,.1,.5,.5,.35,.15,.4,4);return true;
     case'limbs':case'cans':for(let i=0;i<14&&k==='limbs';i++)w.chunk(p.x+rnd(-.5,.5),p.y+.3,p.z+rnd(-.4,.4),rnd(-4,4),rnd(2,6),rnd(-4,4),rnd(.18,.4),pick([0x7c8284,0x8a3420,0x4a4d50]),0);return true;
-    case'doll':case'pod':{const d=this.dolls.find(q=>q.p===p);if(d)this.break(d);if(k==='pod'){for(let i=0;i<22;i++){const a=rnd(6.28),s=rnd(1,5);w.fx.add(P.SMOKE,p.x,p.y+rnd(-.5,.5),p.z,Math.sin(a)*s,rnd(0,1),Math.cos(a)*s,rnd(1,2),.3,1.3,.6,.76,.84,.4,.4,2);}for(let i=0;i<16;i++)w.chunk(p.x,p.y+rnd(-.5,.8),p.z,rnd(-4,4),rnd(1,4),rnd(-4,4),rnd(.06,.16),0xbfefff,2);if(!d)this.sleeper(p);}return true;}
-    case'party':this.parties.push({x:p.x,z:p.z,t:5});G.sound('disco',p);G.say('Last dance');return true;}
+    case'doll':case'pod':{const d=this.dolls.find(q=>q.p===p);if(d)this.break(d);if(k==='pod'){G.sound('podOpen',p);for(let i=0;i<22;i++){const a=rnd(6.28),s=rnd(1,5);w.fx.add(P.SMOKE,p.x,p.y+rnd(-.5,.5),p.z,Math.sin(a)*s,rnd(0,1),Math.cos(a)*s,rnd(1,2),.3,1.3,.6,.76,.84,.4,.4,2);}for(let i=0;i<16;i++)w.chunk(p.x,p.y+rnd(-.5,.8),p.z,rnd(-4,4),rnd(1,4),rnd(-4,4),rnd(.06,.16),0xbfefff,2);if(!d)this.sleeper(p);}return true;}
+    case'party':this.parties.push({x:p.x,z:p.z,t:5});G.sound('jukeDie',p);G.sound('disco',p);G.say('Last dance');return true;}
     return false;}
   // the robot inside a storage pod falls out in pieces
   sleeper(p){const G=this.G,r=G.bots.make('trooper');pose(r,{x:p.x,y:p.y-p.h[1]+.2,z:p.z,yaw:rnd(6.28),vx:0,vz:0,tilt:0,tx:0,tz:1,aim:new THREE.Vector3(0,0,1),relaxed:true},0);G.scrap({n:'trooper',r,ice:1},rnd(-2,2),1,rnd(-2,2));}
@@ -109,12 +109,13 @@ export class Chaos{
       if(at(pl.x,pl.z,pl.y)){pl.x+=X;pl.z+=Z;w.push(pl,pl.rad,1.8);}for(const e of G.enemies)if(e.alive&&!e.t.fly&&at(e.x,e.z,e.y)){e.x+=X;e.z+=Z;}
       for(const p of[...w.props])if(!p.fixed&&!p.hang&&p.belt&&p.alive){if(at(p.x,p.z,p.y-p.h[1]+.05)){w.remove(p.c);p.x+=X;p.z+=Z;w.relink(p);w.place(p);}else if(p.belt===b){p.belt=null;w.falling.add(p);}}
       b.t-=dt*s;if(b.t<0){b.t=b.feed;const x=b.dx>0?b.x0+1:b.dx<0?b.x1-1:(b.x0+b.x1)/2,z=b.dz>0?b.z0+1:b.dz<0?b.z1-1:(b.z0+b.z1)/2,t=pick(['crate','pallet','small','crate','barrel']),p=w.prop(t,x,b.y+DEF[t].h[1],z,{jy:rnd(-.3,.3),tint:t==='crate'?pick([0x74402c,0x43585c,0x7e6a3c]):0xffffff});if(p){p.belt=b;p.c.nonav=true;}}}
-    for(const h of this.presses){if(w.roomAt(h.x,h.z)?.gone){h.m.visible=false;continue;}h.t+=dt*h.rate;const c=h.t%2.6,o=h.k;h.k=c<1.5?Math.max(0,1-c/1.1)*(h.t>2.6?1:0):c<1.9?0:Math.min(1,(c-1.9)/.14);if(c>1.5&&c<1.9&&!h.w){h.w=1;G.sound('key',h,4);}if(c<1)h.w=0;h.m.position.y=h.y1+(h.y0-h.y1)*h.k;
-      if(h.k===1&&o<1){G.sound('boom',h,.55);G.sound('land',h,2);G.shake(.4,h);w.fx.smoke(h.x,h.y0+.1,h.z,6,1.6,.3);w.fx.sparks(h.x,h.y0+.1,h.z,0,.3,0,24);const in_=(x,z,r)=>Math.abs(x-h.x)<h.w2+r&&Math.abs(z-h.z)<h.d2+r;
+    for(const h of this.presses){if(w.roomAt(h.x,h.z)?.gone){h.m.visible=false;continue;}h.t+=dt*h.rate;const c=h.t%2.6,o=h.k;h.k=c<1.5?Math.max(0,1-c/1.1)*(h.t>2.6?1:0):c<1.9?0:Math.min(1,(c-1.9)/.14);if(c>1.5&&c<1.9&&!h.w){h.w=1;G.sound('tele',h,.55);}if(c<1)h.w=0;h.m.position.y=h.y1+(h.y0-h.y1)*h.k;
+      if(o===1&&h.k<1)G.sound('crusherUp',h,.7);
+      if(h.k===1&&o<1){G.sound('crusherGo',h,1.4);G.shake(.4,h);w.fx.smoke(h.x,h.y0+.1,h.z,6,1.6,.3);w.fx.sparks(h.x,h.y0+.1,h.z,0,.3,0,24);const in_=(x,z,r)=>Math.abs(x-h.x)<h.w2+r&&Math.abs(z-h.z)<h.d2+r;
         for(const p of[...w.props])if(p.alive&&!p.fixed&&!p.busy&&in_(p.x,p.z,.3)&&p.y<h.y0+2){p.def.boom?w.hurt(p,999,0,2,0):w.kill(p,0,1,0);}for(const e of G.enemies)if(e.alive&&!e.out&&!e.t.fly&&in_(e.x,e.z,e.rad*.3)&&e.y<h.y0+2)e.boss?e.blastHurt(300,h.x,3,h.z,0,-4,0):e.hurt(900,0,0,0);if(in_(pl.x,pl.z,0)&&pl.y<h.y0+1.6){pl.hurt(45,h.x+.1,h.z);pl.vx+=(h.ex||0)*12;pl.vz+=(h.ez||8);}}}}
   // ---- geysers: a hiss, then everything above goes up ----
   geyser(x,z,T=7){this.vents.push({x,z,T,t:rnd(1,T),r:1.5,on:0});}
-  tick6(dt){const w=this.w,G=this.G,fx=w.fx,pl=G.player;for(const v of this.vents){v.t-=dt;const far=Math.hypot(v.x-pl.x,v.z-pl.z)>45;if(v.t<1.3&&!far&&Math.random()<dt*40)fx.add(P.SMOKE,v.x+rnd(-.5,.5),.1,v.z+rnd(-.5,.5),rnd(-.3,.3),rnd(1,3),rnd(-.3,.3),rnd(.8,1.6),.2,.9,.7,.78,.84,.35);if(v.t>0)continue;
+  tick6(dt){const w=this.w,G=this.G,fx=w.fx,pl=G.player;for(const v of this.vents){v.t-=dt;const far=Math.hypot(v.x-pl.x,v.z-pl.z)>45;if(v.t<1&&v.t+dt>=1&&!far)G.sound('geyser',v);if(v.t<1.3&&!far&&Math.random()<dt*40)fx.add(P.SMOKE,v.x+rnd(-.5,.5),.1,v.z+rnd(-.5,.5),rnd(-.3,.3),rnd(1,3),rnd(-.3,.3),rnd(.8,1.6),.2,.9,.7,.78,.84,.35);if(v.t>0)continue;
       if(!v.on){v.on=1;G.sound('vent',v,.8);G.sound('boom',v,.4);G.shake(.3,v);fx.add(P.RING,v.x,.1,v.z,0,0,0,.5,.5,4,1,1.4,1.7,.8);for(let i=0;i<14;i++)w.chunk(v.x+rnd(-.6,.6),.2,v.z+rnd(-.6,.6),rnd(-4,4),rnd(8,15),rnd(-4,4),rnd(.1,.3),0xcfeaf5,2);}
       if(!far)for(let i=0;i<4;i++)fx.add(P.SMOKE,v.x+rnd(-.5,.5),rnd(0,1),v.z+rnd(-.5,.5),rnd(-1.3,1.3),rnd(13,21),rnd(-1.3,1.3),rnd(.7,1.4),.35,2,.76,.84,.9,.5,9,.6);
       const in_=(o,r)=>Math.hypot(o.x-v.x,o.z-v.z)<v.r+r&&o.y<1;for(const e of G.enemies)if(e.alive&&!e.out&&!e.t.fly&&!e.boss&&!e.drop&&!e.com&&in_(e,e.rad*.4)){e.alert();e.drop=true;e.vy=e.t.smash?10:16;e.y+=.3;e.fell=e.t.smash?2.5:6;e.flail=true;}if(in_(pl,.2)&&pl.vy<5){pl.vy=13;pl.y+=.1;}
