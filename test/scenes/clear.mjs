@@ -1,0 +1,3 @@
+// A smoky fight while hurt: can you still see who is shooting at you?
+export default{mode:'capture',seed:9,frames:[1.2,2,2.8,3.6,4.6,5.6],setup:G=>{G.calm=false;const p=G.player;p.mod.god=true;p.hp=45;G.enemies.length=0;p.x=8;p.z=3;p.yaw=Math.PI/2;for(const[n,x,z]of[['trooper',17,3],['trooper',20,0],['hunter',18,6],['trooper',24,2.5],['heavy',27,5],['hunter',28,-1],['crusher',30,2]])G.spawn(n,x,z,{yaw:-1.57,hp:6});},
+  each:(G,t,H)=>{G.player.hp=45;G.hurtA=Math.max(G.hurtA,.4);H.fight(t,{});G.keys.KeyW=false;if(t>(H.b||.3)){H.b=t+.9;const e=H.near();if(e)G.fx.blast((e.x+G.player.x)/2,1,(e.z+G.player.z)/2+1.5,2.6);G.fx.smoke(G.player.x+4,1.4,G.player.z,6,1.6,.1);}}};

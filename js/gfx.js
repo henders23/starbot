@@ -10,7 +10,7 @@ export const QUALITY={
   high:{scale:1,msaa:4,shadow:2048,refl:.5,ao:12,lod:20,bloom:1,parts:1500,debris:600,cones:true,detail:true}};
 
 export const LG=.25; // light grid texel size in metres
-export const U={uLG:{value:null},uLGR:{value:new THREE.Vector4(0,0,1,1)},uTint:{value:new THREE.Vector3(1,1,1)},uAmb:{value:new THREE.Vector3(.165,.175,.188)},uTime:{value:0},uDay:{value:0},uFog:{value:new THREE.Vector4(.024,.027,.031,.012)},uRef:{value:null},uRefM:{value:new THREE.Matrix4()},uRefK:{value:0},uPud:{value:.755},uProbe:{value:new THREE.Vector4(0,0,0,0)},uBx0:{value:new THREE.Vector3()},uBx1:{value:new THREE.Vector3()},uGr:{value:null},uRu:{value:null},uSunD:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(0,0,0)}};
+export const U={uLG:{value:null},uLGR:{value:new THREE.Vector4(0,0,1,1)},uTint:{value:new THREE.Vector3(1,1,1)},uAmb:{value:new THREE.Vector3(.165,.175,.188)},uTime:{value:0},uDay:{value:0},uClr:{value:1},uFog:{value:new THREE.Vector4(.024,.027,.031,.012)},uRef:{value:null},uRefM:{value:new THREE.Matrix4()},uRefK:{value:0},uPud:{value:.755},uProbe:{value:new THREE.Vector4(0,0,0,0)},uBx0:{value:new THREE.Vector3()},uBx1:{value:new THREE.Vector3()},uGr:{value:null},uRu:{value:null},uSunD:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(0,0,0)}};
 
 // ---------- scanned surfaces ----------
 // Real metal and paint, photographed (CC0, see README). Colour maps are neutral and take their tint from the model;
@@ -156,7 +156,7 @@ export class Gfx{
     this.mUp=mk({t:{value:null},h:{value:null},p:{value:new THREE.Vector2()}},`varying vec2 v;uniform sampler2D t,h;uniform vec2 p;
       void main(){vec3 c=texture2D(t,v).rgb*4.;c+=(texture2D(t,v+p*vec2(1,0)).rgb+texture2D(t,v-p*vec2(1,0)).rgb+texture2D(t,v+p*vec2(0,1)).rgb+texture2D(t,v-p*vec2(0,1)).rgb)*2.;
       c+=texture2D(t,v+p).rgb+texture2D(t,v-p).rgb+texture2D(t,v+p*vec2(1,-1)).rgb+texture2D(t,v+p*vec2(-1,1)).rgb;gl_FragColor=vec4(c/16.*.85+texture2D(h,v).rgb,1.);}`);
-    this.mOut=mk({t:{value:null},b:{value:null},slow:{value:0},hurt:{value:0},time:{value:0},asp:{value:1},fade:{value:1},kick:{value:0},fx:{value:0},ao:{value:null},aok:{value:0},px:{value:new THREE.Vector2()},sw:{value:[0,1,2].map(()=>new THREE.Vector4())}},`varying vec2 v;uniform vec4 sw[3];uniform sampler2D t,b,ao;uniform float aok;uniform vec2 px;uniform float slow,hurt,time,asp,fade,kick,fx;float lm(vec3 c){float l=dot(c,vec3(.3,.59,.11));return sqrt(l/(1.+l));}
+    this.mOut=mk({t:{value:null},b:{value:null},slow:{value:0},hurt:{value:0},time:{value:0},asp:{value:1},fade:{value:1},kick:{value:0},fx:{value:0},clr:U.uClr,ao:{value:null},aok:{value:0},px:{value:new THREE.Vector2()},sw:{value:[0,1,2].map(()=>new THREE.Vector4())}},`varying vec2 v;uniform vec4 sw[3];uniform sampler2D t,b,ao;uniform float aok;uniform vec2 px;uniform float slow,hurt,time,asp,fade,kick,fx,clr;float lm(vec3 c){float l=dot(c,vec3(.3,.59,.11));return sqrt(l/(1.+l));}
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       // AgX: bright fire and lamps roll off to white the way film does, instead of clipping to pure yellow or blue
       vec3 agx(vec3 v){v=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104)*max(v,1e-6);
@@ -179,7 +179,7 @@ export class Gfx{
       c=agx(c*4.1);float l=dot(c,vec3(.3,.59,.11));
       c=mix(c,mix(vec3(l),c,.5)*vec3(1.03,1.,.9),slow*.75);
       c=mix(vec3(l),c,.96);c=c*c*(3.-2.*c)*.3+c*.7;c*=mix(vec3(.97,1.,1.03),vec3(1.015,1.,.975),smoothstep(.08,.6,l));
-      c=mix(c,vec3(.75,.05,.02)*(l+.25),clamp(hurt*smoothstep(.05,.5,r),0.,.85));
+      c=mix(c,vec3(.75,.05,.02)*(l+.25),clamp(hurt*smoothstep(mix(.05,.16,clr),mix(.5,.62,clr),r),0.,.85));
       c+=(h(v*vec2(asp,1.)*700.+fract(time)*9.)-.5)*(.008+slow*.02);
       gl_FragColor=vec4(pow(max(c*fade,0.),vec3(1./2.2)),1.);}`);
     // ambient occlusion from the depth buffer, at half size: contact shadows wherever things meet
