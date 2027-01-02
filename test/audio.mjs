@@ -58,7 +58,7 @@ try{
     const yard=b.loops.has('musYard')&&b.loops.has('ambYard');
     G.garage.close();
     G.begin('survive');tick(174);
-    await G.hull('raider');G.begin('wreck');
+    await (await import('/js/missions/index.js')).loadMission('wreck',G);G.begin('wreck');
     await b.prepare(['torpHit','torpBurst','botRise','torpLeak','reactorLoop']);
     tick(200);
     const arrived=G.arr.ctl;
