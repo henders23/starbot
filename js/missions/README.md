@@ -64,6 +64,9 @@ A Capture at any place without its own mission plays `remix` (places.js): three 
 - Camera moves: set `G.cin = (camera, rdt) => {...}` and set it back to null.
 - Robot allies, turrets and giant set pieces: keep them in your own file and say so at its top, so other missions can use them.
 - The captured star and melting walls: js/star.js (`Star`, `Melt`; how to use them is at the top of the file). js/missions/heist.js uses both. Test: `node test/heist.mjs normal 0 600` plays the heist by itself; the second number is the checkpoint.
+- Turrets, walls and robots that attack them: `new Works(G, {...})` in js/turrets.js, with an optional building menu. An army on the horizon in one draw call: `new Horde(w, {...})` in js/horde.js. Both explain themselves at the top of the file; js/hold.js and js/stand.js use them.
+- A mission that ends when the player goes down, but still counts as a win: js/stand.js gives `G` its own `die` and takes it away again in `dispose`.
+- Robot allies and giant set pieces: keep them in your own file and say so at its top, so other missions can use them.
 
 ## Robots that get back up, and walls that blow out
 
