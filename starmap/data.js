@@ -41,18 +41,18 @@ export const GUNS=['Twin Hornets','Breaker','Skewer','Thresher','Sunlance','Yoin
 export const DEF={escorts:['Escorts','Half as many reinforcements'],shields:['Shields','The boss starts without its shield'],guns:['Hull guns','Nothing shoots you on the way in'],alarm:['Alarm','The first room is caught off guard']};
 const n=(id,name,h,x,z,y,types,from,o)=>({id,name,hull:h.split(':')[0],len:+h.split(':')[1],x,z,y,types,from,...o});
 export const SECTORS=[
-  {name:'Scrapyard Reach',hue:0,nodes:[
+  {name:'Scrapyard Reach',start:'They scrapped this place for parts. You are one of the parts.',end:'The Ironmonger answers to you now. Hold on to something.',hue:0,nodes:[
     n('tin','Tin Whistle','frigate:620',-8.4,.3,.3,['capture','wreck'],[],{threat:1,what:'A lone patrol frigate. A good first fight.',ship:['Covering fire','Call in one strike from outside the hull per mission. Press T']}),
     n('depot','Depot Nine','station:1400',-4.5,-3.1,.7,['defend'],['tin'],{threat:2,what:'Your first foothold. They want it back.',gun:1,cut:'escorts'}),
     n('mule','Grey Mule','freighter:1100',-4.5,3.2,-.3,['infiltrate'],['tin'],{threat:2,what:'A supply ship already running for the jump point.',gun:2,cut:'alarm'}),
     n('ridge','Rust Ridge','ground:0',-5.4,0,-.6,['stand'],['tin'],{threat:2,biome:'desert',air:'Three fighters strafe the walls between waves',what:'A mining world that is already lost. The miners are still getting out.',boss:'A robot tyrannosaur, with the last wave'}),
     n('margin','Fat Margin','freighter:1300',-.3,-3.3,.2,['ram','capture'],['depot'],{threat:3,base:'Slag Dock',what:'Loaded with ammunition, and Slag Dock is dead ahead.',ship:['Full magazines','Start every mission with full ammo and three extra grenades'],cut:'guns'}),
-    n('lamp','Lamplighter','platform:900',-.3,3.3,.5,['maze'],['mule'],{threat:3,what:'The shield relay for the sector. Nobody aboard has answered for a week.',gun:3,cut:'shields'}),
+    n('lamp','Lamplighter','platform:900',-.3,3.3,.5,['maze'],['mule'],{threat:3,what:'The shield relay for the flagship. Nobody aboard has answered for a week.',gun:3,cut:'shields'}),
     n('ugly','Big Ugly','ground:0',.4,0,.9,['drop'],['depot','ridge'],{threat:3,biome:'scrap',air:'Two fighters. Shoot out their engines',what:'A gun as tall as a mountain, on a planet made of scrap.'}),
     n('gift','Gift Horse','carrier:1900',3.7,-2.9,.4,['trojan'],['margin','ugly'],{threat:3,what:'A carrier that buys scrap and never checks the crates.'}),
     n('mile','Long Mile','train:2400',3.7,3.1,-.1,['train'],['lamp','ugly'],{threat:3,what:'Nine cargo cars, one engine, no brakes.'}),
-    n('iron','Ironmonger','cruiser:2600',8.4,.1,.2,['capture'],['gift','mile'],{threat:4,flag:true,what:'The sector flagship.',boss:'The Foreman'})]},
-  {name:'The Long Dark',hue:1,nodes:[
+    n('iron','Ironmonger','cruiser:2600',8.4,.1,.2,['capture'],['gift','mile'],{threat:4,flag:true,what:'The flagship of this galaxy.',boss:'The Foreman'})]},
+  {name:'The Long Dark',start:'A dead galaxy round a black hole. Things here do not stay broken.',end:'The Long Knife breaks in half at the edge of the black hole. You are on the better half.',hue:1,nodes:[
     n('cold','Cold Open','frigate:700',-8.4,-.4,.2,['infiltrate'],[],{threat:3,what:'Lights off, engines on. It hasn’t seen you yet.',gun:4}),
     n('nurse','Night Nurse','freighter:1200',-4.5,3.1,.5,['zombie'],['cold'],{threat:3,what:'A repair ship whose repairs got out of hand.',cut:'escorts'}),
     n('gate','Halfway Gate','gate:1900',-4.5,-3.2,-.2,['defend'],['cold'],{threat:3,what:'The only way through. Everyone wants it.',gun:5,cut:'shields'}),
@@ -62,8 +62,8 @@ export const SECTORS=[
     n('bye','Long Goodbye','station:1500',0,0,-.7,['stand'],['nurse','gate','comfort'],{threat:4,what:'One of your own stations. It is going to fall, and everyone knows it.'}),
     n('deep','Deep Water','kraken:1500',3.8,3,.1,['kraken'],['hive','bye'],{threat:4,what:'An empty patch of space. Your ship stops here for repairs.'}),
     n('pit','The Pit','ring:1700',3.8,-3,.3,['arena'],['anvil','bye'],{as:{arena:{goal:'Beat all three rounds.',aims:[['Round one','A raptor pack that circles behind you',[0,-.02,0]],['Round two','The Ram. Make it hit a wall',[.27,.06,.27]],['Round three','The Tyrant. Break its legs to drop it',[-.38,.08,0]]],beats:['Dropped into the pit with the crowd already roaring','Raptors hunt in a pack, shriek, then leap','The Ram charges. Step aside and shoot the engine on its back','The Tyrant breathes fire. That is when its throat is open'],awe:'The last gate opens, and it has to duck to get through.',note:'Nine metres of robot tyrannosaur. Keep moving.'}},threat:4,what:'They put on a show here every night. Tonight it is you, and something with three horns.'}),
-    n('knife','Long Knife','knife:3200',8.4,-.1,.2,['franken'],['deep','pit'],{threat:5,flag:true,what:'The sector flagship, with a captain that won’t stay dead.',boss:'The Patchwork'})]},
-  {name:'Crown Fleet',hue:2,nodes:[
+    n('knife','Long Knife','knife:3200',8.4,-.1,.2,['franken'],['deep','pit'],{threat:5,flag:true,what:'The flagship of this galaxy, with a captain that won’t stay dead.',boss:'The Patchwork'})]},
+  {name:'Crown Fleet',start:'Their home. Every ship you kept is coming with you.',end:'The Crown of Scrap is scrap.',hue:2,nodes:[
     n('dog','Guard Dog','platform:1000',-8.4,.3,.4,['capture','wreck'],[],{threat:4,what:'The outer picket of the enemy home fleet.',ship:['Rail turrets','Place railgun turrets in Hold missions (not built yet)']}),
     n('twin','Bad Twin','frigate:680',-4.5,-3,.2,['ram','capture'],['dog'],{threat:4,base:'Iron Hearth',what:'Same class as your first prize, much worse temper.',ship:['Second battery','Call in one more strike per mission'],cut:'escorts'}),
     n('ember','Ember Gate','ground:0',-5,0,-.6,['drop'],['dog'],{threat:4,biome:'lava',air:'Four fighters, then a gunship',what:'The gun that guards the enemy’s front door stands in a sea of lava.'}),
@@ -95,7 +95,8 @@ export function status(S,q){
   return!unlocked(S,q)?'locked':built(q)?'open':'soon';}
 // a starbase you have rammed stays gone, and with it the enemy's counterattacks in that sector
 export const baseUp=(S,q)=>!!q.base&&!S.base?.[q.id];
-export const quiet=(S,i)=>SECTORS[i].nodes.some(q=>S.base?.[q.id]);
+// so does taking the flagship: the act is over, and its ships are yours for good
+export const quiet=(S,i)=>SECTORS[i].nodes.some(q=>S.base?.[q.id]||q.flag&&S.seen[q.id]);
 export const typesOf=(S,q)=>S.raid[q.id]?['defend']:q.types;
 export const cuts=(S,i)=>SECTORS[i].nodes.filter(q=>q.cut&&S.seen[q.id]).map(q=>q.cut);
 // experience for a win, before bonuses of up to half as much again
@@ -109,7 +110,7 @@ export function win(S0,q,type,kills=0){const S=structuredClone(S0),msg=[];let go
     if(type==='stand'){const b=S.best||(S.best={}),top=kills>(b[q.id]||0);if(top)b[q.id]=kills;got=Math.round(got*(.5+Math.min(1,kills/600)));msg.push(`${q.name} has fallen. ${kills} destroyed${first||!top?'':', your best yet'}.`);for(const i in S.raid)S.raid[i]++;if(Object.keys(S.raid).length)msg.push('You held them up: one more mission before they counterattack.');}
     if(type==='capture'){S.ships[q.id]=1;if(!q.flag&&!quiet(S,q.sec))S.raid[q.id]=RAID+1;else{S.safe[q.id]=1;if(!q.flag)msg.push(`${q.name} joins your fleet, and nobody is left to take it back.`);}}
     if(type==='ram'&&q.base){(S.base||(S.base={}))[q.id]=1;msg.push(`${q.base} is gone.`);for(const i in S.raid)if(NODE[i].sec===q.sec){delete S.raid[i];S.safe[i]=1;msg.push(`${NODE[i].name} is safe now.`);}}
-    if(q.flag)msg.push(q.sec<2?`Sector clear. ${SECTORS[q.sec+1].name} is open.`:'Campaign complete.');}
+    if(q.flag&&first){for(const i in S.raid)if(NODE[i].sec===q.sec){delete S.raid[i];S.safe[i]=1;}msg.push(q.sec<2?`${SECTORS[q.sec].name} is yours, and so is every ship you took there. ${SECTORS[q.sec+1].name} is open.`:'The war is won.');}}
   for(const id in S.raid){if(id===q.id&&S.raid[id]===RAID+1){S.raid[id]=RAID;msg.push(`${q.name} joins your fleet. They want it back.`);continue;}
     if(--S.raid[id]<=0){delete S.raid[id];delete S.ships[id];S.did[id]='lost';msg.push(`${NODE[id].name} was lost. You can capture it again.`);}}
   S.at=q.id;S.xp+=got;msg.unshift(`+${got.toLocaleString('en-US')} XP.`);return{S,msg};}
