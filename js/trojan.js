@@ -89,7 +89,7 @@ export function trojan(G,op={}){
       c.position.set(lerp(236,174,k),lerp(30,14,k),lerp(20,55,k));c.lookAt(lerp(120,a.x,.35+k*.6),lerp(14,a.y,k),lerp(-6,a.z,.3+k*.6));c.fov=lerp(40,34,k);};
     G.sound('bigGunTurn',null,.6);}
   const inside=()=>{for(const d of drift)W.scene.remove(d);drift.length=0;outside(false);phase('belt');S.v=2.4;S.eyes=true;G.sound('crateBurst',null,.25);G.sound('land',null,1.2);G.shake(.5);G.freeze(.05);
-    give({head:'Trojan Horse',text:'You are scrap. Hold still',sub:'Right mouse lifts the lid',icon:'hold'});G.orders.gauge('Suspicion',()=>1-S.sus);S.dark=1;G.cin=eyes;};
+    give({head:'Trojan Horse',text:'Get into the hangar',sub:'You are scrap, so hold still. Right mouse lifts the lid',icon:'hold'});G.orders.gauge('Suspicion',()=>1-S.sus);S.dark=1;G.cin=eyes;};
   // the view from inside: everything through the slit
   function eyes(c,rdt){const k=S.lid;if(S.pull!==undefined){const d=angDiff(S.pull,S.yaw);S.yaw+=d*(1-Math.exp(-3.2*rdt));S.pit=damp(S.pit,0,3,rdt);if(Math.abs(d)<.03)S.pull=undefined;}S.lean=damp(S.lean,(G.keys.KeyA||G.keys.ArrowLeft?-1:0)+(G.keys.KeyD||G.keys.ArrowRight?1:0),7,rdt);const s=Math.sin(S.yaw),n=Math.cos(S.yaw),sh=S.v>.1?.006:.002;c.position.set(S.x-n*S.lean*.42+Math.sin(S.t*13)*sh,EYE+k*.05+Math.sin(S.t*9.3)*sh,clamp(s*S.lean*.42,-.5,.5));const cp=Math.cos(S.pit);c.lookAt(c.position.x+s*cp,c.position.y+Math.sin(S.pit),c.position.z+n*cp);c.fov=lerp(66,58,k);const p=pl();p.yaw=S.yaw;}
   const STOPS=[
