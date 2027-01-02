@@ -21,8 +21,11 @@ const KIND={
   armour:{name:'Heavy armour',text:'Break the heavies',sub:'Slow, but one hit from them hurts',next:'Heavy footsteps',tint:[1,.92,.78],who:n=>({heavy:2+n*.3,crusher:2+n*.3,grinder:1+n*.2,trooper:3+n*.4})},
   air:{name:'Wasps',text:'Clear the air',sub:'They circle above you',next:'Engines outside',tint:[.9,1.05,.95],who:n=>({wasp:3+n*.4,hunter:3+n*.4,trooper:3+n*.6})},
   pack:{name:'Raptors',text:'Survive the pack',sub:'They circle behind you, shriek, then leap',next:'Those are not boots',tint:[.78,1.05,.68],who:n=>({raptor:3+n*.25,trooper:3+n*.4,reaper:n*.3})},
+  wall:{name:'Shield wall',text:'Get behind the shields',sub:'A kick opens their guard',next:'They have brought shields',tint:[1.12,.98,.7],who:n=>({bulwark:2+n*.2,warden:1,trooper:4+n*.6,hunter:1+n*.3})},
+  snipe:{name:'Marksmen',text:'Stay out of the red lines',sub:'Break their line of sight',next:'Somebody is taking aim',tint:[1.15,.8,.78],who:n=>({marksman:2+n*.15,bombard:1+n*.08,trooper:4+n*.6,reaper:1+n*.2})},
+  hooks:{name:'Harpooners',text:'Dive as they fire',sub:'Shoot a harpooner to snap its cable',next:'You can hear chains',tint:[.8,1.08,.8],who:n=>({harpooner:2+n*.2,bulwark:n*.08,trooper:4+n*.6,crusher:n*.15})},
   boss:{name:'',text:'',next:'Something big is coming',tint:[1,.8,.7],who:n=>({trooper:3+n*.8,hunter:1+n*.4,reaper:1+n*.3})}};
-const LINE=['board','rush','dark','boss','grav','fire','pack','boss','breach','armour','air','boss'],BIG=['marauder','foreman','dread'],HINT={marauder:'Shoot off its cannons',foreman:'Hit the fuel tank on its back',dread:'Break both chest plates to reach the core'};
+const LINE=['board','rush','dark','boss','wall','grav','fire','boss','snipe','pack','breach','boss','hooks','armour','air','boss'],BIG=['marauder','foreman','dread'],HINT={marauder:'Shoot off its cannons',foreman:'Hit the fuel tank on its back',dread:'Break both chest plates to reach the core'};
 
 // what both missions share. o: kind(n), boss(n), who(n,kind), spawn(k), here(q), spot(), order(n,K), done(n)
 function waves(G,o){const W=G.world,T=[1,1,1],amb=U.uAmb.value.clone(),S={wave:0,t:3,q:[],rest:true,here:o.here,spot:o.spot,K:KIND.board};let am=1,tt=0;
@@ -47,8 +50,8 @@ function waves(G,o){const W=G.world,T=[1,1,1],amb=U.uAmb.value.clone(),S={wave:0
 const gift=(G,w,x,z)=>{G.pickup('hp',x+1,z);G.pickup('ammo',x-1,z);G.pickup('ammo',x,z+.9);if(w%2===0)G.pickup('nade',x,z-1);};
 
 export function survive(G){const W=G.world,doors=[[0,-20],[0,20],[20,0],[-20,0]],R=[];
-  // the first twelve waves are set. After that the same twists come back in any order
-  const kind=n=>n<=12?LINE[n-1]:n%4===0?'boss':R[n]??=pick(['board','rush','dark','grav','fire','pack','breach','armour','air'].filter(k=>k!==R[n-1]));
+  // the first sixteen waves are set. After that the same twists come back in any order
+  const kind=n=>n<=LINE.length?LINE[n-1]:n%4===0?'boss':R[n]??=pick(['board','rush','dark','grav','fire','pack','breach','armour','air','wall','snipe','hooks'].filter(k=>k!==R[n-1]));
   const S=waves(G,{kind,boss:n=>BIG[(n/4-1)%3],head:n=>'Wave '+n,here:()=>true,spot:()=>[rnd(-15,15),rnd(-15,15)],
     spawn(k,high){const side=pick(doors),air=high||Math.random()<.4,a=rnd(6.28),r=rnd(7,13);return G.spawn(k,air?Math.cos(a)*r:side[0]+rnd(-.8,.8),air?Math.sin(a)*r:side[1]+rnd(-.8,.8),{drop:air?10:undefined,hp:1+S.wave*.04});},
     done(w){W.stock();gift(G,w,0,2.2);const g=[2,5,4,6,3,7,9,8][w-1];if(g&&!G.player.own[g])G.pickup('gun',0,1,g);

@@ -9,6 +9,7 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 - js/boot.js: the kick (F), robots as bowling balls, grenades kicked back
 - js/over.js: overdrive, every 20th robot in a combo
 - js/grudge.js: the robot that scrapped you comes back with a name and a bounty
+- js/elites.js: five specialists that need different tactics, which missions have them, their tags and tips
 - js/daily.js: today's job, one scored fight a day with a twist (TWISTS)
 - js/honours.js: ten feats, each with a paint for the robot (HONOURS)
 - js/photos.js: pictures of the best moments, `G.photos.want(score, caption, delay)`

@@ -59,7 +59,7 @@ export class Hud{
   sc(i,k){const e=$(i),s=`scaleX(${Math.round(clamp(k,0,1)*400)/400})`;if(e.sc!==s)e.style.transform=e.sc=s;}
   // a mission begins: the systems switch on
   start(){this.hurts=[];this.mk=null;this.feedN=0;$('feed').replaceChildren();this.key=this.gk=this.bossU='';this.heat=0;this.lost=-1;this.cracks(0);const h=$('hud');h.classList.remove('gl','boot');if(!calm){void h.offsetWidth;h.classList.add('boot');setTimeout(()=>h.classList.remove('boot'),1000);}}
-  hit(kill,head){this.mk={t:0,kill,head};}
+  hit(kill,head,no){this.mk={t:0,kill,head,no};}
   hurt(d,x,z){this.hurts.push({x,z,d,t:1.3});if(this.hurts.length>6)this.hurts.shift();if(d>9)this.gl=Math.max(this.gl,.1+d*.005);this.zap=.25;}
   // a passing remark, in the list of scrapped robots
   note(t){const q=document.createElement('div');q.className='nt';q.textContent=t;q.onanimationend=()=>q.remove();const f=$('feed');f.prepend(q);while(f.children.length>4)f.lastChild.remove();}
@@ -126,7 +126,7 @@ export class Hud{
     if(rel){bow(1,1-p.rel/g.rel,AMB);if(!p.snapped){const k=1-p.rel/g.rel,ok=k>=SNAP[0]&&k<=SNAP[1];L(ok?13:9,ok?'#fff':'#ffd27a');arc(R,A-2*A*SNAP[1],A-2*A*SNAP[0]);}}else if(p.hotN>0&&p.hotGun===p.gun)bow(1,am,'#ffb52e');else if(!p.mod.inf){c.globalAlpha=am<.25&&(T*5&1)?1:.8;bow(1,am,am<.25?RED:BONE);c.globalAlpha=1;}if(on&&on.max)bow(-1,clamp(on.hp/on.max,0,1),'#ff6038');
     if(g.rocket){c.font='700 19px Rajdhani';c.textAlign='left';const d=Math.round(Math.hypot(p.aimPt.x-p.x,p.aimPt.z-p.z))+' m';c.fillStyle='#000a';c.fillText(d,35,41);c.fillStyle=col;c.fillText(d,34,40);}
     if(G.edge.on){const k=G.edge.left,w=T*9&1;L(13,'#0009');arc(86,0,TAU);L(8,w?'#fff':'#ff4a22');arc(86,-TAU/4,-TAU/4+TAU*k);}
-    const M=this.mk;if(M){M.t+=dt;const D=M.kill?.34:.18,f=M.t/D;if(f>=1)this.mk=null;else{const s=(M.kill?13:9)+f*(M.kill?14:5),l=M.kill?13:8;for(const[w,C]of[[6,'#0008'],[M.kill?3.6:2.6,M.kill?'#ff3a14':M.head?'#ffd24a':'#fff']]){L(w,C);c.globalAlpha=1-f*f;for(let k=0;k<4;k++){c.save();c.rotate(TAU/8+k*TAU/4);ln(s,0,s+l,0);c.restore();}}c.globalAlpha=1;}}
+    const M=this.mk;if(M){M.t+=dt;const D=M.kill?.34:.18,f=M.t/D;if(f>=1)this.mk=null;else{const s=(M.kill?13:9)+f*(M.kill?14:5),l=M.kill?13:8;for(const[w,C]of[[6,'#0008'],[M.kill?3.6:2.6,M.kill?'#ff3a14':M.no?'#4aa8ff':M.head?'#ffd24a':'#fff']]){L(w,C);c.globalAlpha=1-f*f;for(let k=0;k<4;k++){c.save();c.rotate(TAU/8+k*TAU/4);ln(s,0,s+l,0);c.restore();}}c.globalAlpha=1;}}
     const ang=(x,z)=>-Math.PI/2-(Math.atan2(x-p.x,z-p.z)-p.yaw);
     for(let i=this.hurts.length-1;i>=0;i--){const h=this.hurts[i];if((h.t-=dt)<=0){this.hurts.splice(i,1);continue;}const b=ang(h.x,h.z),w=.2+Math.min(.45,h.d*.018),f=Math.min(1,h.t),o=118+(h.t>1.15?(h.t-1.15)*90:0);c.globalAlpha=f;L(13,'#ff2e0c55');arc(o,b-w,b+w);L(5,'#ff4a22');arc(o,b-w,b+w);c.save();c.rotate(b);c.fillStyle='#ff4a22';c.beginPath();c.moveTo(o+14,0);c.lineTo(o+3,-8);c.lineTo(o+3,8);c.fill();c.restore();c.globalAlpha=1;}
     // a grenade close by, and robots about to fire from outside the view
