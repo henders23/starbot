@@ -18,7 +18,8 @@ export function makeJump(R,cam){const S=new T.Scene();S.background=new T.Color(0
   const jet=(g,x,s)=>{const j=spr(0x7fd8ff,s);j.position.set(x,0,0);j.userData.s=s;g.add(j);jets.push(j);};
   return{scene:S,get on(){return!!run;},get t(){return t;},
     // from: the act that just ended. fleet: the ids of the ships you hold
-    start({from,q,fleet,env}){run={from,q};t=0;S.environment=env;stuff=new T.Group();jets=[];S.add(stuff);const torn=from===1,[a,b]=HUES[from];u.a.value.set(...a);u.b.value.set(...b);hole.visible=torn;bits=null;neb.forEach((s,i)=>s.material.color.setRGB(...(i%3?a:[.25,.4,.6])));
+    // t: seconds to skip at the start, when a scene has just shown them
+    start({from,q,fleet,env,t:skip=0}){run={from,q};t=skip;S.environment=env;stuff=new T.Group();jets=[];S.add(stuff);const torn=from===1,[a,b]=HUES[from];u.a.value.set(...a);u.b.value.set(...b);hole.visible=torn;bits=null;neb.forEach((s,i)=>s.material.color.setRGB(...(i%3?a:[.25,.4,.6])));
       const L=9;if(torn){planes=[new T.Plane(),new T.Plane()];const part=(s,i)=>{const g=ship(q,'j'+i,{clippingPlanes:[planes[i]],side:T.DoubleSide});g.scale.setScalar(L);const o=new T.Group();o.add(g);stuff.add(o);o.userData.g=g;return o;};bow=part(1,0);stern=part(-1,1);const f=spr(0xff7a28,4.5,.9);f.position.x=.3;bow.add(f);bow.userData.f=f;jet(stern,-.5*L,3);
         const B=140,im=bits=new T.InstancedMesh(new T.TetrahedronGeometry(.16),new T.MeshStandardMaterial({color:0x8a8078,metalness:.7,roughness:.45}),B);im.frustumCulled=false;im.userData=Array.from({length:B},()=>({v:V(-.4-rnd()*2.2,gs(rnd)*1.3,gs(rnd)*1.3),s:.4+rnd()*rnd()*3,w:rnd()*9}));stuff.add(im);}
       else{bow=ship(q);bow.scale.setScalar(L);stuff.add(bow);stern=null;jet(stuff,-.52*L,4.2);}
