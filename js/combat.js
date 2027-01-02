@@ -16,7 +16,7 @@ export function zoneOf(e,s,j){if(j)return J2[j]||null;if(!e.limb)return null;let
 export function hitLimb(e,z,d,ix,iy,iz){const L=e.limb;if(!L||!(L[z]>0))return;if(e.parts.gun?.hp>0&&z==='armR')return;L[z]-=d;if(L[z]<=0)sever(e,z,ix,iy,iz);}
 export function sever(e,z,ix,iy,iz){const G=e.G,r=e.r,J=LIMB[z].j.filter(j=>r.o[j]&&!r.hide[j]);if(!J.length)return;e.limb[z]=0;const l=Math.hypot(ix,iz)||1,k=clamp(l*.1,1.5,7);
   v.setFromMatrixPosition(r.o[J[0]].matrixWorld);const{x,y,z:Z}=v;G.pieces(e,J,ix/l*k,rnd(3,6),iz/l*k);for(const j of J)r.hide[j]=true;
-  G.fx.sparks(x,y,Z,ix/l*.5,.6,iz/l*.5,26,[1,.72,.35],8);G.fx.add(P.FLASH,x,y,Z,0,0,0,.07,.5,.9,4,3,1.8);G.fx.smoke(x,y,Z,3,.5,.08);G.fx.light(x,y,Z,0xffa050,18,.14,6);G.sound('break',e,.7);e.stumps.push({j:J[0],t:5});
+  G.fx.sparks(x,y,Z,ix/l*.5,.6,iz/l*.5,26,[1,.72,.35],8);G.fx.add(P.FLASH,x,y,Z,0,0,0,.07,.5,.9,4,3,1.8);G.fx.smoke(x,y,Z,3,.5,.08);G.fx.light(x,y,Z,0xffa050,18,.14,6);G.sound('limbOff',e,.9);e.stumps.push({j:J[0],t:5});
   for(let i=0;i<4;i++)G.world.chunk(x,y,Z,ix/l*k+rnd(-2,2),rnd(1,5),iz/l*k+rnd(-2,2),rnd(.05,.12),pick([0x3a3c3e,0x5a5d60,0x24262a]),i%2);
   if(!e.alive)return;e.hp-=e.max*.1;G.freeze(.035);
   if(z==='armR'){if(!e.t.melee)e.disarmed=true;e.shots=e.wind=0;}

@@ -18,7 +18,7 @@ export class Squads{
       if(m.length>2){const s={lead,m,t:0};for(const x of[lead,...m]){x.sq=s;x.ordT=0;}lead.lead=true;lead.hp*=1.7;lead.max*=1.7;lead.r.root.scale.multiplyScalar(1.1);this.L.push(s);if(!this.told&&G.state==='play'&&!G.boss){this.told=true;G.say('Scrap the red squad leader and its squad will panic');}}}}
     // someone hiding in one place gets a grenade
     if(this.camp>4.5&&this.nt<=0&&p.alive){const c=G.enemies.filter(x=>/trooper|hunter/.test(x.n)&&x.state==='fight'&&!x.disarmed&&this.ok(x)&&!(x.down>0)&&!(x.stun>0)).filter(x=>{const d=Math.hypot(x.x-p.x,x.z-p.z);return d>6&&d<19;});if(c.length){this.nt=rnd(6,10)/G.diff.agg;this.lob(pick(c));}}}
-  lob(e){const G=this.G,p=G.player,T=1.05,a=rnd(6.28),r=rnd(.3,1.4),dx=p.x+Math.sin(a)*r-e.x,dz=p.z+Math.cos(a)*r-e.z;G.nade(e.x,e.y+1.7,e.z,dx/T,(p.y+.2-e.y-1.7)/T+7.5*T,dz/T,true);e.swing=1;e.rec=1;G.sound('dive');}
+  lob(e){const G=this.G,p=G.player,T=1.05,a=rnd(6.28),r=rnd(.3,1.4),dx=p.x+Math.sin(a)*r-e.x,dz=p.z+Math.cos(a)*r-e.z;G.nade(e.x,e.y+1.7,e.z,dx/T,(p.y+.2-e.y-1.7)/T+7.5*T,dz/T,true);e.swing=1;e.rec=1;G.sound('nadeThrow',e);}
   plan(s){const m=[...s.m].sort(()=>Math.random()-.5);s.lead.role='cover';let sd=pick([-1,1]);m.forEach((x,i)=>{x.role=x.n==='reaper'||i%2?'flank':'cover';if(x.role==='flank'){x.fside=sd;sd=-sd;}if(!x.ord)x.ordT=rnd(.5);});}
   give(x,k){x.ordT=rnd(1.5,3);x.ask=k;if(!this.q.includes(x))this.q.push(x);}
   ok2(e){return e.alive&&!e.held&&!e.com&&!(e.down>0);}
@@ -30,7 +30,7 @@ export class Squads{
     T.sort((a,b)=>a[0]-b[0]);for(const[,x,z]of T.slice(0,2)){const P=W.path(e.x,e.z,x,z,k==='flank'?p:null,4.5);if(P){e.ord={k,x,z,P,i:0,t:0,st:'go',n:0};return;}}
     e.ord=null;}
   panic(e){e.panic=rnd(3,4.6);e.sq=null;this.release(e);e.ask='flee';this.q.unshift(e);e.wind=e.shots=0;}
-  fallen(e){if(!e.lead)return;const s=e.sq;e.lead=false;if(!s)return;const n=s.m.filter(x=>this.ok(x));for(const x of n){this.panic(x);this.G.dly.push({t:rnd(.05,.5),f:()=>x.alive&&this.G.sound('whoa',x)});}this.L=this.L.filter(x=>x!==s);if(n.length&&!this.G.boss?.alive)this.G.say('Squad leader down');}
+  fallen(e){if(!e.lead)return;this.G.sound('leaderDown',e);const s=e.sq;e.lead=false;if(!s)return;const n=s.m.filter(x=>this.ok(x));for(const x of n){this.panic(x);this.G.dly.push({t:rnd(.05,.5),f:()=>x.alive&&this.G.sound('whoa',x)});}this.L=this.L.filter(x=>x!==s);if(n.length&&!this.G.boss?.alive)this.G.say('Squad leader down');}
   // movement for a robot with orders; returns null when it should fight as usual
   steer(e,dt,d,o){const G=this.G,W=G.world,p=G.player,q=e.ord;
     if(e.panic>0){e.panic-=dt;e.flail=true;e.hold=true;if(Math.random()<dt*1.6&&!e.disarmed)G.wild(e,e.yaw+rnd(-1.4,1.4));if(Math.random()<dt*.16)knock(e,e.vx,e.vz,10);
