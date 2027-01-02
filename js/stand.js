@@ -63,8 +63,8 @@ function city(w,hgt,lite){const n=lite?70:130,R=seeded(23),g=new THREE.BoxGeomet
 
 // ---------- the mission ----------
 const MIX=[['trooper',60,0],['hunter',14,0],['reaper',14,1],['grinder',8,2],['crusher',7,2],['wasp',6,3],['heavy',4,4]];
-export function stand(G,op){const W=G.world,C=W.cfg,F=W.F,lite=G.g.qn==='low',D=new Works(G,{earn:0,max:99}),H=W.horde,hard=(.8+.09*(op.threat||3))*(op.foes||1);
-  const S={wave:0,ph:'fight',t:0,ring:0,ringT:0,q:[],sp:0,away:0,lost:0,next:50,mile:50,raidT:0,shellT:0,total:4,rest:0,lull:0},Q=[],later=(t,f)=>Q.push({t,f}),rings=[];let loop=null,boss=null;
+export function stand(G,op){const W=G.world,C=W.cfg,F=W.F,lite=G.g.qn==='low',D=new Works(G,{earn:0,max:99}),H=W.horde,hard=(.88+.05*(op.threat||3))*(op.foes||1);
+  const S={wave:0,ph:'fight',t:0,ring:0,ringT:0,q:[],sp:0,away:0,lost:0,next:38,mile:50,raidT:0,shellT:0,total:4,rest:0,lull:0},Q=[],later=(t,f)=>Q.push({t,f}),rings=[];let loop=null,boss=null;
   // ---- the walls ----
   const ringUp=(k)=>{const q=RING[k],L=rings[k]||(rings[k]=[]);for(let i=0;i<4;i++)for(let j=0;j<q.n;j++){const gate=k>0&&j===(q.n-1)/2;if(L.some(b=>b.i===i&&b.j===j))continue;if(gate&&k!==S.ring)continue;const[x,z]=side(i,q.r,(j-(q.n-1)/2)*4),t=i%2;
       const b=D.target({x,z,hx:t?.34:1.99,hz:t?1.99:.34,h:1.16,hp:q.hp,aim:.7,soft:true,i,j,row:k,gate,up:gate?0:1,onDie(){fell(b);}});L.push(b);}};
@@ -73,7 +73,7 @@ export function stand(G,op){const W=G.world,C=W.cfg,F=W.F,lite=G.g.qn==='low',D=
   // ---- the guns ----
   const up=Math.min(2,Progress.perks.turrets|0),gun=(k,i,o,a,l=0)=>{const[x,z]=side(i,o,a);const b=D.place(k,x,z,{free:true,quiet:true,force:true,level:Math.min(2,l+up)});b.ring=o>19?0:o>11?1:2;return b;};
   for(let i=0;i<4;i++){gun('gun',i,23.6,9);gun(i%2?'flak':'gun',i,23.6,-12);gun('flak',i,15.9,4.4,1);gun(i%2?'rocket':'arc',i,7.4,2.6,1);}
-  D.core=D.target({x:0,z:0,hx:1.3,hz:1.3,h:C.biome?9:11,hp:4200,aim:1.6,onHurt(){if(!(S.warn>0)&&D.core.hp<D.core.max*.5){S.warn=20;G.say('The tower is going');}},onDie(){if(S.ph==='fight'&&!S.fin)end();}});
+  D.core=D.target({x:0,z:0,hx:1.3,hz:1.3,h:C.biome?9:11,hp:7500,aim:1.6,onHurt(){if(!(S.warn>0)&&D.core.hp<D.core.max*.5){S.warn=20;G.say('The tower is going');}},onDie(){if(S.ph==='fight'&&!S.fin)end();}});
   const kills=()=>G.stats.kills,line=()=>['Hold the outer wall','Hold the second wall','Make them pay'][S.ring];
   const give=(o={})=>G.orders.give({icon:S.ring===2?'kill':'defend',head:`Wave ${S.wave}`,text:line(),sub:S.ring===2?'This is the last wall':'Transports leave while it stands',trail:false,...o});
   const supply=n=>{const r=RING[S.ring].r-3,G2=()=>{for(let i=0;i<20;i++){const x=rnd(-r,r),z=rnd(-r,r);if(Math.hypot(x,z)>3.5&&W.free(x,z))return[x,z];}return[0,4];};for(let i=0;i<n;i++)G.pickup(['ammo','hp','ammo','nade'][i%4],...G2());const g=GUN.find(g=>!G.player.own[g]);if(g!==undefined)G.pickup('gun',0,4.6,g);};
@@ -104,7 +104,7 @@ export function stand(G,op){const W=G.world,C=W.cfg,F=W.F,lite=G.g.qn==='low',D=
     G.cin=(c,rdt)=>{t+=rdt;const k=smooth(0,5,t),a=a0+.3+k*1.1,r=6+k*(C.biome?34:20);c.fov=60;c.position.set(Math.sin(a)*r+p.x*(1-k),2.2+k*(C.biome?17:10),Math.cos(a)*r+p.z*(1-k));c.lookAt(p.x*(1-k),1+k*3,p.z*(1-k));};};
   const finale=dt=>{const f=S.fin+=dt;if(f>3.6&&!S.bang){S.bang=true;G.slowT=1.2;G.sound('boomBig',null,1.8);G.shake(1);G.g.flash?.(1);S.boom=.1;if(D.core.alive)D.gone(D.core);for(let i=0;i<14;i++)G.dly.push({t:i*.05,f:()=>{const a=rnd(TAU),r=rnd(0,3+i*1.5);G.fx.blast(Math.sin(a)*r,rnd(.5,7),Math.cos(a)*r,rnd(4,8));}});for(let i=0;i<4;i++)G.dly.push({t:i*.1,f:()=>G.fx.add(P.RING,0,.6+i,0,0,0,0,1.5,2,70,6,3,1.2,1)});}
     if(S.boom){S.boom+=dt*46;H.boom=S.boom;for(const e of[...G.enemies])if(e.alive&&!e.craft&&Math.hypot(e.x,e.z)<S.boom){const l=Math.hypot(e.x,e.z)||1;G.kill(e,e.x/l*40,14,e.z/l*40,'boom');}for(let i=0;i<(lite?2:5);i++){const a=rnd(TAU);G.fx.fire(Math.sin(a)*S.boom,rnd(.3,2),Math.cos(a)*S.boom,1.6,3,2);}}
-    if(f>6&&G.state==='play'){const n=kills();S.count=n;if(!op.free)G.op={...G.op,pay:Math.round(op.pay*(.5+Math.min(1,n/600)))};G.sound('countUp');G.win();}};
+    if(f>6&&G.state==='play'){const n=kills();S.count=n;if(!op.free)G.op={...G.op,pay0:op.pay0??op.pay,pay:Math.round((op.pay0??op.pay)*(.5+Math.min(1,n/600)))};G.sound('countUp');G.win();}};
   // the player going down is not a failure here, once somebody has got away
   G.die=function(){if(S.fin)return;if(S.away||kills()>=150)end();else Object.getPrototypeOf(G).die.call(G);};
   G.orders.gauge(S.ring===2?'Last wall':'Wall',()=>Math.max(0,1-(S.gone||0)/RING[S.ring].lose));
@@ -117,7 +117,7 @@ export function stand(G,op){const W=G.world,C=W.cfg,F=W.F,lite=G.g.qn==='low',D=
         // no long waits: the next wave starts while the last few are still walking in
         if(!S.q.length&&(foes<4||(S.rest+=dt)>16)){S.rest=0;S.lull=S.wave<2?3:4.5;supply(4);if(S.ring===2&&boss&&!boss.alive)boss=null,later(40,()=>bossIn());wave();}}
       // transports
-      if(S.away+S.lost<4&&(S.next-=dt)<=0&&!S.back){S.next=48;const s=W.ships.find(s=>s.st==='wait');if(s)launch(s);}
+      if(S.away+S.lost<4&&(S.next-=dt)<=0&&!S.back){S.next=42;const s=W.ships.find(s=>s.st==='wait');if(s)launch(s);}
       // the longer a wall stands, the more they throw at it
       if(!S.back&&S.ringT>(S.ring<2?48:45)){S.shellT-=dt;if(S.shellT<0){S.shellT=Math.max(1.6,8-(S.ringT-60)*.06);const L=rings[S.ring].filter(b=>b.alive);if(L.length)shell(pick(L));}}
       if(S.ring<2&&!S.back&&(S.gone||0)>=RING[S.ring].lose)fallBack();
