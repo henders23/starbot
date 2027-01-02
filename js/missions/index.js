@@ -13,6 +13,7 @@ const LIST=[
   {id:'remix',quick:['Board a new ship', 'Three rooms, laid out differently each time'],type:'capture',def:remix},
   {id:'wreck',quick:['Wreck the warship', 'Tear it apart, piece by piece, then get out'],type:'wreck',file:()=>import('./wreck.js')},
   {id:'ram',quick:['Ramming Speed','Steal a warship, aim it at a starbase, get off in time'],type:'ram',file:()=>import('./ram.js')},
+  {id:'planetfall',quick:['Planetfall','Fall through the flak, take the giant gun, turn it on them'],type:'drop',file:()=>import('./planetfall.js')},
   {id:'kraken',quick:['The Kraken','Something is wrapped round your ship. Cut it off, arm by arm'],type:'kraken',file:()=>import('./kraken.js')},
   {id:'goliath',quick:['David and Goliath','Climb a walking war machine and tear it apart from inside'],type:'goliath',file:()=>import('./goliath.js')},
   {id:'breakin',quick:['Break-in','Chase a ship, cut your way in, rob the vault'],type:'infiltrate',file:()=>import('./breakin.js')},

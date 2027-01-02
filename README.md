@@ -34,6 +34,16 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 
 Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; metal_plate_02 and rusty_metal_04 from Poly Haven. For the planets: gravelly_sand, rock_face_03 and snow_02 from Poly Haven and Ice001 from ambientCG, colour-balanced so the game can tint them.
 
+## Planetfall
+
+Mission type `drop`, played at Big Ugly (scrap), Cold Comfort (ice) and Ember Gate (lava). All of it is in `js/planetfall.js`; what differs between the planets is the `PLACE` table at its top. From the title screen the three planets take turns: win one to see the next.
+
+- Phases: fall, flak line, the gun fires, climb, firing room, run. Checkpoints 1 to 3 start at the climb, the firing room and the run.
+- Reusable parts: `SkyShip` (a warship over a planet that can be hit, split and dropped), `Flak`, `GreatGun`.
+- A level with raised floors sets `w.lvl=(x,z)=>height`, so pickups and boss introductions appear on them. Spawn robots there with `{drop: height + .3}` or more.
+- `js/places/land.js` now has `scrap` and `lava` ground as well as desert and ice.
+- Test: `CHEAT=1 node test/planetfall.mjs ember low 0 300 /tmp/p 15` plays it with a simple bot and takes pictures; `node test/planetlook.mjs /tmp/m` shows the three maps.
+
 ## Tower defence and last stands
 - Hold (`await game.play('hold')`, js/hold.js): keep a control core running. B opens the building menu, 1 to 7 pick, a click places or upgrades, X salvages, N starts the next wave early for scrap. At set waves the robots cut through a wall and one corridor is sealed. Three layouts: `depot`, `gate` and `bell` in `PLACE`.
 - Last stand (`await game.play('stand')`, js/stand.js): three rings of wall, four transports and no way to win. Once a transport is away the end counts as a win, and pay goes from half to one and a half times the base as the count goes up to 600. Three places: `ridge` and `light` are outdoors, `bye` is a station.
@@ -42,17 +52,19 @@ Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; meta
 
 ## Air attacks
 
-`js/air.js` holds a light fighter and a 22 m gunship that circle and strafe the player on planet missions. They come down when their engines are shot off; fighters also lose wings, burst, ram and hit each other. Wrecks plough through whatever is on the ground and stay as cover. The "Air raid" menu entry (`js/airfield.js`) is a worked example on its own desert map.
+`js/air.js` holds a light fighter and a 22 m gunship that circle and strafe the player on planet missions, and a 36 m corvette that hovers and turns its loaded side to them. They come down when their engines are shot off; fighters also lose wings, burst, ram and hit each other. Wrecks plough through whatever is on the ground and stay as cover. The "Air raid" menu entry (`js/airfield.js`) is a worked example on its own desert map.
 
 ```js
 const r=G.air.raid({fighters:3,bombs:true,onDone(){...}});
 G.orders.give({icon:'kill',text:'Shoot down the fighters',kill:r.marks});      // r.engines marks the engines instead
 G.air.raid({gunship:1,around:{x,z},drops:true,crashAt:{x,z}});                  // circles a place, lands troopers, falls where you say
+const c=G.air.raid({corvette:1,drops:true});                                     // hovers beside the player and sprays from four side turrets
+G.orders.give({icon:'break',text:'Shoot off its turrets',kill:c.turrets});      // then c.engines brings it down
 ```
 
 Every option is listed above `raid()`. Call `G.air.ready()` when the map loads so the first raid does not stutter. The map needs open sky: a room with a ceiling well above 30 m. Craft climb over or turn past colliders in their path, so give masts and towers a `solid` of their full height; a fighter that fails to clear one crashes into it. If a room has `hgt(x,z)`, craft stay above the hills outside the fighting ground. Aiming at an aircraft leads the shot, and rockets fired with one in the sights home in on an engine. A map may set `w.present(game)` to place the sun each frame.
 
-`node test/air.mjs low 100 0` plays the raid by itself (quality, seconds, starting attack 0 to 2).
+`node test/air.mjs low 100 0` plays the raid by itself (quality, seconds, starting attack 0 to 2). `node test/corvette.mjs medium 90 /tmp/cv` does the same for the corvette and takes pictures.
 
 ## Robot upgrades
 - js/upgrades.js: experience, ranks, points, the 18 upgrades and what they do in play. Missions call `Progress.award(xp, [[label, xp]])`; `Progress.rank` and `Progress.points` are readable. Saved in localStorage as `sb5_bot`.
