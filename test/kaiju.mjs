@@ -9,7 +9,7 @@ const S={
  beam:`go(2);P.inv=1e9;K.titan.rage=1;game.I.aim=true;P.x=-5;P.z=4;P.yaw=.6;T(60);game.I.aim=false`,stomp:`go(2);P.inv=1e9;P.x=6;P.z=3;P.yaw=0;T(60);key('KeyE');T(28)`,topple:`T(40)`,
  fusion:`go(2);P.inv=1e9;P.x=-13;P.z=12;P.yaw=-.7;T(30);K.city.hurt(K.city.fusion,9999,.5,1,0,{score:1});T(34)`,
  wake:`go(3);T(150)`,wake2:`T(150)`,boss:`key('Space');P.inv=1e9;T(60)`,sweep:`K.rival.x=P.x;K.rival.z=P.z+2.1;K.rival.go('sweep');T(66)`,slam:`K.rival.act=null;K.rival.go('slam');T(54)`,core:`for(const k in K.rival.parts)K.rival.blow(k,9999,K.rival.x,1.5,K.rival.z,0,1,1);T(70)`,
- fin1:`K.rival.hp=1;K.rival.blow('core',99,K.rival.x,1.5,K.rival.z,0,1,1);T(170)`,fin2:`T(170)`,fin3:`T(150)`,fin4:`T(260)`};
+ fin1:`K.rival.hp=1;K.rival.blow('core',99,K.rival.x,1.5,K.rival.z,0,1,1);T(170)`,ring:`T(70)`,fin2:`T(100)`,fin3:`T(150)`,fin4:`T(260)`};
 if(what!=='play')for(const k in S){if(only&&!only.includes(k))continue;const s=await p.evaluate(c=>{const t=performance.now();try{eval(c);game.draw();const r=game.g.r.info.render;return[P.x.toFixed(1),P.z.toFixed(1),'hp',P.hp|0,'things',K.city.things.length,'calls',r.calls,'tris',r.triangles,'ms',performance.now()-t|0].join(' ');}catch(e){return e.stack;}},S[k]);await p.screenshot({path:`${out}/k_${k}.png`});console.log(k,s);}
 // a bot that plays by the same controls as a person: walk at the target, turn, punch, grab, lunge out of trouble
 if(what!=='shots'){await p.evaluate(()=>{window.bot=()=>{const G=game,M=G.mission,K=M.K,I=G.I,S=K.S;G.keys={};I.fire=I.aim=false;if(G.cin){if(Math.random()<.02)key('Space');return;}
