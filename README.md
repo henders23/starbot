@@ -22,13 +22,13 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 - tex/: scanned metal and floor surfaces, loaded by `loadSurfaces` in js/gfx.js before the game starts
 - js/kit.js, js/geo.js: scenery and geometry builders
 - js/robots.js: weapons, the wheel enemy, robot parts and animation. js/fx.js: particles. js/audio.js and js/soundbank.js: spatial effects, looping ambience, adaptive music and the synthesis fallback
-- [audio/CREDITS.md](audio/CREDITS.md) and [audio/sounds.json](audio/sounds.json): sources, playback settings and files for [the sound list](docs/sound-list.md). Publish the audio folder with the game. Run `node audio.mjs` in test/ to check playback in Chrome.
+- [audio/CREDITS.md](audio/CREDITS.md) and [audio/sounds.json](audio/sounds.json): sources, playback settings and files for [the sound list](docs/sound-list.md). The claude.ai link holds at most 512 files, so there send link/audio/ (made by `node tools/pack_audio.mjs`) plus the single files it lists, as audio/. Anywhere else, use the audio folder as it is. Run `node audio.mjs` in test/ to check playback in Chrome.
 
 `test/bot.mjs` plays a mode automatically. In `test/`, run `npm install`, then `node bot.mjs capture 300 normal`. Needs Chrome.
 
-`test/orders.mjs rules` checks the mission orders, `test/orders.mjs shots medium desk|phone` takes pictures of them.
+`test/orders.mjs rules` checks the mission orders, `test/orders.mjs shots medium desk` takes pictures of them.
 
-`test/act.mjs <quality> 'name,name'` takes staged screenshots, `test/real.mjs desk|phone` uses real input.
+`test/act.mjs <quality> 'name,name'` takes staged screenshots, `test/real.mjs` uses real input.
 
 `tools/` holds the scripts that turned the Tripo models (`tools/tripo`, `packr.mjs` with the cutting rules in `cfg2.mjs`) and the scanned textures (`tex.cjs`, `hero.cjs`) into game files. Paths inside them point at the machine they were written on.
 
@@ -55,7 +55,7 @@ Every option is listed above `raid()`. Call `G.air.ready()` when the map loads s
 - js/gear.js: the parts that upgrades bolt onto the robot, in the yard and in missions.
 - test/upg.mjs checks all of this; test/yard.mjs and test/gear.mjs take pictures. Set `window.STARBOT_PREVIEW` to a number before main.js loads to start with that many points.
 
-Fonts, both SIL Open Font License (texts in fonts/): Tektur for the title, headings, buttons and numbers, and Chakra Petch for small text. js/fonts.js holds them, so they also load in a sandboxed page.
+Fonts, both SIL Open Font License (texts in fonts/): Rajdhani for the title, headings, buttons and numbers, and IBM Plex Mono for small text. js/fonts.js holds them, so they also load in a sandboxed page.
 
 js/hud.js is the in-game display (it builds its own elements inside #hud) and js/holo.js scans the real models into line art for it. A boss gets its scanner from its model and its parts list, so nothing extra is needed for a new one.
 
@@ -75,12 +75,13 @@ js/hud.js is the in-game display (it builds its own elements inside #hud) and js
 - `js/starbase.js` builds a 2.5 km starbase in code and cuts it into 889 pieces like any ship. `await loadStarbase(gfx)`, then `new Starbase(w,{at:[x,y,z]})`. `far(eye,dir,dist)` draws it as if it were that far away.
 - `ships/starbase_break.js` is the crash, worked out in advance with Physika by `tools/physika/ram.py`.
 - `tools/starbase_lite.mjs` writes a small copy of the starbase for the war map.
-- Tests: `wbot.mjs normal 0 260 ram [frigate:680]` plays it, `rams.mjs` and `ram.mjs` take pictures of the mission and of the crash.
+- Tests: `wedge.mjs` checks the player can always fly free of the hull. `wbot.mjs normal 0 260 ram [frigate:680]` plays it, `rams.mjs` and `ram.mjs` take pictures of the mission and of the crash.
 
 ## Arriving by torpedo
 - `G.arrive({outdoor})` at the top of a mission's `start()`: a torpedo stands where the player starts, leaks light, bursts open, and the robot stands up in control after 3 seconds. Any key skips. `outdoor:true` is for planets. The mission's own `update` begins when the player has control.
 - `js/torpedo.js` is the torpedo by itself and needs only three.js; its first lines show how to use it elsewhere. `ships/torpedo_burst.js` holds the pieces and their motion at 30 frames a second, made by `tools/physika/torpedo.py`. `test/torp.mjs in|out` takes pictures.
 
+## Robot dinosaurs
 Robot dinosaurs: js/dinos.js holds the Tyrant, the Ram and the raptors (how to spawn them, how much room they need and how the player beats them is at the top of the file), js/dinopose.js moves them, js/dinopit.js is the Dinosaur pit mode. Nothing loads until `loadDinos(game)` is called. The models were made in code by `tools/dino` (`node tyrant.mjs` rewrites models/tyrant.js; js/dinomodel.js unpacks it), with no outside assets. `test/dino.mjs <quality> 'name,name'` takes pictures of every move, and `test/bot.mjs dinos 120 normal 2` plays from round 3.
 
 ## Start screen

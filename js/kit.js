@@ -80,7 +80,7 @@ export function tallCeiling(r){const g=r.g,t=r.th,y=r.h,cx=r.x+r.w/2,cz=r.z+r.d/
 const SIGN={BAY:['LAUNCH BAY 01',0],FND:['FOUNDRY 02',1],CMD:['COMMAND DECK 03',2],DNG:['DANGER',3],STEP:['NO STEP',4],HOT:['MOLTEN METAL',5],CHEV:['>>>>>>',6],HAZ:['#',7]};
 export function signTex(){const c=document.createElement('canvas');c.width=1024;c.height=1024;const x=c.getContext('2d');x.textBaseline='middle';x.textAlign='center';
   for(const k in SIGN){const[s,i]=SIGN[k],y=i*128;if(s==='#'){x.save();x.beginPath();x.rect(0,y+30,1024,68);x.clip();x.fillStyle='#a08428';x.fillRect(0,y+30,1024,68);x.fillStyle='#15171a';for(let q=-2;q<18;q++){x.beginPath();x.moveTo(q*64,y+98);x.lineTo(q*64+32,y+98);x.lineTo(q*64+100,y+30);x.lineTo(q*64+68,y+30);x.fill();}x.restore();}
-    else{x.fillStyle=i===3||i===5?'#9a3a26':i===6?'#a08428':'#b8b4a8';x.font=`900 ${s.length>12?104:112}px Tektur,Impact,sans-serif`;x.fillText(s,512,y+68,1000);}}
+    else{x.fillStyle=i===3||i===5?'#9a3a26':i===6?'#a08428':'#b8b4a8';x.font=`700 ${s.length>12?124:134}px Rajdhani,Impact,sans-serif`;x.fillText(s,512,y+68,1000);}}
   x.globalCompositeOperation='destination-out';const R=seeded(4);for(let i=0;i<900;i++){x.globalAlpha=R()*.9;const a=R()*1024,b=R()*1024;x.fillRect(a,b,1+R()*26,1+R()*3);}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
 // list of [name,x,y,z,width,height,facing] -> mesh geometry. facing: 'floor' | angle around y
