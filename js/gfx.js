@@ -41,10 +41,10 @@ export function uber(tex,o={}){
       // whatever comes right up against the camera turns to a fine mesh you can see through (robots and loose things, never walls)
       .replace('void main() {',`uniform float uNr;
         void main() {
-        ${sk?'':'#ifdef USE_INSTANCING'}
+        ${sk||o.loose?'':'#if 0'}
         if(uNr>0.){float nd=length(vViewPosition),nn=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));${sk?'vec2 nr=uRim.b>=uRim.r?vec2(.55,1.25):vec2(.9,max(2.,uNr));':'vec2 nr=vec2(.5*uNr,uNr);'}
           if(smoothstep(nr.x,nr.y,nd)<nn*.97+.01)discard;}
-        ${sk?'':'#endif'}`)
+        ${sk||o.loose?'':'#endif'}`)
       .replace('#include <roughnessmap_fragment>',sk?`
         // painted model: packed map holds glow, roughness and metal. Damage burns the paint off; a lost plate shows the frame.
         vec3 mrp=texture2D(roughnessMap,vRoughnessMapUv).rgb;float dn=texture2D(uGr,vMapUv*1.7).g*.65+texture2D(uGr,vMapUv*6.3).g*.35;dn=clamp((dn-.78)*2.2+.5,0.,1.);
@@ -96,13 +96,13 @@ export function uber(tex,o={}){
         #include <lights_fragment_maps>
         if(uProbe.w>0.){float lk=lgl(bake)*1.1+lgl(amb);radiance*=uProbe.w*${o.rim||sk?'1.9':'1.25'}*mix(1.,clamp(lk*1.1,.12,3.),smoothstep(.05,.5,material.roughness))*mix(sh,1.,.45);}else radiance*=(bake*1.1+amb)*mix(sh,1.,.45);iblIrradiance*=0.;${sk?`{ // an edge of light round every robot, so friend and foe read against a dark or smoky room: stronger further away
           float rv=1.-clamp(dot(wN,wV),0.,1.),rd=length(vViewPosition);vec3 rt=uRim.rgb;
-          #ifdef USE_INSTANCING_COLOR
+          #ifdef USE_COLOR
           rt*=min(vColor,vec3(1.8))*smoothstep(.92,.99,max(vColor.r,max(vColor.g,vColor.b))); // loose wreckage is drawn a touch darker, and gets no edge
           #endif
           reflectedLight.indirectDiffuse+=diffuseColor.rgb*uRim.w*(.55+.45*wN.y);reflectedLight.indirectSpecular+=rt*rv*rv*rv*mix(rv*.45,1.,smoothstep(4.,15.,rd));}`:''}${o.rim?'reflectedLight.indirectSpecular+=pow(1.-clamp(dot(gN,wV),0.,1.),5.)*(bake*.07+amb*.35)*(.55+.45*wN.y);':''}${o.refl?'if(uRefK<=0.)radiance*=1.+pud*4.;else{vec4 rp=uRefM*vec4(vWP,1.);vec2 ru=rp.xy/rp.w*.5+.5+(wN.xz-gN.xz)*.05;vec3 rc=min(texture2D(uRef,ru,material.roughness*4.).rgb,vec3(6.));float fr=.1+.9*pow(1.-clamp(dot(gN,wV),0.,1.),3.5);radiance*=.35;reflectedLight.indirectSpecular+=rc*fr*uRefK*(1.-smoothstep(.15,.8,material.roughness));}':''}`);
     s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`{float fd=length(vViewPosition);vec3 fc=uFog.rgb+lg.rgb*uTint*.035;outgoingLight=mix(outgoingLight,fc,1.-exp(-fd*uFog.w*(1.+.6*exp(-max(vWP.y,0.)*.5))));}\n#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey=()=>'uber'+(m.normalMap?1:0)+(o.rim?'r':'')+(o.refl?'f':'')+(o.chip||'')+(o.skin?'s'+o.skin:'');
+  m.customProgramCacheKey=()=>'uber'+(m.normalMap?1:0)+(o.rim?'r':'')+(o.refl?'f':'')+(o.chip||'')+(o.loose?'l':'')+(o.skin?'s'+o.skin:'');
   return m;
 }
 
