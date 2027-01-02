@@ -15,6 +15,7 @@ const LIST=[
   {id:'ram',quick:['Ramming Speed','Steal a warship, aim it at a starbase, get off in time'],type:'ram',file:()=>import('./ram.js')},
   {id:'gladiator',quick:['Gladiator','Dropped unarmed in a pit. Win the crowd and it throws you guns'],type:'arena',file:()=>import('./gladiator.js')},
   {id:'dinos',quick:['Dinosaur pit', 'A raptor pack, the Ram and the Tyrant'],file:()=>import('./dinos.js')},
+  {id:'franken',quick:['Patchwork','Kill the captain. Then burn what it is rebuilding itself from'],type:'franken',file:()=>import('./franken.js')},
   {id:'raid',type:'raid',def:raid},
   {id:'airraid',quick:['Air raid','Fighters and a gunship over a desert outpost'],file:()=>import('./airraid.js')},
   {id:'survive',quick:['Survive the waves', 'Hold the arena and pick upgrades'],def:waves},
