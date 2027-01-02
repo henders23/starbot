@@ -61,7 +61,7 @@ class Game{
     const cg=new THREE.CylinderGeometry(.03,.03,1,5),cm=new THREE.MeshBasicMaterial({color:0x08090a});
     for(const[x,y,z,q]of w.cables||[]){if(!q)continue;const H=w.roomAt(x,z)?.h||10,c=new THREE.Mesh(cg,cm);c.scale.y=H-y;c.position.set(x,(H+y)/2,z);w.scene.add(c);w.anim.push(()=>{c.visible=q.alive&&q.hang;});}
     this.hz=new Hazards(this);this.sq=new Squads(this);this.rp=this.rv=this.rr=this.rz=0;this.ars?.dispose();this.ars=new Arsenal(this);this.mates=new Mates(this);this.worns=new ScrapArms(this);this.air?.dispose();this.air=new Air(this);
-    this.player=new Player(this,w.start);fit(this.player);this.stats={shots:0,hits:0,kills:0,dives:0,bestCombo:0,space:0,t:0,wave:0,heads:0,gags:0};
+    this.player=new Player(this,w.start);fit(this.player);this.player.calm=12;/* a gentle start: hits barely hurt at first, see Player.hurt */this.stats={shots:0,hits:0,kills:0,dives:0,bestCombo:0,space:0,t:0,wave:0,heads:0,gags:0};
     this.mission=M.script(this,this.op);this.navT=0;this.calm=true;this.cam.near=.08;this.skyY=0;this.cam.far=w.ship?3000:900;this.cam.updateProjectionMatrix();this.skyG.ships.visible=!w.ship;if(this.capK!==mode||!(SAME.has(mode)||M.same)){this.capK=mode;this.bots.begin();this.bots.end();w.cull(0,0);for(const r of w.rooms)r.mesh.visible=r.fm.visible=true;for(const k in w.sets)w.sets[k].im.visible=w.sets[k].im.count>0;this.g.capture(this.scene,w.rooms,[this.fx.mesh,this.fx.dec,this.blob,...w.cones.filter(c=>c.isObject3D)]);}if(w.ship)this.prime();}
   // upload the ship and build its shaders now, so the first time it is seen does not stutter
   prime(){const S=this.world.ship,c=this.cam,L=[S.group];S.group.traverse(o=>{if(!o.visible){o.visible=true;L.push(o);}});const g=this.g,w=g.main;this.scene.updateMatrixWorld(true);c.position.set(0,60,420);c.lookAt(0,0,0);c.updateMatrixWorld();g.r.setRenderTarget(w);g.r.render(this.scene,c);for(const o of L)if(o!==S.group)o.visible=false;S.group.visible=false;}
@@ -278,7 +278,7 @@ class Game{
     if(this.state==='dead')ts=.25;else if(this.state==='won')ts=.4;
     this.ts=damp(this.ts,ts,ts<this.ts?16:7,rdt);const slow=clamp((1-this.ts)/.7,0,1);this.slowA=damp(this.slowA,slow,12,rdt);this.snd.slow(this.ts,this.space.on?Math.max(slow,.31):slow);if(this.slowA>.5){this.beat=(this.beat||0)-rdt;if(this.beat<0){this.beat=.85;this.sound('beat');}}
     const dt=this.dt=rdt*this.ts,pdt=this.state==='menu'?rdt:rdt*Math.min(1,this.ts*(this.ts<.9?1.35:1));this.time+=dt;
-    if(act){if(this.state==='play')this.stats.t+=rdt;Object.assign(I,this.axes());
+    if(act){if(this.state==='play'){this.stats.t+=rdt;if(!this.cin)this.player.calm-=this.stats.shots?rdt*2.5:rdt;}Object.assign(I,this.axes());
       for(let i=this.dly.length-1;i>=0;i--)if((this.dly[i].t-=rdt)<=0)this.dly.splice(i,1)[0].f();
       p.update(pdt,rdt,this.finalT>.2||this.cin?{...I,fire:false,aim:false,nade:false,shock:false,mx:0,mz:0}:I);if(this.cin)p.inv=.5;if(this.finalT>0)p.inv=.5;
       this.navT-=dt;if(this.navT<=0){this.navT=.28;W.flood(p.x,p.z);this.orders.route();}
