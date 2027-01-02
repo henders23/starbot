@@ -1,0 +1,11 @@
+// The corvette by itself over the desert. node corvette.mjs [low|medium|high] [seconds] [picture prefix]
+import {open} from './h.mjs';const[,,q='low',sec='120',pic]=process.argv;const p=await open({q});
+await p.evaluate(async()=>{game.pause=()=>{};await game.play('airraid');game.mission.update=()=>{};window.log=[];const S=game.say.bind(game);game.say=t=>{log.push(game.stats.t.toFixed(1)+' '+t);S(t);};game.player.give(2);game.player.swap(2);window.N=0;window.ms=0;window.hp=[];window.R=game.air.raid({corvette:1,from:game.player.yaw});game.boss=R.craft[0];
+  window.step=fire=>{const G=game,p=G.player,c=G.cam.position,b=R.craft[0];G.stats.t+=0;if(b.alive){const h=b.hs.filter(h=>h.r&&h.part?.gun).sort((a,b)=>Math.hypot(a.p.x-p.x,a.p.y,a.p.z-p.z)-Math.hypot(b.p.x-p.x,b.p.y,b.p.z-p.z))[0]||b.hs.find(h=>h.r&&h.part?.eng),t=h.p,Y=Math.atan2(t.x-c.x,t.z-c.z),P=Math.atan2(t.y-c.y,Math.hypot(t.x-c.x,t.z-c.z)),d=Math.atan2(Math.sin(Y-p.yaw),Math.cos(Y-p.yaw));p.yaw+=Math.max(-.07,Math.min(.07,d));p.pitch+=Math.max(-.05,Math.min(.05,P-p.pitch));G.I.fire=fire&&Math.abs(d)<.1&&N%90<70;}else G.I.fire=false;
+    G.keys={KeyD:N%240<110,KeyA:N%240>130};const a=p.ammo[p.gun];a.r=200;if(!a.m)p.reload();const T=performance.now();G.tick(1/60);ms+=performance.now()-T;if(++N%300===0)hp.push(Math.round(p.hp));};});
+const shot=async n=>{if(!pic)return;await p.evaluate(()=>game.draw());await p.screenshot({path:`${pic}${n}.png`});};
+const run=(n,f)=>p.evaluate(([n,f])=>{for(let i=0;i<n;i++)step(f);return R.craft[0].alive;},[n,f]);
+await run(660,false);await shot(1);if(pic){await p.evaluate(()=>{const b=R.craft[0],c=game.cam;game.player.hidden=true;const s=Math.sin(b.yaw),o=Math.cos(b.yaw),k=b.side;c.fov=50;c.position.set(b.x+o*k*26+s*14,b.y-3,b.z-s*k*26+o*14);c.lookAt(b.x,b.y,b.z);c.updateProjectionMatrix();c.updateMatrixWorld();});await shot(2);await p.evaluate(()=>{game.player.hidden=false;});}
+let i=0;for(;i<+sec&&await run(60,true);i++)if(i===12)await shot(3);await run(130,false);await shot(4);await run(260,false);await shot(5);
+console.log(await p.evaluate(()=>[log.join('\n'),'health every 5 s '+hp.join(' '),'state '+game.state+' frames '+N+' ms '+(ms/N).toFixed(2)+' corvette alive '+R.craft[0].alive].join('\n')));
+console.log(p.errs.filter(e=>!/ReadPixels|ERR_FAILED/.test(e)).slice(0,8).join('\n')||'no errors');await p.done();

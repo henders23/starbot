@@ -130,7 +130,7 @@ class Game{
   toggleSlow(){if(this.slowOn){this.slowOn=false;this.sound('slowoff');}else if(this.player.focus>.08&&this.player.alive){this.slowOn=true;this.sound('slowon');this.fx.add(P.RING,this.player.x,this.player.y+1,this.player.z,0,0,0,.4,.4,6,.6,1.6,2,.5);}}
   // ---- services for other modules ----
   hazard(k,p){this.hz.add(k,p);}
-  intro(e){this.say(e.t.boss);this.fin={x:e.x,y:e.h*.5,z:e.z,r:e.h*1.5+4,a:Math.atan2(this.player.x-e.x,this.player.z-e.z)-.5,ts:.55};this.finalT=2.1;}
+  intro(e){this.say(e.t.boss);this.fin={x:e.x,y:e.h*.5+(this.world.lvl?.(e.x,e.z)||0),z:e.z,r:e.h*1.5+4,a:Math.atan2(this.player.x-e.x,this.player.z-e.z)-.5,ts:.55};this.finalT=2.1;}
   // detach joints as loose wreckage
   pieces(e,J,vx,vy,vz){const r=e.r;r.root.updateMatrixWorld(true);for(const q of J){if(r.hide[q]||!r.o[q])continue;this.part(e,q,vx+rnd(-1,1),vy+rnd(-1,1),vz+rnd(-1,1));}}
   part(e,q,vx,vy,vz){const b={n:e.n,p:q,w:new THREE.Vector3(rnd(-10,10),rnd(-10,10),rnd(-10,10)),q:new THREE.Quaternion(),s:SCALE[e.n],l:rnd(9,15),clk:/torso|body|th/.test(q),c:e.ice>0?[.5,1.2,1.9]:null};e.r.o[q].matrixWorld.decompose(v,b.q,u);b.x=v.x;b.y=v.y;b.z=v.z;b.vx=vx;b.vy=vy;b.vz=vz;this.parts.push(b);return b;}

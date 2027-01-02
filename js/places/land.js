@@ -11,7 +11,9 @@ import {wake} from './join.js';
 export const BIOME={
   desert:{top:0x2b3340,mid:0xb89a80,sun:[0xffd6a8,6.5,[-.8,.5,.3]],rock:[0x8c6a4c,0x4a3628],ground:[0xc4a07a,0x94745a],fog:.0105,moon:[.3,.3,.13],mat:'sand',amb:.42},
   harbour:{top:0x243a58,mid:0xb88a6c,sun:[0xffc890,7,[-.66,.36,-.62]],rock:[0x5a564e,0x302e2c],ground:[0x6a6a58,0x484a40],fog:.02,moon:[.36,.44,.11],mat:'rock',amb:.3},
-  ice:{top:0x1c3450,mid:0xa9bcc8,sun:[0xffe6c8,5.5,[-.7,.46,-.5]],rock:[0xc8d2d8,0x4c5a64],ground:[0xc6d0d8,0x8fa8b8],fog:.011,moon:[.34,.42,.1],mat:'snow',amb:.5}};
+  ice:{top:0x1c3450,mid:0xa9bcc8,sun:[0xffe6c8,5.5,[-.7,.46,-.5]],rock:[0xc8d2d8,0x4c5a64],ground:[0xc6d0d8,0x8fa8b8],fog:.011,moon:[.34,.42,.1],mat:'snow',amb:.5},
+  scrap:{top:0x20282c,mid:0x94928a,sun:[0xffe2b4,6,[-.7,.4,.45]],rock:[0x6e6354,0x332e2a],ground:[0x8c7e68,0x5c5248],fog:.0105,moon:[.62,.4,.06],mat:'sand',amb:.44},
+  lava:{top:0x1c1316,mid:0x5c3426,sun:[0xffb488,6.5,[-.6,.4,.5]],rock:[0x3a3230,0x171414],ground:[0x6a5c56,0x3a3230],fog:.0115,moon:[.3,.3,.07],mat:'ash',amb:.85}};
 const H=(a,b)=>{const q=Math.sin(a*127.1+b*311.7)*43758.5453;return q-Math.floor(q);},S3=t=>t*t*(3-2*t);
 const N2=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),u=S3(x-i),v=S3(z-j);return(H(i,j)*(1-u)+H(i+1,j)*u)*(1-v)+(H(i,j+1)*(1-u)+H(i+1,j+1)*u)*v;};
 export const fbm=(x,z,o=5)=>{let a=.5,s=0;for(let i=0;i<o;i++){s+=a*N2(x,z);x=x*2.03+17;z=z*2.03+9;a*=.5;}return s;};

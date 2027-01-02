@@ -56,7 +56,7 @@ export const SECTORS=[
     n('cold','Cold Open','frigate:700',-8.4,-.4,.2,['infiltrate'],[],{threat:3,what:'Lights off, engines on. It hasn’t seen you yet.',gun:4}),
     n('nurse','Night Nurse','freighter:1200',-4.5,3.1,.5,['zombie'],['cold'],{threat:3,what:'A repair ship whose repairs got out of hand.',cut:'escorts'}),
     n('gate','Halfway Gate','gate:1900',-4.5,-3.2,-.2,['defend'],['cold'],{threat:3,what:'The only way through. Everyone wants it.',gun:5,cut:'shields'}),
-    n('comfort','Cold Comfort','ground:0',-4.6,0,.8,['drop'],['cold'],{threat:3,biome:'ice',air:'A gunship circles the gun. Destroy both engines',what:'An ice world with one warm spot, which is the barrel of the gun.'}),
+    n('comfort','Cold Comfort','ground:0',-4.6,0,.8,['drop'],['cold'],{threat:3,biome:'ice',air:'A corvette hovers over the gun. Shoot off its side turrets, then its engines',what:'An ice world with one warm spot, which is the barrel of the gun.'}),
     n('hive','Hornet Hive','carrier:2100',-.3,3.3,.2,['capture','wreck'],['nurse'],{threat:4,what:'A carrier with its bay doors open.',ship:['Boarding party','Two robots you freed, Nut and Bolt, fight beside you'],cut:'guns'}),
     n('anvil','Anvil','platform:1100',-.3,-3.3,.6,['wreck','infiltrate'],['gate'],{threat:4,what:'A gun platform built to stop ships. Not robots.',gun:6,cut:'alarm'}),
     n('bye','Long Goodbye','station:1500',0,0,-.7,['stand'],['nurse','gate','comfort'],{threat:4,what:'One of your own stations. It is going to fall, and everyone knows it.'}),
