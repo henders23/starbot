@@ -59,3 +59,5 @@ A Capture at any place without its own mission plays `remix` (places.js): three 
 - The arena: `build(w)` in js/places/arena.js gives a pit with gates, blades, lava, screens and spotlights (`w.arena`). `new Crowd(w, seats)` in the same file draws thousands of robots that cheer and do the wave in a few draw calls; any level can use it. js/missions/gladiator.js shows timed waves through the gates and guns thrown to the player.
 - Camera moves: set `G.cin = (camera, rdt) => {...}` and set it back to null.
 - Robot allies, turrets and giant set pieces: keep them in your own file and say so at its top, so other missions can use them.
+- The captured star and melting walls: js/star.js (`Star`, `Melt`; how to use them is at the top of the file). js/missions/heist.js uses both. Test: `node test/heist.mjs normal 0 600` plays the heist by itself; the second number is the checkpoint.
+- A mission's own looping sounds: set `S.loops=[[name,position,volume,speed]]` on its state.
