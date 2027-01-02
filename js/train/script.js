@@ -22,7 +22,7 @@ const CREW=[[['trooper',15,1.5],['trooper',19,-2],['hunter',23,2],['trooper',24,
   [['trooper',12,2],['grinder',23,2.5],['grinder',24,-1.5],['hunter',17,4]],
   [],[['trooper',15,0],['trooper',20,2],['hunter',23,-3]],
   [['heavy',17,0],['trooper',12,-3],['trooper',13,4],['hunter',22,1],['trooper',23,-4]],[]];
-const GOAL=[[op.order||'Stop the convoy','Armour plate for the Ironmonger. Fight forward to the engine'],['Clear the container car','Low beams cross the line. Dive under them'],['Get across the fuel car','Anything yellow burns'],['Get through the robot transport','Most of the cargo is asleep'],['Hold the ore car',''],['Clear the scrap car','Let the grinders miss'],['Get past the Marauder','Kill him, or cut his car loose'],['Cross the loose freight','Nothing here is tied down'],['Destroy the three regulators','They feed the shield round the engine'],['Kill the Conductor','']];
+const GOAL=[['Stop the convoy','Armour plate for the Ironmonger. Fight forward to the engine'],['Clear the container car','Low beams cross the line. Dive under them'],['Get across the fuel car','Anything yellow burns'],['Get through the robot transport','Most of the cargo is asleep'],['Hold the ore car',''],['Clear the scrap car','Let the grinders miss'],['Get past the Marauder','Kill him, or cut his car loose'],['Cross the loose freight','Nothing here is tied down'],['Destroy the three regulators','They feed the shield round the engine'],['Kill the Conductor','']];
 const GATES=[1,3,4,5,7,8];
 
 // a sheet of force across the front of a car
@@ -49,7 +49,7 @@ export function script(G,op={}){const W=G.world,T=W.train,K=W.track,fx=G.fx,p=()
   // robots that climb up behind you, so that there is someone to cut loose
   const chase=i=>{const n=[4,3,5,3,3,3,0,3][i]||0;for(let k=0;k<n;k++)later(.3+k*.35,()=>{if(!T.parts[i].on)return;const s=pick([-1,1]),x=X(i)+rnd(5,18);Cutter.leap(G,k%3===2?'reaper':'trooper',x-3,-3.5,s*8.5,x,s*rnd(1.5,4)).chaser=true;});};
   // ---- orders ----
-  const next=i=>{if(S.ord>=i)return;S.ord=i;const[t,s]=GOAL[i],o={icon:i===8||i===9?'break':'go',head:i<9?`Car ${i+1} of 9. ${NAMES[i]}`:'Engine',text:t,sub:s};if(i===8)G.orders.give({...o,kill:W.regs});else if(i===9)G.orders.give({...o,icon:'kill',at:S.con});else if(i===6)G.orders.give({...o,icon:'kill',at:()=>G.boss?.alive?G.boss:[X(7)+2,0,0]});else G.orders.give({...o,at:[X(i)+LEN+2,0,0],label:NAMES[i+1]});};
+  const next=i=>{if(S.ord>=i)return;S.ord=i;const[g,s]=GOAL[i],t=!i&&op?.order||g,o={icon:i===8||i===9?'break':'go',head:i<9?`Car ${i+1} of 9. ${NAMES[i]}`:'Engine',text:t,sub:s};if(i===8)G.orders.give({...o,kill:W.regs});else if(i===9)G.orders.give({...o,icon:'kill',at:S.con});else if(i===6)G.orders.give({...o,icon:'kill',at:()=>G.boss?.alive?G.boss:[X(7)+2,0,0]});else G.orders.give({...o,at:[X(i)+LEN+2,0,0],label:NAMES[i+1]});};
   const ahead=i=>{if(S.ord===i)G.orders.give({icon:'go',text:'Go forward',sub:NAMES[i+1],at:[X(i+1)+2,0,0],label:NAMES[i+1],quiet:S.quiet});};
   const unlock=i=>{const g=gates[i];if(!g||g.open)return;g.open=true;W.remove(g.c);G.sound('door',{x:X(i)+LEN,z:0},1.4);G.sound('goal');const r=[['hp',X(i)+22,-3],['ammo',X(i)+22,3]];for(const q of r)G.pickup(...q);if(i<8)ahead(i);};
   // ---- gantries ----
