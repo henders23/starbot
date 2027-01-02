@@ -10,6 +10,7 @@ import {wake} from './join.js';
 // colours agreed with the galactic war map (its ground.js), so a place looks the same from both sides
 export const BIOME={
   desert:{top:0x2b3340,mid:0xb89a80,sun:[0xffd6a8,6.5,[-.8,.5,.3]],rock:[0x8c6a4c,0x4a3628],ground:[0xc4a07a,0x94745a],fog:.0105,moon:[.3,.3,.13],mat:'sand',amb:.42},
+  harbour:{top:0x243a58,mid:0xb88a6c,sun:[0xffc890,7,[-.66,.36,-.62]],rock:[0x5a564e,0x302e2c],ground:[0x6a6a58,0x484a40],fog:.02,moon:[.36,.44,.11],mat:'rock',amb:.3},
   ice:{top:0x1c3450,mid:0xa9bcc8,sun:[0xffe6c8,5.5,[-.7,.46,-.5]],rock:[0xc8d2d8,0x4c5a64],ground:[0xc6d0d8,0x8fa8b8],fog:.011,moon:[.34,.42,.1],mat:'snow',amb:.5}};
 const H=(a,b)=>{const q=Math.sin(a*127.1+b*311.7)*43758.5453;return q-Math.floor(q);},S3=t=>t*t*(3-2*t);
 const N2=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),u=S3(x-i),v=S3(z-j);return(H(i,j)*(1-u)+H(i+1,j)*u)*(1-v)+(H(i,j+1)*(1-u)+H(i+1,j+1)*u)*v;};
