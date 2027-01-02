@@ -9,7 +9,7 @@ await E(()=>T(130));ok('weld finishes',await E(()=>!game.garage.job));
 const y0=await E(()=>game.garage.dy);await p.mouse.move(380,400);await p.mouse.down();await p.mouse.move(520,400,{steps:4});await p.mouse.up();ok('drag turns the robot',await E(()=>game.garage.dy)>y0+.5);
 ok('saved',await E(()=>JSON.parse(localStorage.getItem('sb5_bot')).up.pods===1));
 await p.click('#yard li .undo');ok('refund',await E(()=>PR.up.pods===0&&PR.points===1));
-await p.click('#yard .foot .hot');ok('Done returns to the title',await E(()=>game.state==='menu'&&!document.getElementById('menu').hidden&&game.bots.k.hero.list[0].parent===game.scene&&document.getElementById('yard').hidden));
+await p.click('#yard .foot .hot');ok('Done returns to the title',await E(()=>game.state==='menu'&&!document.getElementById('menu').hidden&&game.bots.k.hero.list[0].parent===game.start.scene&&document.getElementById('yard').hidden));
 ok('title draws',await E(()=>{T(3);game.draw();return true;}));
 await E(()=>{PR.xp=200000;for(const k in PR.up)PR.up[k]=3;PR.save();game.begin('capture');T(3);game.enemies=[];game.mission.update=()=>{};window.P=game.player;window.near=(n,d=3)=>{game.enemies=[];const a=[];for(let i=0;i<n;i++){const e=game.spawn('trooper',P.x+d,P.z+i*.8);e.cd=99;e.state='fight';e.update=function(){};a.push(e);}return a;};});
 ok('stats applied',await E(()=>P.max===130&&P.hp===130&&Math.abs(P.mod.dmg-1.3225)<1e-6&&P.magOf(0)===62&&P.ammo[0].m===62&&P.mod.bounce===1),await E(()=>JSON.stringify(P.mod)));
