@@ -32,6 +32,15 @@ export function heist(G,op){const W=G.world,S={ph:'hall',t:0,q:[],sp:0,cut:0},p=
   const idle=(i,L)=>{const D=[...near(i)].sort(()=>Math.random()-.5);return L.map((k,n)=>{const[x,z]=D[n%D.length];return G.spawn(k,x+rnd(-1.2,1.2),z+rnd(-1.2,1.2),{idle:true,yaw:rnd(6.28)});});};
   const wave=(i,cap,n=2,drop_)=>{if(S.q.length&&S.sp<0&&live()<cap){S.sp=live()<5?rnd(.4,.9):rnd(1.1,2);for(let k=0;k<n&&S.q.length;k++)drop(S.q.pop(),i,drop_);}};
   const gold=(x,y,z,n,s=6)=>{for(let i=0;i<n;i++)W.chunk(x+rnd(-1,1),y,z+rnd(-1,1),rnd(-s,s),rnd(1,s*1.3),rnd(-s,s),rnd(.12,.34),pick(BITS),i%2);};
+  // bullion: every guard is carrying some, and the crates are full of it. Walk near and it jumps to you; 220 bars and the robot is gold plated
+  const K0=G.constructor.prototype,bars=[],FULL=220;let got=0,plate_=0;
+  const spill=(x,y,z,n)=>{for(let i=0;i<n;i++){const b=W.chunk(x+rnd(-.5,.5),y+rnd(.4),z+rnd(-.5,.5),rnd(-4,4),rnd(3,8),rnd(-4,4),rnd(.17,.27),pick(BITS),1);b.l=16;bars.push({b,w:b.w,t:.45+rnd(.25)});}while(bars.length>70)bars.shift();};
+  G.kill=(e,...a)=>{const on=e.alive;K0.kill.call(G,e,...a);if(on&&!e.alive&&S.ph!=='end')spill(e.x,e.cy||1,e.z,e.boss?30:e.t.smash?9:4);};
+  const wk=W.kill.bind(W);W.kill=(q,...a)=>{const on=q.alive&&/^(gold|safe|coin)$/.test(q.t);wk(q,...a);if(on&&!q.alive)spill(q.x,q.y,q.z,8);};
+  const plated=()=>{if(got<FULL||plate_)return;plate_=1;const q=p();q.mod.armor*=.75;q.r.tint=[1.9,1.25,.42];say('Gold plated');G.sound('goal');G.fx.add(P.RING,q.x,.3,q.z,0,0,0,.6,.5,5,8,5,1.5,1);};
+  const loot=dt=>{const q=p();for(let i=bars.length-1;i>=0;i--){const o=bars[i],b=o.b;if(!b.on||b.w!==o.w){bars.splice(i,1);continue;}if((o.t-=dt)>0||!q.alive)continue;const dx=q.x-b.x,dy=q.y+1.1-b.y,dz=q.z-b.z,l=Math.hypot(dx,dy,dz);if(l>6)continue;
+      if(l<.9){b.on=false;bars.splice(i,1);got++;G.stats.gold=got;G.fx.add(P.GLOW,b.x,b.y,b.z,0,1,0,.16,.35,.05,8,5,1.2);if((S.lk=(S.lk||0)-1)<0){S.lk=3;G.sound('pick',null,.35);}if(S.bag?.on)S.bag.set({count:`${Math.min(got,FULL)} of ${FULL}`,progress:got/FULL});continue;}
+      const s=Math.min(18,5+(6-l)*3);b.rest=false;b.vx=dx/l*s;b.vy=dy/l*s;b.vz=dz/l*s;}};
   const phase=ph=>{S.ph=ph;S.t=0;S.sp=0;},ammo=(x,z)=>{G.pickup('ammo',x,z);G.pickup('hp',x+1.3,z+.4);};
   const purge=()=>G.enemies.forEach((e,k)=>{if(e.alive)later(.2+k*.1,()=>e.alive&&G.kill(e,rnd(-4,4),5,rnd(-4,4),'hack'));});
   // a short film: fn(camera,seconds so far). Space skips it
@@ -72,8 +81,8 @@ export function heist(G,op){const W=G.world,S={ph:'hall',t:0,q:[],sp:0,cut:0},p=
   function lockin(){phase('lockin');G.calm=false;G.alarm=true;later(6,()=>G.alarm=false);S.taught=false;order({icon:'warn',urgent:true,head:'They have locked you in',text:'Throw the star at them',sub:'Space to throw. Walk over it to pick it up'});O.gauge('Star cage',()=>1-clamp(star.heat,0,1));
     [[101,-4],[101,0],[101,4],[103,-7],[103,7],[99.5,-1.8]].forEach(([x,z],i)=>later(.3+i*.16,()=>G.spawn(i===5?'hunter':'trooper',x,z,{drop:9})));S.q=mix({trooper:5,reaper:3,crusher:1},foes);}
   const wallOrder=(k,text,sub)=>{const o=WALLS[k];for(const n in melt)melt[n].mark(n===k);S.wall=k;order({icon:'break',text,sub,at:()=>{const q=p();return star.mode==='held'||star.mode==='fly'?[o.x+(o.ax?Math.sign(q.x-o.x)*1.2:0),1.6,o.z+(o.ax?0:Math.sign(q.z-o.z)*1.2)]:[star.x,star.y,star.z];},label:star.mode==='held'?'Burn through':'The star',trail:true});};
-  function hitWall(k){O.cur?.set?.({sub:'Burning through'});if(k==='mint'&&S.ph==='lockin')say('It melts anything');}
-  function opened(k){for(const n in melt)melt[n].mark(false);const w=WALLS[k];
+  function hitWall(k){if(S.wall===k)O.cur?.set?.({sub:'Burning through'});if(k==='mint'&&S.ph==='lockin')say('It melts anything');}
+  function opened(k){for(const n in melt)melt[n].mark(false);if(S.wall===k)S.wall=null;const w=WALLS[k];
     if(k==='mint'){inMint=true;mint();}
     else if(k==='hall'){S.q=[];for(const e of G.enemies)if(e.alive&&!e.boss&&e.x>100)later(rnd(.5,3),()=>e.alive&&e.x>98&&G.kill(e,0,4,0,'hack'));G.checkpoint(3);lane();}
     else if(k==='mid'){if(S.ph!=='lane')return;lane2();}
@@ -83,7 +92,7 @@ export function heist(G,op){const W=G.world,S={ph:'hall',t:0,q:[],sp:0,cut:0},p=
   const line=(x,n,kinds)=>{for(let i=0;i<n;i++){const e=G.spawn(pick(kinds),x+rnd(-.3,.3),34+(i-(n-1)/2)*1.45,{yaw:HP});e.cd=rnd(1,2);e.state='fight';}};
   function lane(){phase('lane');ammo(91,31);say('Bowl them over');line(76.5,5,['trooper']);line(79.3,4,['trooper','hunter']);line(74.3,4,['trooper']);S.q=mix({grinder:2,reaper:5,trooper:7,hunter:2},foes);wallOrder('mid','Clear the gallery','Roll the star down the middle');}
   function lane2(){phase('lane2');line(56,5,['trooper']);line(53.5,5,['trooper','hunter']);line(60,3,['reaper']);later(2.5,()=>{G.spawn('heavy',55,32);G.spawn('crusher',57,36);});S.q=mix({reaper:4,trooper:8,hunter:3,grinder:1},foes);S.knock=0;ammo(70,37);order({icon:'kill',text:'Push on to the getaway bay',sub:'One wall left',at:[51,1.6,34],label:'Getaway bay'});}
-  function bossIn(){phase('boss');S.wall=null;const e=G.boss=G.spawn('dread',40,34,{yaw:HP,hp:.9*(op.bossHp||1)});S.dread=e;melt.bay.hit();G.sound('boomBig');G.shake(1);later(1.9,()=>{G.intro(e);if(G.fin)Object.assign(G.fin,{a:-HP+.75,r:12,y:4});});later(4.2,()=>e.alive&&order({icon:'kill',urgent:true,text:'Destroy the Dreadnought',sub:'Nothing hurts it like the star',kill:e}));G.checkpoint(4);}
+  function bossIn(){phase('boss');S.wall=null;O.clear();O.gauge('Star cage',()=>1-clamp(star.heat,0,1));const e=G.boss=G.spawn('dread',40,34,{yaw:HP,hp:.9*(op.bossHp||1)});S.dread=e;melt.bay.hit();G.sound('boomBig');G.shake(1);later(1.9,()=>{G.intro(e);if(G.fin)Object.assign(G.fin,{a:-HP+.75,r:12,y:4});});later(4.2,()=>e.alive&&order({icon:'kill',urgent:true,text:'Destroy the Dreadnought',sub:'Nothing hurts it like the star',kill:e}));G.checkpoint(4);}
   function toOut(){phase('out');G.alarm=true;later(5,()=>G.alarm=false);ammo(20,42);S.q=mix({trooper:5,reaper:3,hunter:2},foes);say('Open the bay door');wallOrder('out','Burn through the outer door','Then hold on to the star');}
 
   // ---- out into space ----
@@ -109,7 +118,7 @@ export function heist(G,op){const W=G.world,S={ph:'hall',t:0,q:[],sp:0,cut:0},p=
   // rooms joined by an opening can be seen from one another: the round door, and every hole the star makes
   const [A,B,V,M,F,F2,H]=W.areas,links=[[B,V,()=>W.vdoor.turn>0||S.ph==='grab'||W.roomAt(G.player.x,G.player.z)===V],[V,M,()=>melt.mint.on],[M,F,()=>melt.hall.on],[F,F2,()=>melt.mid.on],[F2,H,()=>melt.bay.on]],cull=W.cull.bind(W);
   W.cull=(x,z)=>{cull(x,z);const r=W.roomAt(x,z);for(const[a,b,f]of links)if((r===a||r===b)&&f())for(const q of[a,b])if(!q.vis){q.vis=q.mesh.visible=q.fm.visible=true;for(const k in W.sets)if(W.sets[k].room===q)W.sets[k].im.visible=true;}};
-  return{S,star,melt,pins,get lit(){return star.mode==='held';},start(cp=0){S.stage=cp;if(!cp)locksOpen=0;if(cp<2)inMint=false;if(cp<4)bossDown=false;const q=p();
+  return{S,star,melt,pins,get lit(){return star.mode==='held';},start(cp=0){S.stage=cp;got=G.stats.gold||0;if(got>=FULL)plated();else later(cp?3:14,()=>{S.bag=O.bonus({text:'Fill your pockets with gold',count:`${got} of ${FULL}`,until:()=>got>=FULL,onDone:plated});});if(!cp)locksOpen=0;if(cp<2)inMint=false;if(cp<4)bossDown=false;const q=p();
       if(cp)W.gate[0].locked=false;if(cp>=2)openDoor(true);
       if(cp>=1){q.give(2);q.give(3);}if(cp>=3){q.give(5);q.give(4);q.give(6);}
       if(cp<3){star.put(VC[0],4.9,VC[1],1.15);star.glow=70;}else{W.grid.set(W.starLight,.25);W.ringK=0;shutQuiet();melt.mint.hit(true);melt.hall.hit(true);star.take();O.gauge('Star cage',()=>1-clamp(star.heat,0,1));}
@@ -122,7 +131,7 @@ export function heist(G,op){const W=G.world,S={ph:'hall',t:0,q:[],sp:0,cut:0},p=
       else{q.x=52.5;q.z=34;q.yaw=-HP;G.calm=false;melt.mid.hit(true);if(bossDown){melt.bay.hit(true);q.x=42;toOut();}else bossIn();}},
     loops(){return star.mode==='off'?[]:[['starLoop',star,star.mode==='rig'?.9:1,1+star.heat*.35]];},
     key(c){if(S.film&&(c==='Space'||c==='Enter')){S.skip?.();return true;}if(c==='Space'&&star.mode==='held'&&!G.cin){if(star.throw())S.taught=true;return true;}return false;},
-    update(dt){S.t+=dt;S.sp-=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();const q=p(),n=live(),D=W.vdoor;presses(dt);star.update(dt);for(const k in melt)melt[k].update(dt);
+    update(dt){loot(dt);S.t+=dt;S.sp-=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();const q=p(),n=live(),D=W.vdoor;presses(dt);star.update(dt);for(const k in melt)melt[k].update(dt);
       S.spinV=damp(S.spinV||0,0,1.2,dt);D.spin+=S.spinV*dt;if(!S.film&&!D.open&&S.leak!==undefined&&star.mode==='rig')D.leak=damp(D.leak,S.leak*(.75+.25*Math.sin(S.t*3)),2,dt);S.wa=(S.wa||0)+dt*(S.ph==='lock1'?.42:0);wheel[0].rotation.z=S.wa;pins.forEach((k,i)=>{k.move(S.wa+i*1.047);k.m.scale.setScalar(damp(k.m.scale.x,1,10,dt));});
       const mv=star.mode;
       // walking up to the wall with it works too
@@ -148,7 +157,7 @@ export function heist(G,op){const W=G.world,S={ph:'hall',t:0,q:[],sp:0,cut:0},p=
         if(!e.alive&&!S.dd){S.dd=1;purge();}if(S.dd&&e.gone){G.boss=null;bossDown=true;toOut();}}
       else if(S.ph==='out'){if(S.t>3)wave(6,7,1);}},
     present(dt,rdt){star.present(dt);},
-    dispose(){star.dispose();for(const k in melt)melt[k].mat.dispose();if(S.sun){U.uSunC.value.copy(S.sun.c);U.uAmb.value.copy(S.sun.a);U.uSunD.value.copy(S.sun.d);U.uFog.value.w=S.sun.f;G.skyG.ships.visible=S.sun.v;G.fx.zero=false;}document.body.classList.remove('cin');}};
+    dispose(){delete G.kill;star.dispose();for(const k in melt)melt[k].mat.dispose();if(S.sun){U.uSunC.value.copy(S.sun.c);U.uAmb.value.copy(S.sun.a);U.uSunD.value.copy(S.sun.d);U.uFog.value.w=S.sun.f;G.skyG.ships.visible=S.sun.v;G.fx.zero=false;}document.body.classList.remove('cin');}};
   function locksIn(){idle(1,['trooper','hunter','trooper','trooper','reaper','trooper']).forEach(e=>later(.5,()=>e.alert()));G.pickup('gun',56,3,5);G.pickup('gun',76,-16,4);const n=Math.min(2,locksOpen||0);S.leak=n/3;if(n)for(const k of pins)k.kill(true);[startLock1,startLock2,startLock3][n]();}
   function startBreak(f){phase('break');S.bt=3.2;S.nx=f;O.clear();}
   function shutQuiet(){const D=W.vdoor;D.turn=D.pull=D.bolt=D.leak=0;D.set(false);}}
