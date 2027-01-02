@@ -185,7 +185,7 @@ export class Gfx{
       c*=1.-r*(.75+slow*.6);
       c=agx(c*4.1);float l=dot(c,vec3(.3,.59,.11));
       c=mix(c,mix(vec3(l),c,.5)*vec3(1.03,1.,.9),slow*.75);
-      c=mix(vec3(l),c,.96);c=c*c*(3.-2.*c)*.3+c*.7;c*=mix(vec3(.97,1.,1.03),vec3(1.015,1.,.975),smoothstep(.08,.6,l));
+      c=max(mix(vec3(l),c,1.15),0.);c=c*c*(3.-2.*c)*.42+c*.58;c*=mix(vec3(.8,1.,1.2),vec3(1.05,1.,.93),smoothstep(.05,.42,l));/* cold shadows, warm light: fire and red robots stand off the steel */
       c=mix(c,vec3(.75,.05,.02)*(l+.25),clamp(hurt*smoothstep(mix(.05,.16,clr),mix(.5,.62,clr),r),0.,.85));
       c+=(h(v*vec2(asp,1.)*700.+fract(time)*9.)-.5)*(.008+slow*.02);
       gl_FragColor=vec4(pow(max(c*fade,0.),vec3(1./2.2)),1.);}`);
