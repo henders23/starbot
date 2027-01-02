@@ -36,17 +36,19 @@ Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; meta
 
 ## Air attacks
 
-`js/air.js` holds a light fighter and a 22 m gunship that circle and strafe the player on planet missions. They come down when their engines are shot off; fighters also lose wings, burst, ram and hit each other. Wrecks plough through whatever is on the ground and stay as cover. The "Air raid" menu entry (`js/airfield.js`) is a worked example on its own desert map.
+`js/air.js` holds a light fighter and a 22 m gunship that circle and strafe the player on planet missions, and a 36 m corvette that hovers and turns its loaded side to them. They come down when their engines are shot off; fighters also lose wings, burst, ram and hit each other. Wrecks plough through whatever is on the ground and stay as cover. The "Air raid" menu entry (`js/airfield.js`) is a worked example on its own desert map.
 
 ```js
 const r=G.air.raid({fighters:3,bombs:true,onDone(){...}});
 G.orders.give({icon:'kill',text:'Shoot down the fighters',kill:r.marks});      // r.engines marks the engines instead
 G.air.raid({gunship:1,around:{x,z},drops:true,crashAt:{x,z}});                  // circles a place, lands troopers, falls where you say
+const c=G.air.raid({corvette:1,drops:true});                                     // hovers beside the player and sprays from four side turrets
+G.orders.give({icon:'break',text:'Shoot off its turrets',kill:c.turrets});      // then c.engines brings it down
 ```
 
 Every option is listed above `raid()`. Call `G.air.ready()` when the map loads so the first raid does not stutter. The map needs open sky: a room with a ceiling well above 30 m. Craft climb over or turn past colliders in their path, so give masts and towers a `solid` of their full height; a fighter that fails to clear one crashes into it. If a room has `hgt(x,z)`, craft stay above the hills outside the fighting ground. Aiming at an aircraft leads the shot, and rockets fired with one in the sights home in on an engine. A map may set `w.present(game)` to place the sun each frame.
 
-`node test/air.mjs low 100 0` plays the raid by itself (quality, seconds, starting attack 0 to 2).
+`node test/air.mjs low 100 0` plays the raid by itself (quality, seconds, starting attack 0 to 2). `node test/corvette.mjs medium 90 /tmp/cv` does the same for the corvette and takes pictures.
 
 ## Robot upgrades
 - js/upgrades.js: experience, ranks, points, the 18 upgrades and what they do in play. Missions call `Progress.award(xp, [[label, xp]])`; `Progress.rank` and `Progress.points` are readable. Saved in localStorage as `sb5_bot`.
