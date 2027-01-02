@@ -16,7 +16,7 @@ function script(G,op){const W=G.world,M=W.maze,fx=G.fx,S={ph:'dark',t:0,stage:0,
   const spot=new THREE.SpotLight(0xdfe8ff,70,30,.5,.55,1.25);W.scene.add(spot,spot.target);
   const cone=new THREE.Mesh(new THREE.ConeGeometry(4.4,15,20,1,true).translate(0,-7.5,0).rotateX(-Math.PI/2),M.beams[0].material.clone());cone.material.uniforms.c.value.set(0xffa070);cone.renderOrder=6;cone.visible=false;W.scene.add(cone);const a=new THREE.Vector3(),b=new THREE.Vector3();
   function torch(){const q=p(),B=boss,see=B?.alive&&!B.hidden&&B.y<8&&!B.dn.out&&S.lit;if(see){B.eye(a,1.3);b.set(B.px,.8,B.pz);if(B.hold&&!B.soft)b.set(q.x,.8,q.z);cone.visible=true;cone.position.copy(a);cone.lookAt(b);cone.material.uniforms.k.value=B.los?.13:.09;spot.color.set(B.los?0xff7a50:0xffc8a0);spot.intensity=190;spot.angle=.34;spot.distance=34;spot.position.copy(a);spot.target.position.copy(b);}
-    else if(B&&(S.ph==='pin'||S.ph==='suck')){/* a work light for the cameras */cone.visible=false;spot.color.set(S.ph==='suck'?0xc8dcff:0xffdcb0);spot.intensity=520;spot.angle=.6;spot.distance=46;spot.position.set(S.ph==='suck'?17:B.x+6,13,S.ph==='suck'?14.5:clamp(B.z+(B.z<0?8:-8),-26,26));spot.target.position.set(B.x,4,B.z);}
+    else if(B&&(S.ph==='pin'||S.ph==='suck')){/* a work light for the cameras */cone.visible=false;spot.color.set(S.ph==='suck'?0xc8dcff:0xffdcb0);spot.intensity=S.ph==='suck'?1500:520;spot.angle=.6;spot.distance=46;spot.position.set(S.ph==='suck'?17:B.x+6,13,S.ph==='suck'?14.5:clamp(B.z+(B.z<0?8:-8),-26,26));spot.target.position.set(B.x,4,B.z);}
     else{cone.visible=false;spot.color.set(0xdfe8ff);spot.intensity=S.lit?16:75;spot.angle=.55;spot.distance=30;spot.position.set(q.x-Math.cos(q.yaw)*.4,q.y+1.9,q.z+Math.sin(q.yaw)*.4);spot.target.position.set(q.x+q.aim.x*9,q.y+1.3+q.aim.y*9,q.z+q.aim.z*9);}}
   const music=on=>{hunt=on?'musHunt':null;};
   // ---- lights on, row by row ----
@@ -52,9 +52,9 @@ function script(G,op){const W=G.world,M=W.maze,fx=G.fx,S={ph:'dark',t:0,stage:0,
     else if(t.state==='armed'){t.k-=dt;boss?.alive&&!boss.los&&Math.random()<dt&&boss.noise(x,z,5);M.turnK=3;fuses(Math.sin(G.time*14)>0?0x70d8ff:0x3080c0);if(Math.random()<dt*9){const a=rnd(6.28);fx.bolt(x+Math.cos(a)*2,rnd(4,9),z+Math.sin(a)*2,x+Math.cos(a)*rnd(3,8),.1,z+Math.sin(a)*rnd(3,8));G.sound('zap',M.lamp,.5);}if(t.k<=0){t.state='cool';t.k=4;fuses(0x181818);M.turnK=.35;M.beamK=.16;say('The relay lost its charge');}}
     else if((t.k-=dt)<=0)t.state='off';}
   // 3. the airlock: the siren calls it, then both doors go
-  function lock(dt){const t=T.lock,D=M.door;if(t.state==='off'){if(free('lock')&&S.ph==='hunt'&&dist(p(),M.cBay)<1.5){t.state='siren';t.k=9;G.sound('trapSet',M.cBay,1.5);say('Airlock armed. Get behind a wall');if(live()&&!['leave','land','stagger','screech','blind'].includes(boss.act))boss.go('stalk');G.alarm=true;}}
+  function lock(dt){const t=T.lock,D=M.door;if(t.state==='off'){if(free('lock')&&S.ph==='hunt'&&dist(p(),M.cBay)<1.5){t.state='siren';t.k=7;t.wait=14;G.sound('trapSet',M.cBay,1.5);say('Airlock armed. Get behind a wall');if(live()&&!['leave','land','stagger','screech','blind'].includes(boss.act))boss.go('stalk');G.alarm=true;}}
     else if(t.state==='siren'){t.k-=dt;if(boss)boss.lure={x:25,z:21};if((t.n=(t.n||0)-dt)<0){t.n=t.k<3?.35:.8;G.sound('alarm',D,.9);fx.light(30,5,21,0xff4020,60,.3,22);}
-      if(t.k<=0){t.state='open';t.k=7;M.shutter.visible=false;if(boss)boss.lure=null;G.alarm=false;G.sound('airlockGo',D,1.8);G.sound('boomBig',D,1.5);G.shake(1);G.freeze(.1,true);for(const m of M.leaves){fx.blast(32,2,m.userData.z,3);fx.blast(32,7,m.userData.z,3);m.userData.v=[rnd(26,34),rnd(1,6),rnd(-4,4)];}
+      /* the charges wait a while for it to walk in */const due=t.k<=0&&(!live()||boss.x>19&&boss.z>13.5&&boss.y<2||(t.wait-=dt)<=0);if(due){t.state='open';t.k=7;M.shutter.visible=false;if(boss)boss.lure=null;G.alarm=false;G.sound('airlockGo',D,1.8);G.sound('boomBig',D,1.5);G.shake(1);G.freeze(.1,true);for(const m of M.leaves){fx.blast(32,2,m.userData.z,3);fx.blast(32,7,m.userData.z,3);m.userData.v=[rnd(26,34),rnd(1,6),rnd(-4,4)];}
         for(const z of[17,21,25])W.vents.push({x:33.6,z,nx:1,nz:0,t:6.6,wx:33,wz:z,y:-5,sh:new THREE.Object3D()});for(const q of[...W.props])if(q.alive&&!q.fixed&&q.x>14&&q.z>14){W.hurt(q,999,22,3,0);}
         if(live()&&boss.x>15&&boss.z>10&&boss.y<2)sprung('lock');else if(live())say('It was not in the bay');}}
     else if(t.state==='open'){t.k-=dt;if(Math.random()<dt*40)fx.add(P.SMOKE,rnd(14,31),rnd(.4,8),rnd(15,27),rnd(14,26),0,0,.7,.3,1.4,.6,.65,.7,.25);const q=p();if(q.alive&&q.x>29.5&&q.z>14.5&&(t.h=(t.h||0)-dt)<0){t.h=.4;q.hurt(5,33,21);}if(t.k<1.2){M.shutter.visible=true;M.shutter.position.y=Math.max(0,12*(t.k-.3)/.9);if(t.k<.3&&!t.shut){t.shut=true;G.sound('shutter',D,1.8);G.shake(.5,D);}}if(t.k<=0){t.state='cool';t.k=6;}}
@@ -118,15 +118,16 @@ function script(G,op){const W=G.world,M=W.maze,fx=G.fx,S={ph:'dark',t:0,stage:0,
     later(1.5,()=>{q.yaw=Math.atan2(wx-q.x,-8-q.z);birth(clamp(wx,-27,27),-5.6,{yaw:Math.PI});G.boss=null;boss.hold=true;boss.dn.out=true;boss.dn.y=5.2;G.sound('spiderStep',boss,1.4);});
     later(2.5,()=>{boss.hold=false;boss.px=q.x;boss.pz=q.z;boss.cov=w?.alive?w:null;if(boss.cov)boss.go('rip');else boss.go('screech');});
     later(4.9,()=>{boss.go('screech');boss.acd=3;G.boss=boss;G.sound('musBoss');say('The Widowmaker');});
-    later(6.5,()=>{phase('hunt');S.stage=1;G.checkpoint(1);music(true);give({icon:'escape',text:'Run',urgent:true,sub:'Guns will not stop it',time:5,survive:true,onDone:hints});});}
+    later(6.5,()=>{phase('hunt');boss.acd=2.6;S.stage=1;G.checkpoint(1);music(true);give({icon:'escape',text:'Run',urgent:true,sub:'Guns will not stop it',time:5,survive:true,onDone:hints});});}
 
   // ---------- every frame ----------
   function update(dt){S.t+=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();boss?.rain?.(dt);
     if(S.ph==='dark')dark(dt);else if(S.ph==='lull')wave(dt);else if(S.ph==='pin')pin(dt);else if(S.ph==='suck')suck(dt);else if(S.ph==='hunt')prowl(dt);if(S.lit){lift(dt);relay(dt);lock(dt);}}
   // strays keep turning up, and the spider tramples them like everything else
   function prowl(dt){if((S.sp=(S.sp??14)-dt)<0){S.sp=rnd(11,17)/(op.foes||1);if(near()<3){const L=spots(9,19);if(L.length){const[x,z]=pick(L);for(let i=0;i<2;i++)troop(pick(['trooper','trooper','hunter','wasp']),x+rnd(-1,1),z+rnd(-1,1));}}}if((S.sup=(S.sup??28)-dt)<0){S.sup=42;supplies();}
-    const c=G.orders.cur;if(c&&c.on&&c.text!=='Run'){const t=T.lamp,l=T.lock,s=t.state==='charge'?'Relay charging '+Math.round(t.k*100)+'%':t.state==='armed'?'Relay armed: shoot a fuse':l.state==='siren'?'Airlock in '+Math.ceil(l.k):S.used.length+' of 2 traps';if(c.count!==s)c.set({count:s});}}
+    const c=G.orders.cur;if(c&&c.on&&c.text!=='Run'){const t=T.lamp,l=T.lock,s=t.state==='charge'?'Relay charging '+Math.round(t.k*100)+'%':t.state==='armed'?'Relay armed: shoot a fuse':l.state==='siren'?l.k>0?'Airlock in '+Math.ceil(l.k):'Airlock waiting for it':S.used.length+' of 2 traps';if(c.count!==s)c.set({count:s});}}
   return{S,start,update,present:torch,dispose(){U.uAmb.value.copy(amb);U.uFog.value.copy(fog);cone.material.dispose();cone.geometry.dispose();if(G.alarm)G.alarm=false;},get boss(){return boss;},get music(){return hunt;},T,M,sprung,reveal,lights,lull};}
 
-export default {map,script,load:async G=>{loadSpider(G);},arrive:{},sounds:/^(spider|liftDrop|airlockGo|musHunt|trap|reactorLoop|hullGroan|airRush|breakerOn)/,
+// the same layout everywhere: another number gives another maze
+export default {map:(w,op)=>map(w,{...op,seed:7}),same:true,script,load:async G=>{loadSpider(G);},arrive:{},sounds:/^(spider|liftDrop|airlockGo|musHunt|trap|reactorLoop|hullGroan|airRush|breakerOn)/,
   won:'The spider is scrap',lost:'Caught',pay:['Spider destroyed',1100],feat:G=>['Legs shot off',Math.min(1,(G.stats.legs||0)/3)],opening:'Keep your light on'};
