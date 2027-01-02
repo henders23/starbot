@@ -190,7 +190,7 @@ export class Gfx{
     const p=this.pm=new THREE.PMREMGenerator(this.r);this.envTex=p.fromScene(s,.03).texture;this.probes=[];}
   // one all-round picture per room, taken when the level loads
   capture(scene,rooms,hide){for(const q of this.probes)q?.rt.dispose();this.probes=[];U.uProbe.value.w=0;scene.environment=this.envTex;const c=this.cube??=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType}),cam=this.ccam??=new THREE.CubeCamera(.1,400,c),vis=hide.map(h=>h.visible),on=U.uRefK.value;hide.forEach(h=>h.visible=false);U.uRefK.value=0;
-    for(const r of rooms){if(r.w*r.d<300&&rooms.length>1)continue;cam.position.set(r.x+r.w/2,Math.min(3,r.h*.45),r.z+r.d/2);cam.update(this.r,scene);this.probes[r.id]={rt:this.pm.fromCubemap(c.texture),r,p:cam.position.clone()};}
+    for(const r of rooms){if(r.probe===false||r.w*r.d<300&&rooms.length>1)continue;cam.position.set(r.x+r.w/2,Math.min(3,r.h*.45),r.z+r.d/2);cam.update(this.r,scene);this.probes[r.id]={rt:this.pm.fromCubemap(c.texture),r,p:cam.position.clone()};}
     hide.forEach((h,i)=>h.visible=vis[i]);U.uRefK.value=on;this.at=null;}
   noProbe(){this.at=null;U.uProbe.value.w=0;}
   useProbe(scene,id){const q=this.probes[id];if(!q){if(this.at){this.noProbe();scene.environment=this.envTex;}return;}if(this.at===q)return;this.at=q;const r=q.r;scene.environment=q.rt.texture;U.uProbe.value.set(q.p.x,q.p.y,q.p.z,1);U.uBx0.value.set(r.x,0,r.z);U.uBx1.value.set(r.x+r.w,r.h,r.z+r.d);}

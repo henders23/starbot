@@ -14,7 +14,6 @@ const LIST=[
   {id:'wreck',quick:['Wreck the warship', 'Tear it apart, piece by piece, then get out'],type:'wreck',file:()=>import('./wreck.js')},
   {id:'ram',quick:['Ramming Speed','Steal a warship, aim it at a starbase, get off in time'],type:'ram',file:()=>import('./ram.js')},
   {id:'goliath',quick:['David and Goliath','Climb a walking war machine and tear it apart from inside'],type:'goliath',file:()=>import('./goliath.js')},
-  {id:'dinos',quick:['Dinosaur pit', 'A raptor pack, the Ram and the Tyrant'],type:'arena',places:['pit'],file:()=>import('./dinos.js')},
   {id:'gladiator',quick:['Gladiator','Dropped unarmed in a pit. Win the crowd and it throws you guns'],type:'arena',file:()=>import('./gladiator.js')},
   {id:'dinos',quick:['Dinosaur pit', 'A raptor pack, the Ram and the Tyrant'],file:()=>import('./dinos.js')},
   {id:'raid',type:'raid',def:raid},

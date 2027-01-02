@@ -41,7 +41,7 @@ const TONE=[0xb8ab98,0x9c9488,0xa88a72,0x8c9296,0xb09a7c];
 function block(w,x,z,a,b,n,R){const c=TONE[R()*TONE.length|0];for(let i=0;i<a;i++)for(let j=0;j<b;j++){const X=x+(i-(a-1)/2)*6.5,Z=z+(j-(b-1)/2)*6.5,m=Math.max(1,n-(R()<.35?1:0));for(let k=0;k<m;k++)w.prop(k||R()<.4?'storey':'shop',X,1.8+k*3.6,Z,{tint:c,ry:(R()*4|0)*HP,fixed:!k});w.prop('attic',X,m*3.6+.55,Z,{tint:c});}}
 
 export function goliathMap(w){const R=seeded(5),G0=w.gfx;w.size(-86,-66,248,206);wake(w);
-  const sq=w.room('Capital square',-84,-64,168,128,140,'street'),cl=w.room('Its back',-50,CZ-30,94,60,110,'street'),ga=w.room('Balance hall',BX-18,AZ-14,36,28,16,'gut'),ht=w.room('The heart',BX-20,HZ-20,40,40,22,'gut');
+  const sq=w.room('Capital square',-84,-64,168,128,140,'street'),cl=w.room('Its back',-50,CZ-30,94,60,110,'street'),ga=w.room('Balance hall',BX-18,AZ-14,36,28,16,'gut'),ht=w.room('The heart',BX-20,HZ-20,40,40,22,'gut');sq.probe=cl.probe=false;
   w.begin();
   // how high the floor is at a place, for robots finding their way on the decks
   w.lvl=(x,z)=>{z-=CZ;if(z<-HALF||z>HALF||x<-37||x>17)return 0;for(let i=0;i<DECK.length;i++){const d=DECK[i];if(x<d.x0||x>=d.x1)continue;const up=DECK[i+1];if(up&&x>=d.x1-STAIR){const[s,k,n]=d.st,t=(z-s)*k;if(t>=0&&t<n*STEP+LAND)return stairH(d,up,z);}return d.y;}return 0;};
