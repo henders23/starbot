@@ -30,6 +30,7 @@ export default {
 - Say what to do next with `G.orders` (top of `js/orders.js`).
 - If you keep numbers for the results or the feat, put them on `G.stats`.
 - Everything you add to the scene goes in `w.scene`, or is removed in a `dispose` you own. A mission must survive being started twice in a row.
+- `G.mission.S.loop='cutLoop'` keeps a looping sound from audio/sounds.json going; set it to null to stop.
 - On the map, `places:['pit']` in the list line gives a mission to particular places only. It wins over a general mission of the same type.
 
 ## What `op` tells you

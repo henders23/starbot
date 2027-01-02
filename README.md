@@ -70,6 +70,13 @@ js/hud.js is the in-game display (it builds its own elements inside #hud) and js
 - `ships/*_break.js` hold the big break-ups, worked out in advance with Physika: `tools/physika/pieces.mjs` writes the pieces, `bake.py` runs the physics. The game only plays them back.
 - Tests: `wbot.mjs [easy|normal|hard] [checkpoint] [seconds]` plays the mission, `wreck.mjs shots medium 1|2|3` takes pictures of each act, `split.mjs <ship> <break>` shows one break-up.
 
+## Break-in
+`js/missions/breakin.js` is the mission, `js/breakin.js` the map and script, `js/chase.js` the flight. You chase a ship through wreckage, clamp on and cut a hole; each of the three places to cut drops you into a different room (stores, robot hall, guard room). Creep past 384 sleeping robots, crack the vault, wake all of them, then leave by your own hole or cut a new one before the ship jumps. An alarm turns it into a fight and only costs the bonus. The hull is picked from the place on the war map (`hullOf`).
+- `new Chase(G, {from, to, y, z, seed, threat, range})`: carries the player toward a far point through rings, debris and flak. `update(dt)`, then `done` (0 to 1) and `over`.
+- `new Racks(G, bays)`: hundreds of sleeping robots as light copies, with the nearest few drawn as real ones. `wake(b)` turns one into an enemy, `rouse(x, z)` lights their eyes outward.
+- `new Cutter(G, at, normal, radius)`: a glowing cut in any surface. `set(0 to 1, dt)`, then `open()`.
+- `node test/breakin.mjs normal store own mule` plays it by itself; the options are at the top of the file.
+
 ## Ramming Speed and the starbase
 - `js/missions/ram.js` is the mission (`await game.play('ram')`); the rooms and story are in `js/ram.js`, the crash in `js/impact.js`. The ship you steal is the `machine` hull, or the `raider` where the map says frigate.
 - `js/starbase.js` builds a 2.5 km starbase in code and cuts it into 889 pieces like any ship. `await loadStarbase(gfx)`, then `new Starbase(w,{at:[x,y,z]})`. `far(eye,dir,dist)` draws it as if it were that far away.

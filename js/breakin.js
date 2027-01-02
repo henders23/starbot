@@ -27,6 +27,7 @@ const STARN=2750,CLEAR=240,WAYS={store:['Stores','quiet'],hall:['Robot hall','ri
 export function breakinMap(w,op={}){
   const sd=w.sd=(op.seed||0)%2?-1:1,gz=sd>0?18:-46;w.size(-66,-48,132,96);w.cables=[];w.grid0=1;
   const A=w.room('Stores',-64,-16,36,32,9,'cargo'),B=w.room('Robot hall',-28,-22,56,44,12,'foundry'),V=w.room('Vault',28,-18,36,36,11,'bridge'),D=w.room('Guard room',30,gz,32,28,8,'hangar');
+  {const th=B.th;B.th={...th,shell:(w,r)=>{const l=Geo.lod;Geo.lod=1;r.th=th;w.shell(r);Geo.lod=l;}};} // square edges for the hall's walls: the racks hide most of them
   w.areas=[A,B,V,D];row(z=>w.edge(-28,z,'open'),-2,2);row(z=>w.edge(28,z,'open'),-6,6);row(x=>w.edge(x,sd*18,'open'),44,48);
   w.begin();const S=w.static.bind(w),{c,b,K,one,hang}=kit(w);
   // ---- stores: crates to hide behind ----
@@ -70,7 +71,7 @@ export class Racks{
     g.box(0,1.5,0,.5,.5,.32,c,MT,{t:[1.12,1]}).box(0,1.1,0,.34,.34,.24,d,DK).box(0,1.9,.02,.24,.28,.28,c,MT).box(0,.92,0,.38,.16,.26,c,MT);for(const s of[-1,1])g.box(s*.37,1.62,0,.2,.24,.28,c,MT).box(s*.38,1.2,.03,.13,.62,.15,d,MT).box(s*.38,.84,.1,.12,.3,.14,c,MT).box(s*.14,.62,0,.17,.5,.2,c,MT).box(s*.14,.24,-.01,.14,.48,.18,d,MT).box(s*.14,.04,.07,.16,.09,.32,c,DK);
     const n=bays.length,geo=g.build();Geo.lod=lod;this.m=new THREE.InstancedMesh(geo,W.mProp,n);this.e=new THREE.InstancedMesh(new THREE.BoxGeometry(.17,.045,.03).translate(0,1.92,.17),new THREE.MeshBasicMaterial({toneMapped:false}),n);for(const m of[this.m,this.e]){m.frustumCulled=false;m.castShadow=false;W.scene.add(m);}
     const R=seeded(9);this.a=bays.map((q,i)=>{const b=this.prop(q,i);b.c=W.solid(q.x-.45,q.y,q.z-.34,q.x+.45,q.y+2.05,q.z+.34,{prop:b,nonav:q.y>1.7});W.props.push(b);b.k=R()<.24?'hunter':'trooper';this.m.setColorAt(i,C.setHSL(.07+R()*.04,.1+R()*.16,.09+R()*.08));this.e.setColorAt(i,C.setRGB(.9,.3,.05));this.put(b);return b;});
-    this.rigs=Array.from({length:low?5:9},()=>({r:{trooper:G.bots.make('trooper'),hunter:G.bots.make('hunter')},b:null}));this.pt=0;this.wave=null;}
+    this.rigs=Array.from({length:low?6:12},()=>({r:{trooper:G.bots.make('trooper'),hunter:G.bots.make('hunter')},b:null}));this.pt=0;this.wave=null;}
   prop(q,i){const S=this;return{...q,i,t:'key',h:[.45,1,.34],y:q.y+1.02,y0:q.y,alive:true,fixed:true,asleep:true,eye:0,hp:55,def:{hp:55,pts:2400,deb:0,h:[.45,1,.34]},hurt(dm,ix=0,iy=0,iz=0){if(!this.alive)return;this.hp-=dm;S.onHit?.(this);if(this.hp<=0)S.gone(this,ix,iz);else S.G.fx.sparks(this.x,this.y+.4,this.z,0,.4,this.s,5);}};}
   put(b){O.position.set(b.x,b.y0,b.z);O.rotation.set(0,b.s>0?0:Math.PI,0);O.scale.setScalar(b.alive&&b.asleep&&!b.rig?1:0);O.updateMatrix();this.m.setMatrixAt(b.i,O.matrix);O.scale.setScalar(b.alive&&b.asleep?1:0);O.updateMatrix();this.e.setMatrixAt(b.i,O.matrix);this.m.instanceMatrix.needsUpdate=this.e.instanceMatrix.needsUpdate=true;}
   off(b){const W=this.G.world;b.asleep=false;if(b.rig){b.rig.b=null;b.rig=null;}W.remove(b.c);const i=W.props.indexOf(b);if(i>=0)W.props.splice(i,1);this.put(b);}
@@ -83,7 +84,7 @@ export class Racks{
   left(){let n=0;for(const b of this.a)if(b.alive&&b.asleep)n++;return n;}
   update(dt){const w=this.wave;if(w){w.t+=dt;let ch=false;for(const b of this.a)if(b.eye<1&&Math.hypot(b.x-w.x,b.z-w.z)<w.t*w.v){b.eye=1;ch=true;this.e.setColorAt(b.i,C.setRGB(9,.7,.2));if(Math.random()<.1)this.G.sound('headPing',b,.35);}if(ch)this.e.instanceColor.needsUpdate=true;if(w.t>7)this.wave=null;}}
   draw(B,vis){this.m.visible=this.e.visible=vis;if(!vis)return;const c=this.G.cam.position,cap=this.G.g.qn==='low'?11:17;
-    if(--this.pt<0){this.pt=8;const L=[];for(const b of this.a)if(b.alive&&b.asleep){const d=(b.x-c.x)**2+(b.y-c.y)**2+(b.z-c.z)**2;if(d<cap*cap)L.push([d,b]);}L.sort((a,b)=>a[0]-b[0]);L.length=Math.min(L.length,this.rigs.length);const S=new Set(L.map(q=>q[1]));for(const r of this.rigs)if(r.b&&!S.has(r.b)){const b=r.b;b.rig=null;r.b=null;this.put(b);}for(const[,b]of L)if(!b.rig){const r=this.rigs.find(r=>!r.b);if(!r)break;r.b=b;b.rig=r;this.put(b);const o=r.r[b.k];o.far=true;o.tint=[.62,.64,.68];pose(o,{x:b.x,y:b.y0,z:b.z,yaw:b.s>0?0:Math.PI,vx:0,vz:0,tilt:0,tx:0,tz:1,relaxed:true,aim:new V3(0,-.55,b.s).normalize()},0);}}
+    if(--this.pt<0){this.pt=8;const L=[],f=this.G.cam.getWorldDirection(new V3());for(const b of this.a)if(b.alive&&b.asleep){const d=(b.x-c.x)**2+(b.y-c.y)**2+(b.z-c.z)**2;if(d<cap*cap&&(d<2||(b.x-c.x)*f.x+(b.y-c.y)*f.y+(b.z-c.z)*f.z>Math.sqrt(d)*.35))L.push([d,b]);}L.sort((a,b)=>a[0]-b[0]);L.length=Math.min(L.length,this.rigs.length);const S=new Set(L.map(q=>q[1]));for(const r of this.rigs)if(r.b&&!S.has(r.b)){const b=r.b;b.rig=null;r.b=null;this.put(b);}for(const[,b]of L)if(!b.rig){const r=this.rigs.find(r=>!r.b);if(!r)break;r.b=b;b.rig=r;this.put(b);const o=r.r[b.k];o.far=true;o.tint=[.62,.64,.68];pose(o,{x:b.x,y:b.y0,z:b.z,yaw:b.s>0?0:Math.PI,vx:0,vz:0,tilt:0,tx:0,tz:1,relaxed:true,aim:new V3(0,-.55,b.s).normalize()},0);}}
     for(const r of this.rigs)if(r.b){const o=r.r[r.b.k];o.far=(r.b.x-c.x)**2+(r.b.z-c.z)**2>14;B.draw(o);}}}
 
 // ---------- a cut in a wall, a roof or a hull ----------
