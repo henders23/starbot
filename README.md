@@ -52,3 +52,9 @@ js/hud.js is the in-game display (it builds its own elements inside #hud) and js
 ## Arriving by torpedo
 - `G.arrive({outdoor})` at the top of a mission's `start()`: a torpedo stands where the player starts, leaks light, bursts open, and the robot stands up in control after 3 seconds. Any key skips. `outdoor:true` is for planets. The mission's own `update` begins when the player has control.
 - `js/torpedo.js` is the torpedo by itself and needs only three.js; its first lines show how to use it elsewhere. `ships/torpedo_burst.js` holds the pieces and their motion at 30 frames a second, made by `tools/physika/torpedo.py`. `test/torp.mjs in|out` takes pictures.
+
+## Start screen
+- `js/start.js` is the screen, `js/title3d.js` the steel title. The top of start.js says how they join the game: `game.start.open()` (called by `title()`), `close()`, `leave(fn)`.
+- The menu is whatever buttons are in `#menu nav`, in order; a `<small>` inside a button is its description and class `hot` marks the first choice. Anything that takes over the screen without going through `begin()` or the repair yard must call `game.start.close()` first.
+- The title's letters come from Rajdhani Bold: `python3 tools/title_glyphs.py font.woff2 "LETTERS"`, pasted into title3d.js.
+- `test/start.mjs <quality> <seconds,...> <width> <height>` takes pictures, `test/start_use.mjs` works the menu with the keyboard.

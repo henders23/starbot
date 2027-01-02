@@ -62,7 +62,7 @@ export class Garage{
     const end=()=>{d=null;cv.classList.remove('drag');};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);this.held=()=>!!d;
     cv.addEventListener('wheel',e=>{if(this.on)this.zoom=clamp(this.zoom*(e.deltaY>0?1.09:.92),.6,1.45);},{passive:true});
     addEventListener('keydown',e=>{if(!this.on)return;if(e.code==='Escape'){e.stopPropagation();this.sel==='all'?this.close():this.pick('all');}const i=SYSTEMS.findIndex(s=>s.id===this.sel);if(e.code==='ArrowRight'||e.code==='ArrowDown')this.pick(SYSTEMS[(i+1)%6].id);if(e.code==='ArrowLeft'||e.code==='ArrowUp')this.pick(SYSTEMS[(i+5+(i<0))%6].id);});}
-  open(done){const G=this.G;if(this.on)return;this.done=done;this.on=true;G.state='garage';for(const i of['menu','over','pause','perks','hud'])document.getElementById(i).hidden=true;document.body.className='yard';this.root.hidden=false;document.exitPointerLock?.();
+  open(done){const G=this.G;if(this.on)return;G.start?.close();this.done=done;this.on=true;G.state='garage';for(const i of['menu','over','pause','perks','hud'])document.getElementById(i).hidden=true;document.body.className='yard';this.root.hidden=false;document.exitPointerLock?.();
     const Y=this.yard&&this.q===G.g.qn?this.yard:null;if(!Y){this.yard?.dispose?.();this.yard=new Yard(G);this.q=G.g.qn;}const s=this.yard.scene;
     // the game's robots, particles, sun and sky move into the yard while it is open
     this.back=[...Object.values(G.bots.k).flatMap(k=>k.list),G.fx.mesh,G.fx.dec,...G.fx.lights,G.sun,G.sun.target,G.skyG];s.add(...this.back);this.gear.move(s);G.fx.clear();this.yard.w.grid.use();
