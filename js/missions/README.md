@@ -62,6 +62,7 @@ A Capture at any place without its own mission plays `remix` (places.js): three 
 - Crowds that fight: `Crowd` in js/crowd.js (not the seated one in arena.js) draws a couple of hundred robots that walk, stare, cheer, flee, charge the player and turn into real enemies when they get close. Explosions, bullets and the railgun hit them. Options at the top of the file; js/trojan.js uses most of them.
 - Camera moves: set `G.cin = (camera, rdt) => {...}` and set it back to null.
 - Robot allies, turrets and giant set pieces: keep them in your own file and say so at its top, so other missions can use them.
+- The captured star and melting walls: js/star.js (`Star`, `Melt`; how to use them is at the top of the file). js/missions/heist.js uses both. Test: `node test/heist.mjs normal 0 600` plays the heist by itself; the second number is the checkpoint.
 
 ## Robots that get back up, and walls that blow out
 

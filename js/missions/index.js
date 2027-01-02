@@ -18,6 +18,7 @@ const LIST=[
   {id:'trojan',quick:['Trojan Horse','Ride in as scrap, burst out in their hangar'],type:'trojan',file:()=>import('./trojan.js')},
   {id:'kaiju',quick:['Kaiju rampage','You are the giant. Flatten a whole city'],type:'kaiju',file:()=>import('./kaiju.js')},
   {id:'gladiator',quick:['Gladiator','Dropped unarmed in a pit. Win the crowd and it throws you guns'],type:'arena',file:()=>import('./gladiator.js')},
+  {id:'heist',quick:['Bank heist','Crack the vault, then carry a star out of it'],type:'heist',file:()=>import('./heist.js')},
   {id:'dinos',quick:['Dinosaur pit', 'A raptor pack, the Ram and the Tyrant'],file:()=>import('./dinos.js')},
   {id:'franken',quick:['Patchwork','Kill the captain. Then burn what it is rebuilding itself from'],type:'franken',file:()=>import('./franken.js')},
   {id:'raid',type:'raid',def:raid},
