@@ -1,7 +1,7 @@
 // The galactic war map: 3D scene, labels, mission panel and deck maps. Rules live in data.js.
 // It draws with the game's renderer and is driven by js/war.js: `H` is what the game offers it (see War.host).
 import * as T from '../vendor/three.module.min.js';
-import {built,canPlay,baseUp,TYPES,words,GUNS,DEF,SECTORS,NODE,TOTAL,xpFor,secOpen,status,typesOf,cuts,win,onPlanet} from './data.js';
+import {built,canPlay,baseUp,TYPES,words,GUNS,DEF,SECTORS,NODE,TOTAL,xpFor,secOpen,status,seen,typesOf,cuts,win,onPlanet} from './data.js';
 import {TEX,GLOW,loadTex,V,cl,still,hash,NOISE,pts,spr,FL,flow,MATS,mat,TINT,ss} from './kit.js';
 import {makeGalaxy,LY} from './galaxy.js';
 import {ground,BIOME,skyFrag} from './ground.js';
@@ -15,6 +15,7 @@ import {CSS,HTML} from './page.js';
 import {fontsReady} from './fonts.js';
 import {starbase} from './ships/starbase.js';
 import {makeJump} from './jump.js';
+import {WHY,RAID_WHY,PREMISE} from './why.js';
 export async function makeMap(H){await fontsReady;
 const host=document.createElement('section'),root=host.attachShadow({mode:'open'});host.hidden=true;host.setAttribute('aria-label','Galactic war map');root.innerHTML=`<style>${CSS}</style>${HTML}`;document.body.append(host);
 const $=i=>root.getElementById(i),num=n=>n.toLocaleString('en-US');
@@ -83,7 +84,7 @@ function aim(){const w=innerWidth,h=innerHeight,pw=panW(),ph=panH();W.off=pw/2;W
   else if(o)orbit(o.p,Math.max(o.size*.62/(f*asp),o.size*.42/f)*1.12,.1,.3);
   aimGal();}
 // the galaxy: all of it, or one sector seen from outside with the core behind it
-function aimGal(){if(!gal)return;const w=innerWidth,h=innerHeight,L=foc<0?gal.nodes:gal.nodes.filter(n=>n.q.sec===foc),hb=foc<0?null:gal.hubs[foc],c=L.reduce((a,n)=>a.add(n.p),V()).divideScalar(L.length),top=(sel?120:$('top').offsetHeight)+22,bot=(sel||$('foot').hidden?110:h-$('foot').getBoundingClientRect().top)+50,sd=w<700?34:84;if(hb)c.lerp(hb.p,.5);else c.set(0,4,-14);const pts0=foc<0?gal.hubs.flatMap(h=>Array.from({length:12},(_,i)=>V(Math.cos(i*.5236)*h.R*.86,0,Math.sin(i*.5236)*h.R*.86).add(h.p))):L.map(n=>n.p);
+function aimGal(){if(!gal)return;const w=innerWidth,h=innerHeight,L=gal.nodes.filter(n=>foc<0||n.q.sec===foc),hb=foc<0?null:gal.hubs[foc],c=L.reduce((a,n)=>a.add(n.p),V()).divideScalar(L.length),top=(sel?120:$('top').offsetHeight)+22,bot=(sel||$('foot').hidden?110:h-$('foot').getBoundingClientRect().top)+50,sd=w<700?34:84;if(hb)c.lerp(hb.p,.5);else c.set(0,4,-14);const pts0=foc<0?gal.hubs.flatMap(h=>Array.from({length:12},(_,i)=>V(Math.cos(i*.5236)*h.R*.86,0,Math.sin(i*.5236)*h.R*.86).add(h.p))):L.map(n=>n.p);
   const y=(foc<0?.06:[-.35,.15,-.85][foc])+gy,p=cl((foc<0?.62:[.5,.5,.5][foc])+gp,.1,1.5),q=cam.clone();q.clearViewOffset();q.fov=34;q.aspect=w/h;q.updateProjectionMatrix();Wg.t.copy(c);const dir=V(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)),s=V();
   for(let d=34;d<720;d+=4){q.position.copy(c).addScaledVector(dir,d);q.lookAt(c);q.updateMatrixWorld();let x0=9,x1=-9,y0=9,y1=-9;for(const n of pts0){s.copy(n).project(q);if(s.z>1){x0=-9;continue;}x0=Math.min(x0,s.x);x1=Math.max(x1,s.x);y0=Math.min(y0,s.y);y1=Math.max(y1,s.y);}if((x1-x0)/2*w<w-sd*2&&(y1-y0)/2*h<h-top-bot){Wg.off=(x0+x1)/4*w;Wg.offY=-(y0+y1)/4*h-(top-bot)/2;Wg.p.copy(c).addScaledVector(dir,d*gz);break;}}}
 // flying in and out. One long zoom through both pictures, which hand over where the ship looks the same in each
@@ -134,17 +135,20 @@ function partsUI(P){if(onPlanet(sel)||!BREAKS(sel)||status(S,sel)==='wrecked')re
 // ---- interface ----
 const HULLN={frigate:'Frigate',freighter:'Freighter',carrier:'Carrier',platform:'Gun platform',station:'Station',gate:'Gate station',cruiser:'Flagship',knife:'Flagship',crown:'Flagship',train:'Convoy',ring:'Ring station',kraken:'Your own ship',walker:'War machine'},NODECK=/arena|goliath|kaiju|train/,km=l=>l===400?'400 m tall':l<1000?l+' m long':(l/1000).toFixed(1)+' km long';
 const SAY={open:q=>typesOf(S,q).map(t=>TYPES[t].n).join(' or '),raid:q=>`Counterattack, ${S.raid[q.id]} ${S.raid[q.id]===1?'mission':'missions'} left`,mine:q=>'In your fleet',done:()=>'Cleared',wrecked:()=>'Destroyed',soon:()=>'Not built yet',fallen:q=>S.best?.[q.id]?`Fell, ${num(S.best[q.id])} destroyed`:'Fallen',locked:q=>'Not reached yet'};
-function labels(){const L=$('labels');L.replaceChildren();for(const o of gal.nodes){const b=document.createElement('button'),st=status(S,o.q);b.className=st;b.innerHTML=icon(typesOf(S,o.q)[0])+`<span>${o.q.name}<small>${SAY[st](o.q)}</small></span>`;b.setAttribute('aria-label',`${o.q.name}, ${SAY[st](o.q)}`);b.onclick=()=>pick(o.q);L.append(b);o.b=b;o.bw=0;o.hot=st==='open'||st==='raid';}
-  for(const h of gal.hubs){const b=document.createElement('button'),s=SECTORS[h.i],w=s.nodes.filter(q=>S.seen[q.id]).length,d=S.seen[s.nodes.find(q=>q.flag).id],op=secOpen(S,h.i);b.className='gal'+(op?'':' shut');b.innerHTML=`<span><i>Act ${WORD[h.i]}</i>${s.name}<small>${!op?'Take the last flagship to get here':d?'Yours':`${w} of ${s.nodes.length} won, ${ready(h.i)} ready`}</small></span>`;b.onclick=()=>look(h.i);L.append(b);h.b=b;h.bw=0;h.hub=true;}}
+function labels(){const L=$('labels');L.replaceChildren();for(const o of gal.nodes){o.b=null;if(!o.on)continue;const b=document.createElement('button'),st=status(S,o.q);b.className=st;b.innerHTML=icon(typesOf(S,o.q)[0])+`<span>${o.q.name}<small>${SAY[st](o.q)}</small></span>`;b.setAttribute('aria-label',`${o.q.name}, ${SAY[st](o.q)}`);b.onclick=()=>pick(o.q);L.append(b);o.b=b;o.bw=0;o.hot=st==='open'||st==='raid';}
+  for(const h of gal.hubs){const b=document.createElement('button'),s=SECTORS[h.i],w=s.nodes.filter(q=>S.seen[q.id]).length,d=S.seen[s.nodes.find(q=>q.flag).id],op=secOpen(S,h.i);b.className='gal'+(op?'':' shut');b.innerHTML=`<span><i>Act ${WORD[h.i]}</i>${s.name}<small>${!op?'Take the last flagship to get here':d?'Yours':`${w} won, ${ready(h.i)} ready`}</small></span>`;b.onclick=()=>look(h.i);L.append(b);h.b=b;h.bw=0;h.hub=true;}}
 const WORD=['one','two','three'];
 const ready=i=>SECTORS[i].nodes.filter(q=>/open|raid/.test(status(S,q))).length,front=()=>secOpen(S,2)?2:secOpen(S,1)?1:0;
-function look(i){if(jump?.on||fin)return;auto=0;lag=3.6;foc=i;gy=gp=0;gz=1;ui();}
+const why=(q,t)=>S.raid[q.id]?RAID_WHY[q.id]||RAID_WHY.any:WHY[q.id]?.[t];
+// the one-line story, shown the first time the map opens
+function hush(){auto=0;if(tale){tale=false;say();bars(false);}}
+function look(i){if(jump?.on||fin)return;hush();lag=3.6;foc=i;gy=gp=0;gz=1;ui();}
 function head(){const mk=(h,i,l)=>{const b=document.createElement('button');b.innerHTML=h;b.setAttribute('aria-pressed',foc===i);b.setAttribute('aria-label',l);b.onclick=()=>look(i);return b;};$('secs').replaceChildren(mk('All',-1,'All three galaxies'),...SECTORS.map((s,i)=>mk(`${i+1}<span>&ensp;${s.name}</span>`,i,`Act ${WORD[i]}, ${s.name}, ${ready(i)} missions ready`)));
   const won=Object.keys(S.seen).length;$('stats').innerHTML=`<div><b>${num(H.xp())}</b>XP</div><div><b>${won}/${TOTAL}</b>Missions</div><div><b>${Object.keys(S.ships).length}</b>Ships</div>`;
   const i=foc<0?front():foc,D4=Object.entries(DEF).filter(([k])=>built(SECTORS[i].nodes.find(q=>q.cut===k))),f=SECTORS[i].nodes.find(q=>q.flag),c=cuts(S,i),d=!!S.seen[f.id];$('footT').textContent=d?`${SECTORS[i].name} is yours`:!secOpen(S,i)?`Capture the flagship in ${SECTORS[i-1].name} to get here`:D4.length===c.length?`${SECTORS[i].name}: ${f.name} has no defences left`:`${SECTORS[i].name}: what still protects ${f.name}`;
-  $('def').innerHTML=D4.map(([k,[n,t]])=>{const q=SECTORS[i].nodes.find(q=>q.cut===k);return`<span class="${c.includes(k)||d?'cut':''}"><b>${n}</b><i>: ${q.name}</i></span>`;}).join('');$('bYard').textContent=H.points()?`Repair yard (${H.points()})`:'Repair yard';}
+  $('def').innerHTML=D4.map(([k,[n,t]])=>{const q=SECTORS[i].nodes.find(q=>q.cut===k);return`<span class="${c.includes(k)||d?'cut':''}"><b>${n}</b>${seen(S,q)?`<i>: ${q.name}</i>`:''}</span>`;}).join('');$('bYard').textContent=H.points()?`Repair yard (${H.points()})`:'Repair yard';}
 function enter(q){mend();closeDeck();sel=q;room=null;deck=null;const ts=typesOf(S,q);if(!ts.includes(type)||!canPlay(S,q,type))type=ts.find(t=>canPlay(S,q,t))||ts[0];fleet=false;yaw=pit=0;zoom=1;build();}
-function pick(q){if(busy||trip||launch?.on||jump?.on||fin)return;auto=0;const was=sel;enter(q);ui();if(was){snap=true;return;}$('pan').classList.add('wait');$('pan').scrollTop=0;travel(1,()=>{C.p.copy(W.p);C.t.copy(W.t);C.off=W.off;C.offY=W.offY;$('pan').classList.remove('wait');});}
+function pick(q){if(busy||trip||launch?.on||jump?.on||fin)return;hush();const was=sel;enter(q);ui();if(was){snap=true;return;}$('pan').classList.add('wait');$('pan').scrollTop=0;travel(1,()=>{C.p.copy(W.p);C.t.copy(W.t);C.off=W.off;C.offY=W.offY;$('pan').classList.remove('wait');});}
 function leave(after){const go=()=>{sel=null;foc=-1;gy=gp=0;gz=1;fleet=false;deck=null;closeDeck();yaw=pit=0;zoom=1;Cg.p.copy(Wg.p);Cg.t.copy(Wg.t);Cg.off=Wg.off;Cg.offY=Wg.offY;scene.remove(world);world=new T.Group();scene.add(world);nodes=[];site=null;$('pan').classList.remove('wait');ui();};mend();if(deck){deck=null;closeDeck();}if(!sel){go();after?.();return;}foc=sel.sec;const k=foc;$('marks').replaceChildren();pins=[];$('pan').classList.add('wait');$('pan').hidden=true;travel(-1,()=>{go();foc=k;ui();Cg.p.copy(Wg.p);Cg.t.copy(Wg.t);Cg.off=Wg.off;Cg.offY=Wg.offY;after?.();});}
 function shut(){if(trip||launch?.on||jump?.on||fin)return;if(sel)leave();else{fleet=false;ui();}}
 // numbered pins on the real ship, matching the list of aims
@@ -161,7 +165,7 @@ function shipUI(P){const q=sel,st=status(S,q),t=words(q,type,st==='raid'),can=(s
   else pay.push(['Ship','Keep it for good'],['If you wait',`Lost after ${S.raid[q.id]} more ${S.raid[q.id]===1?'mission':'missions'}`]);
   const best=S.best?.[q.id];if(best)pay.push(['Your best',`${num(best)} destroyed`]);
   P.innerHTML=`<button id="x" aria-label="Back to the galaxy">×</button><div><h2>${q.name}</h2><p class="wh">${onPlanet(q)?BIOME[q.biome].n:`${HULLN[q.hull]}, ${km(q.len)}`}. ${far(q)} light years away.</p></div>${segs()}
-   <div id="aim"><h3>${t.n}</h3><strong>${t.goal}</strong></div>
+   <div id="aim"><h3>${t.n}</h3><strong>${t.goal}</strong>${why(q,type)?`<p id="why">${why(q,type).why}</p>`:''}</div>
    <ol id="stops">${aims().map((a,i)=>`<li><b class="n">${i+1}</b><div><strong>${a.n}</strong></div><span>${a.x}.</span></li>`).join('')}</ol>
    <dl>${pay.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
    <div id="go">${can?'<button id="bGo" class="hot w">Launch</button>':st==='locked'?`<p class="w">${!secOpen(S,q.sec)?`You get to ${SECTORS[q.sec].name} by taking the last flagship.`:'To get here, finish '+q.from.map(f=>NODE[f].name).join(' or ')+'.'}</p>`:!ok?`<p class="w" id="soon"><b>Not built yet.</b> ${q.types.some(t=>canPlay(S,q,t))?'Pick the other approach to play here now.':'The routes past it are open, so carry on to the next place.'}</p>`:`<p class="w">${SAY2[st]}</p><button id="bGo" class="w">Launch again for half the XP</button>`}${noDeck()?'':'<button id="bDeck" class="bone w">Open deck map</button>'}</div>
@@ -172,7 +176,7 @@ function deckUI(P){const d=dk.d,rt=dk.d.route(type),stops=rt.stops;P.innerHTML=`
    <div class="seg" role="group" aria-label="Deck">${[['All',-1],['Upper',0],['Main',1],['Lower',2]].map(([n,k])=>`<button data-d="${k}" aria-pressed="${deck.n===k}">${n}</button>`).join('')}</div><div id="room" aria-live="polite" ${room?'':'hidden'}>${room?`<h3>${ROOM[room.k][0]}</h3><p>${ROOM[room.k][1]}</p>`:''}</div>
    ${H.rooms(sel,type)?'':`<h3>${type==='defend'?'They come in along every red line':type==='maze'?'The spider is the red light behind you':'Your way through'}</h3><ol id="stops">${stops.map((r,i)=>`<li><b class="n">${stops.indexOf(r)+1}</b><div><strong>${stops.indexOf(r)<i?'Back to your cut':stopName(r)}</strong><em>${DECKS[r.deck]}</em></div><span>${stops.indexOf(r)<i?'Leave the way you came, if it is still clear.':stopText(r)}${ROOM[r.k][2]?' A version of this room is already in the game.':''}</span></li>`).join('')}</ol>`}<div id="go"><button id="bBack" class="bone w">Back to the mission</button></div>`;
   bindSeg(P);P.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{deck.n=+b.dataset.d;zoom=1;ui();paintDeck();});$('bBack').onclick=()=>{deck=null;closeDeck();yaw=pit=0;zoom=1;ui();P.scrollTop=0;};}
-function fleetUI(P){const sh=Object.keys(S.ships).map(i=>NODE[i]);P.innerHTML=`<button id="x" aria-label="Close">×</button><h2>Fleet and guns</h2><p>Ships and guns last the whole campaign. Experience buys upgrades in the repair yard.</p><h3>Ships you hold</h3>${sh.length?`<dl>${sh.map(q=>`<dt>${q.name}</dt><dd>${q.ship?`${q.ship[0]}. ${q.ship[1]}.`:'Flagship. It carries you to the next galaxy.'}${S.raid[q.id]?' <b style="color:var(--hot)">Under attack.</b>':''}</dd>`).join('')}</dl>`:'<p>None yet. Capture one instead of wrecking it.</p>'}<h3>Guns, ${S.guns.length} of 10</h3><dl>${GUNS.map((g,i)=>{const q=Object.values(NODE).find(q=>q.gun===i);return`<dt style="${S.guns.includes(i)?'color:var(--bone)':''}">${g}</dt><dd>${S.guns.includes(i)?'Yours':`${q.name}, ${SECTORS[q.sec].name}`}</dd>`;}).join('')}</dl>`;}
+function fleetUI(P){const sh=Object.keys(S.ships).map(i=>NODE[i]);P.innerHTML=`<button id="x" aria-label="Close">×</button><h2>Fleet and guns</h2><p>Ships and guns last the whole campaign. Experience buys upgrades in the repair yard.</p><h3>Ships you hold</h3>${sh.length?`<dl>${sh.map(q=>`<dt>${q.name}</dt><dd>${q.ship?`${q.ship[0]}. ${q.ship[1]}.`:'Flagship. It carries you to the next galaxy.'}${S.raid[q.id]?' <b style="color:var(--hot)">Under attack.</b>':''}</dd>`).join('')}</dl>`:'<p>None yet. Capture one instead of wrecking it.</p>'}<h3>Guns, ${S.guns.length} of 10</h3><dl>${GUNS.map((g,i)=>{const q=Object.values(NODE).find(q=>q.gun===i);return`<dt style="${S.guns.includes(i)?'color:var(--bone)':''}">${g}</dt><dd>${S.guns.includes(i)?'Yours':seen(S,q)?`${q.name}, ${SECTORS[q.sec].name}`:'Not found yet'}</dd>`;}).join('')}</dl>`;}
 let tt;function toast(s){const e=$('toast');e.textContent=s;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{e.hidden=true;},5200);}
 // ---- winning a mission ----
 let fx=[],launch=null;const veil=(o,c)=>{$('veil').style.opacity=o<.01?0:o;if(c)$('veil').style.background=c;};
@@ -183,14 +187,14 @@ function blastOff(){if(busy||trip||launch?.on)return;mend();if(deck){deck=null;c
   if(still){veil(1,'#fff');end();return;}
   launch=launch||makeLaunch(R,cam,()=>0);$('skip').hidden=false;const g=o.gnd,a=aims()[0],hit=g?g.arrive.clone():V(...a.p).multiplyScalar(o.size).applyAxisAngle(V(0,1,0),o.yaw),cv=V().copy(W.p).sub(W.t).normalize(),from=g?V(Math.sin(g.cam.y)*.55,.75,Math.cos(g.cam.y)*.55).normalize():V().copy(cv).applyAxisAngle(V(0,1,0),.5).add(V(0,.15,0)).normalize();
   if(!g&&SRC.raider){ray.set(V().copy(hit).addScaledVector(from,o.size*2),V().copy(from).negate());const h=ray.intersectObjects(o.ship.children,true).find(h=>h.object.isMesh);if(h)hit.copy(h.point);}
-  launch.start({q,site:scene,env:scene.environment,size:o.size,hit,from,scale:g?.3:o.size*.016,scale2:.3,ground:g?hit:null,face:g?g.cam.y:0,end});}
+  launch.start({q,site:scene,env:scene.environment,size:o.size,hit,from,scale:g?.3:o.size*.016,scale2:.3,ground:g?hit:null,face:g?g.cam.y:0,end});const w=why(q,t);if(w)say(q.name,w.order[0]+w.order.slice(1).toLowerCase().replace(/slag dock|crown|ironmonger/g,m=>m.replace(/\b./g,c=>c.toUpperCase())),w.why);}
 // white flash: hand over to the mission, or come back if it would not load
-function arrive(){const f=fly;veil(1,'#fff');if(!f.ok&&!f.err)return;fly=null;busy=false;launch?.stop?.();cam.fov=34;cam.near=.05;cam.updateProjectionMatrix();$('skip').hidden=true;
+function arrive(){const f=fly;say();veil(1,'#fff');if(!f.ok&&!f.err)return;fly=null;busy=false;launch?.stop?.();cam.fov=34;cam.near=.05;cam.updateProjectionMatrix();$('skip').hidden=true;
   if(f.err){veil(0);ui();snap=true;toast('The mission did not load. Press Launch to try again.');return;}
   for(const i of['top','foot','acts','labels','pan','brand','toast'])$(i).hidden=true;on=false;rest();H.land(f.q,f.t);const v=$('veil');setTimeout(()=>{v.className='out';veil(0);setTimeout(()=>{v.className='';if(!on)host.hidden=true;},380);},50);}
 // back from a won mission: show what it did to the place, then to the war
 // the end of an act: the flagship's last journey, or the end of the war
-let jump=null,ending=null,fin=null,auto=0,lag=3.6;
+let tale=false,jump=null,ending=null,fin=null,auto=0,lag=3.6;
 const say=(a,b,c)=>{const e=$('act');e.hidden=!a;if(a)e.innerHTML=`<i>${a}</i><b>${b}</b>${c?`<p>${c}</p>`:''}`;};
 let cine=false;const bars=v=>{cine=v;for(const i of['top','foot','acts','labels'])$(i).hidden=v;};
 function actEnd(q,msg){const i=q.sec,s=SECTORS[i];auto=0;bars(true);say(i<2?`Act ${WORD[i]} complete`:'The war is won',i<2?`${s.name} is yours`:'Hullbreaker',s.end);
@@ -199,7 +203,7 @@ function actEnd(q,msg){const i=q.sec,s=SECTORS[i];auto=0;bars(true);say(i<2?`Act
     setTimeout(()=>{if(!on||jump?.on||$('act').hidden)return;say();bars(false);lag=3.6;ui();toast(msg.join(' '));},still?2500:5600);};
   if(still||!SRC.raider){over();return;}ending=clock+3.4;jump=jump||makeJump(R,cam);jump.next={from:i,q,fleet:Object.keys(S.ships),env:gal.g.environment,over};}
 function finish({q,type:t,msg,prev}){const o=nodes[0],last=q.flag&&!prev.seen[q.id];
-  const home=()=>leave(()=>{S=H.S;gal.refresh(S);labels();ui();if(last)actEnd(q,msg);else toast(msg.join(' '));});
+  const home=()=>leave(()=>{const had=gal.nodes.filter(n=>n.on);S=H.S;gal.refresh(S);const fresh=gal.nodes.filter(n=>n.on&&!had.includes(n)).map(n=>n.q.name);if(fresh.length&&!last)msg=[...msg,`New on the map: ${fresh.join(', ').replace(/, ([^,]*)$/,' and $1')}.`];labels();ui();if(last)actEnd(q,msg);else toast(msg.join(' '));});
   if(t==='wreck'&&!onPlanet(q)&&BREAKS(q)&&!still){busy=true;$('pan').hidden=true;aim();snap=true;for(const k of['reactor','guns','engine'])breakShip(k);blast(o);setTimeout(()=>{busy=false;home();},3200);}else if(t==='ram'&&o.base&&!still){busy=true;$('pan').hidden=true;aim();const L=o.size,a=o.ship.position.clone(),z=a.clone().lerp(o.base.position,.9),jet=new T.Sprite(new T.SpriteMaterial({map:GLOW,color:0x8fd8ff,transparent:true,depthWrite:false,blending:T.AdditiveBlending})),axis=V(Math.cos(o.yaw),0,-Math.sin(o.yaw));o.ship.add(jet);jet.position.set(-.5*L,0,0);const q0=o.ship.quaternion.clone(),q1=new T.Quaternion().setFromUnitVectors(axis,o.base.position.clone().normalize()).multiply(q0);let hit=false;
       const boom=()=>{hit=true;o.ship.scale.setScalar(1e-4);o.base.visible=false;for(let i=0;i<3;i++)setTimeout(()=>blast({p:o.g.position.clone().add(z).add(V((i%2-.5)*L*.5*i,(i-1)*L*.2,0)),size:L*(1.9-i*.4)}),i*260);setTimeout(()=>{busy=false;home();},3000);};
       fx.push({t:0,d:3,m:jet,f:(m,k)=>{o.ship.quaternion.slerpQuaternions(q0,q1,Math.min(1,k*3));o.ship.position.lerpVectors(a,z,k*k*k);m.scale.setScalar(L*(.35+.5*k)*(1+Math.random()*.15));if(k>.985&&!hit)boom();}});}else home();}
@@ -212,10 +216,10 @@ view.addEventListener('pointerdown',e=>{if(!on)return;P2.set(e.pointerId,e);dr={
 view.addEventListener('pointermove',e=>{if(!P2.has(e.pointerId))return;P2.set(e.pointerId,e);if(P2.size===2){const[a,b]=[...P2.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pin){if(sel)zoom=cl(zoom*pin/d,.35,1.6);else gz=cl(gz*pin/d,.25,1.5);}pin=d;moved=9;aim();return;}const dx=e.clientX-dr.x,dy=e.clientY-dr.y;moved+=Math.abs(dx)+Math.abs(dy);dr={x:e.clientX,y:e.clientY};if(sel){yaw-=dx*.006;pit=cl(pit+dy*.005,-.9,.9);}else{gy-=dx*.005;gp=cl(gp+dy*.004,-.5,.9);}aim();});
 const up=e=>{if(!P2.delete(e.pointerId))return;pin=0;if(e.type==='pointerup'&&moved<6)tap(e);};view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
 view.addEventListener('wheel',e=>{if(!on)return;e.preventDefault();if(sel)zoom=cl(zoom*Math.exp(e.deltaY*.001),.35,1.6);else gz=cl(gz*Math.exp(e.deltaY*.001),.25,1.5);aim();},{passive:false});
-function tap(e){if(busy)return;ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
+function tap(e){if(tale){auto=clock;return;}if(busy)return;ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
   if(dk){for(let k=0;k<3;k++){if(deck.n>=0&&deck.n!==k)continue;const{im}=dk.plates[k];im.computeBoundingSphere();}const h=ray.intersectObjects(dk.plates.filter((_,k)=>deck.n<0||deck.n===k).map(p=>p.im))[0];room=h?h.object.userData.rooms[h.instanceId]:null;ui();paintDeck();if(room)$('pan').scrollTop=0;return;}
-  if(sel||trip)return;let b=null,bd=26;for(const o of gal.nodes){v.copy(o.p).project(cam);if(v.z>1)continue;const d=Math.hypot((v.x+1)/2*innerWidth-e.clientX,(1-v.y)/2*innerHeight-e.clientY);if(d<bd){bd=d;b=o;}}if(b)pick(b.q);}
-addEventListener('keydown',e=>{if(!on||e.repeat)return;if(jump?.on){if(e.key==='Escape'||e.key===' '){e.preventDefault();jump.skip();}return;}if(launch?.on&&!launch.done()&&(e.key==='Escape'||e.key===' ')){e.preventDefault();launch.jump();return;}if(e.key==='Escape'){if(deck)$('bBack')?.click();else if(sel||fleet)shut();}});
+  if(sel||trip)return;let b=null,bd=26;for(const o of gal.nodes){if(!o.on)continue;v.copy(o.p).project(cam);if(v.z>1)continue;const d=Math.hypot((v.x+1)/2*innerWidth-e.clientX,(1-v.y)/2*innerHeight-e.clientY);if(d<bd){bd=d;b=o;}}if(b)pick(b.q);}
+addEventListener('keydown',e=>{if(!on||e.repeat)return;if(tale){auto=clock;return;}if(jump?.on){if(e.key==='Escape'||e.key===' '){e.preventDefault();jump.skip();}return;}if(launch?.on&&!launch.done()&&(e.key==='Escape'||e.key===' ')){e.preventDefault();launch.jump();return;}if(e.key==='Escape'){if(deck)$('bBack')?.click();else if(sel||fleet)shut();}});
 $('bOut').onclick=shut;$('skip').onclick=()=>jump?.on?jump.skip():launch?.jump();$('bFleet').onclick=()=>{fleet=!fleet;ui();};const quiet_=()=>busy||trip||launch?.on||jump?.on||fin;
 $('bYard').onclick=()=>{if(!quiet_())H.yard();};$('bTitle').onclick=()=>{if(!quiet_())H.title();};
 let sure=0;$('bNew').onclick=()=>{if(quiet_())return;const b=$('bNew');if(!sure){b.textContent='Lose all progress on the map?';sure=setTimeout(()=>{sure=0;b.textContent='Start over';},4000);return;}clearTimeout(sure);sure=0;b.textContent='Start over';H.restart();S=H.S;fleet=false;foc=-1;auto=clock+2.6;gal.refresh(S);labels();ui();toast('A fresh war. Your robot keeps its experience and upgrades.');};
@@ -264,10 +268,10 @@ function rest(){rt?.dispose();rt=null;const tex=m=>{for(const k of['map','normal
 const s_=sun.shadow,c_=s_.camera;s_.mapSize.setScalar(H.low()?1024:2048);c_.left=c_.bottom=-26;c_.right=c_.top=26;c_.near=1;c_.far=150;s_.bias=-.0006;s_.normalBias=.05;
 await Promise.all([loadTex(),loadHulls()]);gal=makeGalaxy();gal.refresh(S,true);
 borrow(()=>{setting(NODE.tin);gal.g.environment=scene.environment;scene.environment=null;envKey=null;});tw=tall();bot().catch(()=>{});
-const calm=()=>{if(jump?.on)jump.stop();ending=fin=null;auto=0;lag=3.6;say();bars(false);$('skip').hidden=true;};
+const calm=()=>{if(jump?.on)jump.stop();ending=fin=null;tale=false;auto=0;lag=3.6;say();bars(false);$('skip').hidden=true;};
 return{root,get state(){return{sel,type,busy,trip:!!trip,fly:!!fly,launch:launch?.t,jump:jump?.on?jump.t:null,act:!$('act').hidden,foc};},idle:()=>!trip&&!busy&&!launch?.on&&!ending&&!jump?.on,NODE,pick,look,go:blastOff,
   // r is the mission just played ({q,won,prev,msg}), or nothing when coming from the title screen
   show(r){on=true;calm();host.hidden=false;veil(0);busy=false;fly=null;$('toast').hidden=true;S=r?.won?r.prev:H.S;fleet=false;deck=null;cam.fov=34;gal.refresh(S,true);labels();tw=tall();cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.shadowMap.needsUpdate=true;
-    if(!r){mend();closeDeck();if(sel)scene.remove(world);sel=null;nodes=[];site=null;foc=-1;ui();snap=true;auto=still?0:clock+2.6;return;}
+    if(!r){mend();closeDeck();if(sel)scene.remove(world);sel=null;nodes=[];site=null;foc=-1;ui();snap=true;auto=still?0:clock+2.6;if(!Object.keys(S.seen).length&&!still){tale=true;auto=clock+6.5;bars(true);say('Act one',SECTORS[0].name,PREMISE);}return;}
     type=r.type||type;borrow(()=>enter(r.q));if(r.won){if(r.type)type=r.type;ui();$('pan').hidden=true;$('marks').replaceChildren();pins=[];aim();snap=true;finish(r);}else{ui();snap=true;toast('Nothing lost. Try again, or take another route.');}},
   hide(){on=false;calm();host.hidden=true;veil(0);rest();},tick:dt=>borrow(()=>frame(dt)),draw:render};}
