@@ -70,6 +70,8 @@ const KIND={
     return{p,J:{body:['',0,0,0],wheel:['body',0,0,0]},kind:'wheel',spin:{}};}};
 export const SCALE={hero:1.08,trooper:1,hunter:1.05,reaper:1.14,heavy:1.42,crusher:1.5,foreman:2.25,marauder:2.5,dread:1.35,grinder:1,wasp:1};
 const CAP={hero:14,foreman:2,marauder:2,dread:2,crusher:10,grinder:10,wasp:10,heavy:14};
+// other modules add their own machines; kind:'craft' is posed by its owner
+export const addKind=(n,build,cap,scale=1)=>{KIND[n]=build;CAP[n]=cap;SCALE[n]=scale;};
 
 // One InstancedMesh per body part, shared by every robot of that kind and by blown-off parts.
 export class Bots{
@@ -102,7 +104,7 @@ const s1=new THREE.Vector3(),t1=new THREE.Vector3(),p1=new THREE.Vector3(),z1=ne
 
 /* st: {x,y,z,yaw,vx,vz,aim,tilt 0..1,tx,tz (tilt direction),air,recoil,crouch,flail,swing,spin,roll,curl,sink} */
 export function pose(r,st,dt){
-  r.flash=Math.max(0,r.flash-dt*9);const k=r.k.kind;
+  r.flash=Math.max(0,r.flash-dt*9);const k=r.k.kind;if(k==='craft')return;
   if(k==='walker')return poseWalker(r,st,dt);if(k==='wheel')return poseWheel(r,st,dt);if(k==='drone')return poseDrone(r,st,dt);
   const o=r.o,sc=SCALE[r.n],d=r.k.d,hero=r.n==='hero',big=d.big,reap=d.blades,mech=d.mech;
   const sy=Math.sin(st.yaw),cy=Math.cos(st.yaw),lf=(st.vx*sy+st.vz*cy)/sc,ls=(st.vx*cy-st.vz*sy)/sc,sp=Math.hypot(lf,ls),tilt=st.tilt||0;
