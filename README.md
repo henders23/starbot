@@ -71,6 +71,7 @@ js/hud.js is the in-game display (it builds its own elements inside #hud) and js
   - In the map function, `w.ready = game => { w.ship = new Ship(w,'raider',{len:620,keep:'aft'}) }`. The bow points along +x.
   - `ship.snap('guns'|'reactor'|'engine',{keep,thrust})` breaks the ship across. `ship.breakOff(name)` takes one side part: `wingL`, `wingR` on the raider, `podL`, `podR` on the escort; the `SIDE` table lists the rest. `ship.punch(x,y,z,r)` opens a hole. `ship.blow(x,y,z)` destroys everything.
   - `shatterRoom(w,room,ship.root)` and `ship.addRoom(room,pieces,section)` make a room you can walk in tear open and drift away with its section.
+  - `ship.grip(points, radius, depth)` bends the plating under something that squeezes the ship, such as a tentacle. `points` is its centre line in the world, close to the hull. Call it again with the same array and a new depth whenever you like. Call `ship.gripPrep([[points, radius], ...])` while loading: eleven paths take about half a second. `test/grip.mjs` takes pictures.
 - `js/space.js` is flight outside the ship and `Target`, a ship part that can be shot. It does nothing in missions without `w.ship`.
 - `js/wreck.js` is the worked example, the "Wreck the warship" mission.
 - `ships/*_break.js` hold the big break-ups, worked out in advance with Physika: `tools/physika/pieces.mjs` writes the pieces, `bake.py` runs the physics. The game only plays them back.
@@ -95,6 +96,11 @@ The player is the giant: the robot stays its normal size and the city is a minia
 - `ships/starbase_break.js` is the crash, worked out in advance with Physika by `tools/physika/ram.py`.
 - `tools/starbase_lite.mjs` writes a small copy of the starbase for the war map.
 - Tests: `wedge.mjs` checks the player can always fly free of the hull. `wbot.mjs normal 0 260 ram [frigate:680]` plays it, `rams.mjs` and `ram.mjs` take pictures of the mission and of the crash.
+
+
+## The Kraken
+`js/missions/kraken.js` is the mission (`game.play('kraken')`, retry points 1 gun deck, 2 hold, 3 reactor, 4 outside, 5 the eye). `js/kraken.js` is the machine: a body with one great eye, eleven arms made of armoured links, and a body that comes apart in pieces at the end. The top of the file says how to place it, make an arm reach in through a hole or wind one round something, and blow an arm off at its joint. All links share a few instanced meshes, so a screen full of arms is a handful of draw calls.
+`node test/kraken.mjs [quality] [letters]` takes staged pictures of each act. `node test/kbot.mjs [easy|normal|hard] [retry point] [seconds] [1: cannot die]` plays it without drawing.
 
 ## David and Goliath, walking machines and the city
 A tower in the enemy capital stands up and walks. You break two of its legs, climb its back while it tries to shake you off, wreck its balance and its heart from inside, and jump as it falls. `js/missions/goliath.js` is the definition, `js/goliath/map.js` the four places, `js/goliath/hull.js` the machine's shapes, `js/goliath/script.js` what happens. It opens the place "Tall Order" on the war map.
