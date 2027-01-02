@@ -5,6 +5,14 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 - js/actors.js: player, weapons (GUNS), enemy types (TYPE) and AI
 - js/combat.js: where shots land, limbs coming off, staggering, knockdowns and crawling
 - js/squad.js: enemy squads, cover, flanking, grenades and panic
+- js/edge.js: the spare core (a fatal hit becomes a last chance to get up)
+- js/boot.js: the kick (F), robots as bowling balls, grenades kicked back
+- js/over.js: overdrive, every 20th robot in a combo
+- js/grudge.js: the robot that scrapped you comes back with a name and a bounty
+- js/daily.js: today's job, one scored fight a day with a twist (TWISTS)
+- js/honours.js: ten feats, each with a paint for the robot (HONOURS)
+- js/photos.js: pictures of the best moments, `G.photos.want(score, caption, delay)`
+- test/blind.mjs and test/scenes/: film the same fight in two versions of the game and shuffle them for a blind comparison
 - js/arsenal.js: railgun, saw blades, gravity gun, black hole, hacking darts, party bombs
 - js/hazards.js: fire, arcs, cryo, loose missiles, gravity failure. js/comedy.js: silly deaths
 - js/missions.js: capture (three rooms, three bosses), survival and weapons playground scripts, upgrades

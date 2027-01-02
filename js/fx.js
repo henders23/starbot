@@ -13,15 +13,15 @@ export class Fx{
     g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
     const a=(n,s)=>{const t=new THREE.InstancedBufferAttribute(new Float32Array(this.cap*s),s);t.setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,t);return t;};
     this.aP=a('iP',4);this.aC=a('iC',4);this.aV=a('iV',4);
-    this.mat=new THREE.ShaderMaterial({uniforms:{uLG:U.uLG,uLGR:U.uLGR,uDay:U.uDay,uClr:U.uClr},transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,side:THREE.DoubleSide,
-      vertexShader:`attribute vec4 iP,iC,iV;varying vec2 q;varying vec4 c;varying float ty;varying vec2 e;varying vec3 lt;uniform sampler2D uLG;uniform vec4 uLGR;uniform float uDay,uClr;
+    this.mat=new THREE.ShaderMaterial({uniforms:{uLG:U.uLG,uLGR:U.uLGR,uDay:U.uDay,uClr:U.uClr,uAim:U.uAim},transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,side:THREE.DoubleSide,
+      vertexShader:`attribute vec4 iP,iC,iV;varying vec2 q;varying vec4 c;varying float ty;varying vec2 e;varying vec3 lt;uniform sampler2D uLG;uniform vec4 uLGR;uniform float uDay,uClr,uAim;
         void main(){q=position.xy;c=iC;ty=iV.w;e=iV.yz;lt=vec3(1.);vec3 p=iP.xyz;
         if(ty>1.5&&ty<2.5){p+=vec3(position.x,0.,position.y)*iP.w;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);return;}
         // smoke takes its brightness from the baked room light
         if(ty>.5&&ty<1.5){c.a*=smoothstep(.6,5.5,-(viewMatrix*vec4(p,1.)).z);}if(ty>5.5)c.a*=smoothstep(.5,4.,-(viewMatrix*vec4(p,1.)).z);if(ty>.5&&ty<1.5||ty>5.5)lt=min(texture2D(uLG,(p.xz-uLGR.xy)*uLGR.zw).rgb*mix(1.,.45,smoothstep(3.,12.,p.y)),vec3(5.))*.55+.16+uDay;
         vec4 m=viewMatrix*vec4(p,1.);
         // whatever burns or smokes between you and your target thins out, most of all in the middle of the view
-        if(ty>.5&&ty<1.5||ty>3.5&&ty<4.5||ty>5.5){vec4 sp=projectionMatrix*m;float mid=smoothstep(.75,.1,length(sp.xy/max(sp.w,.1)*vec2(1.,.8))),near=1.-smoothstep(5.,17.,-m.z);c.a*=1.-uClr*near*(.35+.4*mid);if(ty>3.5&&ty<4.5)c.rgb*=1.-uClr*near*.3;}
+        if(ty>.5&&ty<1.5||ty>3.5&&ty<4.5||ty>5.5){vec4 sp=projectionMatrix*m;float mid=smoothstep(.75,.1,length(sp.xy/max(sp.w,.1)*vec2(1.,.8))),near=1.-smoothstep(5.,17.,-m.z);c.a*=1.-uClr*near*(.35+.4*mid);if(ty>3.5&&ty<4.5)c.rgb*=1.-uClr*near*.3;c*=1.-uAim*.45;}
         if(ty>2.5&&ty<3.5){c.a*=mix(1.,smoothstep(.8,3.4,-m.z),uClr);vec3 v=(viewMatrix*vec4(iV.xyz,0.)).xyz;vec3 s=cross(v,m.xyz);s/=max(length(s),1e-4);m.xyz+=v*position.y*.5+s*position.x*iP.w;}
         else{float a=iV.x,cs=cos(a),sn=sin(a),z=iP.w;
           // pull smoke and fireballs a little towards the eye at the same size on screen, so floors and crates do not slice through them
