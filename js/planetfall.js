@@ -72,7 +72,7 @@ export function planetMap(w,op){const id=placeOf(op),C=PLACE[id],R=seeded((op.se
   for(const[t,x,z]of[['crate',33,-9],['crate',33,-10.3],['crate',33.2,9.6],['barrel',35.6,-15],['barrel',35.8,15.4],['ammobox',32.6,-13],['ammobox',32.6,13],['container',66.5,2],['crate',39.5,-18.2],['crate',39.5,18.2],['crate',61,-16.4],['crate',61,16.4],['barrel',67.6,-8],['barrel',67.6,8]])s.one(t,x,z,0,{any:1,y:T1+w.defH(t)});
   for(const[t,x,z]of[['crate',40,-11],['crate',40,11],['barrel',62,-11],['barrel',62,11],['ammobox',61,7],['ammobox',61,-7],['gas',58,-8.4],['gas',42,8.2]])s.one(t,x,z,0,{any:1,y:T2+w.defH(t)});
   // where loose things lie: the deck above ground level, if there is one here
-  w.deck=(x,z)=>x>E[0]&&x<E[2]&&z>E[1]&&z<E[3]?T2:x>54.6&&x<58.6&&Math.abs(z)<17?T2:x>45&&x<54.6&&Math.abs(z)>13&&Math.abs(z)<17?T1+Math.min(10,Math.floor((x-45)/.96)+1)*.48:x>A[0]&&x<A[2]&&z>A[1]&&z<A[3]?T1:x>20.4&&x<=30&&Math.abs(z)<4?Math.min(10,Math.floor((x-20.4)/.96)+1)*.48:0;
+  w.lvl=(x,z)=>x>E[0]&&x<E[2]&&z>E[1]&&z<E[3]?T2:x>54.6&&x<58.6&&Math.abs(z)<17?T2:x>45&&x<54.6&&Math.abs(z)>13&&Math.abs(z)<17?T1+Math.min(10,Math.floor((x-45)/.96)+1)*.48:x>A[0]&&x<A[2]&&z>A[1]&&z<A[3]?T1:x>20.4&&x<=30&&Math.abs(z)<4?Math.min(10,Math.floor((x-20.4)/.96)+1)*.48:0;
   // ---- far away ----
   if(ice){far(w,'spire',hgt,60,92,210,[2.5,11],0xd2e6f0,.18,3);far(w,'icerock',hgt,46,84,140,[1.5,6],0xd2e6f0,.25,8);weather(w,{n:900,box:[30,16,30],wind:[-2.6,-1.5,1.4],col:0xffffff,size:.03,alpha:.85,gust:4});horizon(w,20,330,0xa0d0ff);}
   else{far(w,'rock',hgt,lava?60:34,92,230,[3,lava?13:9],T,.42,4);weather(w,lava?{n:520,box:[30,16,30],wind:[1.4,1.5,.8],col:0xff7a30,size:.03,alpha:.9,gust:3}:{n:420,box:[34,14,34],wind:[4,.1,1.6],col:0xc8b494,size:.02,alpha:.5,gust:5});horizon(w,26,330,lava?0xff7030:0xffb070);}
@@ -167,7 +167,7 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
   S.tracer=(x,y,z,vx,vy,vz,t,s,c,end)=>{if(TR.length<220)TR.push({x,y,z,vx,vy,vz,t,s,c,end});};
   S.puff=(x,y,z,k=1)=>{fx.add(P.FLASH,x,y,z,0,0,0,.14,5*k,9*k,9,5,2);fx.add(P.SMOKE,x,y,z,rnd(-1,1),0,rnd(-1,1),rnd(2,3.4),3*k,9*k,.07,.065,.06,.75,0,.4);};
   // something that lands on (x,z) in t seconds, with a ring on the ground to warn you
-  S.shell=(from,x,z,t,r,dmg,o={})=>{const g=RG.find(q=>!q.visible);if(!g)return;const y=W.deck(x,z)+.08;g.visible=true;g.position.set(x,y,z);g.scale.setScalar(r);FL.push({from,x,y,z,t,T:t,r,dmg,g,...o});};
+  S.shell=(from,x,z,t,r,dmg,o={})=>{const g=RG.find(q=>!q.visible);if(!g)return;const y=W.lvl(x,z)+.08;g.visible=true;g.position.set(x,y,z);g.scale.setScalar(r);FL.push({from,x,y,z,t,T:t,r,dmg,g,...o});};
   const sky=()=>{const p0=p(),a=rnd(6.28),r=rnd(4,20);S.shell([p0.x+rnd(40,80)*(Math.random()<.5?-1:1),rnd(120,160),p0.z+rnd(-60,60)],clamp(p0.x+p0.vx+Math.sin(a)*r,-70,72),clamp(p0.z+p0.vz+Math.cos(a)*r,-35,35),2.3,4.4,48,{big:1});};
   const things=dt=>{for(let i=TR.length-1;i>=0;i--){const s=TR[i];s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;if(s.t<=0){TR.splice(i,1);s.end?.(s.x,s.y,s.z);continue;}fx.streak(s.x,s.y,s.z,s.vx*.05,s.vy*.05,s.vz*.05,s.s,...s.c);}
     for(let i=FL.length-1;i>=0;i--){const s=FL[i];s.t-=dt;const k=clamp(1-s.t/s.T,0,1),[a,b,c]=s.from,arc=s.big?0:Math.sin(k*Math.PI)*14,x=lerp(a,s.x,k),y=lerp(b,s.y,s.big?k:k)+arc,z=lerp(c,s.z,k);s.g.material.opacity=.5+.5*Math.sin(s.t*26);s.g.children[0].scale.setScalar(Math.max(.02,k));
@@ -184,19 +184,19 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
     for(const c of S.col||[])if(Math.random()<dt*5){fx.add(P.SMOKE,c.x+rnd(-8,8),c.y,c.z+rnd(-8,8),rnd(1,3),rnd(9,15),0,rnd(7,10),14,48,.05,.046,.044,.6,0,0);if(Math.random()<.5)fx.add(P.FIRE,c.x+rnd(-14,14),c.y,c.z+rnd(-14,14),0,8,0,1.4,16,26,3,3,3);}};
   // ---- helpers ----
   const cine=(f,cls='cin')=>{S.cls=f&&cls;G.cin=f;G.slowOn=false;for(const k of['cin','pfsky','pfgun'])body.toggle(k,!!f&&k===cls);if(!f){G.camP.set(0,0,0);G.cam.fov=70;}};
-  const supply=(t,near)=>{const q=p(),y=W.deck(q.x,q.z);for(let i=0;i<30;i++){const a=rnd(6.28),r=near?rnd(3,7):rnd(6,15),x=q.x+Math.sin(a)*r,z=q.z+Math.cos(a)*r;if(Math.abs(x)<72&&Math.abs(z)<35&&W.free(x,z)&&Math.abs(W.deck(x,z)-y)<.1){G.pickup(t,x,z);return;}}};
+  const supply=(t,near)=>{const q=p(),y=W.lvl(q.x,q.z);for(let i=0;i<30;i++){const a=rnd(6.28),r=near?rnd(3,7):rnd(6,15),x=q.x+Math.sin(a)*r,z=q.z+Math.cos(a)*r;if(Math.abs(x)<72&&Math.abs(z)<35&&W.free(x,z)&&Math.abs(W.lvl(x,z)-y)<.1){G.pickup(t,x,z);return;}}};
   let mi=0;const kind=()=>C.mix[mi++%C.mix.length];
   const drop=(k=kind())=>{const q=p();for(let i=0;i<30;i++){const a=rnd(6.28),r=rnd(13,32),x=q.x+Math.sin(a)*r,z=q.z+Math.cos(a)*r;if(x>-70&&x<19&&Math.abs(z)<34&&W.free(x,z))return G.spawn(k,x,z,{drop:13+rnd(5)});}};
   const SP1=[[34,-12],[34,12],[36,-16],[36,16],[41,-16.5],[41,16.5],[66.5,-6],[66.5,6],[61.5,-15.5],[61.5,15.5]],SP2=[[41,-9],[41,9],[59,-9.5],[59,9.5],[49,10.5],[49,-10.5],[41,0]];
-  const on=(L,k,hi=3)=>{const q=p(),o=L.filter(([x,z])=>Math.hypot(x-q.x,z-q.z)>7),[x,z]=pick(o.length?o:L);return G.spawn(k,x+rnd(-.5,.5),z+rnd(-.5,.5),{drop:W.deck(x,z)+hi});};
+  const on=(L,k,hi=3)=>{const q=p(),o=L.filter(([x,z])=>Math.hypot(x-q.x,z-q.z)>7),[x,z]=pick(o.length?o:L);return G.spawn(k,x+rnd(-.5,.5),z+rnd(-.5,.5),{drop:W.lvl(x,z)+hi});};
   const clear=()=>G.enemies.forEach((e,i)=>{if(e.alive&&!e.craft)later(i*.07,()=>e.alive&&G.kill(e,rnd(-5,5),6,rnd(-5,5),'hack'));});
-  const put=(x,z,yaw)=>{const q=p();Object.assign(q,{x,z,y:W.deck(x,z),vx:0,vy:0,vz:0,yaw,pitch:0,held:false,hidden:false,dive:null,tilt:0});G.camP.set(0,0,0);};
+  const put=(x,z,yaw)=>{const q=p();Object.assign(q,{x,z,y:W.lvl(x,z),vx:0,vy:0,vz:0,yaw,pitch:0,held:false,hidden:false,dive:null,tilt:0});G.camP.set(0,0,0);};
   const arm=()=>{const q=p();q.give(2);q.give(3);q.swap(2);};
-  const arrow=(x,z)=>[x,W.deck(x,z)+1,z];
+  const arrow=(x,z)=>[x,W.lvl(x,z)+1,z];
   for(const[x,z]of C.flak)S.flak.push(new Flak(G,x,z,S));
 
   // ---- 1: the fall ----
-  const fall=()=>{S.ph='fall';const q=p();S.f={x:-54,y:335,z:0,vx:0,vz:0,T:0,n:0};q.held=true;q.dive={t:.4,land:true};q.tx=1;q.tz=0;q.yaw=HP;G.calm=true;G.sound('dropLoop');ord({icon:'go',head:C.name,text:'Fall through the flak',sub:'Steer with W A S D. Land on a flak gun to crush it'});
+  const fall=()=>{S.ph='fall';const q=p();S.f={x:-54,y:335,z:0,vx:0,vz:0,T:0,n:0};q.held=true;q.dive={t:.4,land:true};q.tx=1;q.tz=0;q.yaw=HP;G.calm=true;G.sound('dropLoop');ord({icon:'go',head:C.name,text:op?.order||'Fall through the flak',sub:'Steer with W A S D. Land on a flak gun to crush it'});
     cine((c,rdt)=>{const f=S.f,k=ss((f.T-1.5)/1.6),g=ss(1-f.y/60);c.fov=lerp(68,80,k);v.set(lerp(f.x+11,f.x-6.2,k),lerp(f.y-5,f.y+lerp(7.5,4,g),k),lerp(f.z+6,f.z,k));c.position.copy(v);c.lookAt(lerp(f.x,f.x+10,k),lerp(f.y+5,f.y-lerp(12,1.5,g),k),lerp(f.z-3,f.z+f.vz*.1,k));},'pfsky');};
   const falling=dt=>{const f=S.f,q=p(),{mx,mz}=G.axes();f.T+=dt;const k=S.skip?3.4:1;f.vx=damp(f.vx,mz*17,2.4,dt);f.vz=damp(f.vz,mx*17,2.4,dt);f.x=clamp(f.x+f.vx*dt,-66,17);f.z=clamp(f.z+f.vz*dt,-31,31);f.y-=27*k*dt;
     Object.assign(q,{x:f.x,z:f.z,y:f.y,vx:0,vy:0,vz:0});q.dive={t:.4,land:true};q.tilt=.85+Math.sin(f.T*3)*.06;q.tx=1;q.tz=f.vz*.03;U.uFog.value.w=base*lerp(1,.3,ss(f.y/200));
