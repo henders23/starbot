@@ -15,7 +15,9 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 - test/blind.mjs and test/scenes/: film the same fight in two versions of the game and shuffle them for a blind comparison
 - js/arsenal.js: railgun, saw blades, gravity gun, black hole, hacking darts, party bombs
 - js/hazards.js: fire, arcs, cryo, loose missiles, gravity failure. js/comedy.js: silly deaths
-- js/missions.js: capture (three rooms, three bosses), survival and weapons playground scripts, upgrades
+- js/capture.js: capture the bridge (bay, foundry power, shielded captain on flagships, the helm); js/boarding.js: what boarders bring to a counterattack (pods through the roof, charges that damage the ship)
+- js/prize.js: the captured ship from outside, turning its guns on its escort
+- js/missions.js: survival and weapons playground scripts, upgrades
 - js/orders.js: mission orders (text, markers, floor arrows, goals and timers); how to use them is at the top of the file. js/greenscreen.js: the green terminal look they are drawn in, after the ASCII/CRT scene in henders23/animation. js/vt323.js: its font (SIL Open Font License, fonts/OFL-VT323.txt)
 - js/levels.js: the two maps. js/world.js: level kit, collision, navigation, destruction
 - js/places/: nine new places, the walkthrough and remixed missions
@@ -50,6 +52,7 @@ Mission type `drop`, played at Big Ugly (scrap), Cold Comfort (ice) and Ember Ga
 - Reusable parts: `SkyShip` (a warship over a planet that can be hit, split and dropped), `Flak`, `GreatGun`.
 - A level with raised floors sets `w.lvl=(x,z)=>height`, so pickups and boss introductions appear on them. Spawn robots there with `{drop: height + .3}` or more.
 - `js/places/land.js` now has `scrap` and `lava` ground as well as desert and ice.
+- When the flak line breaks, `landing()` drops friendly pods onto the field and two robots (Rivet and Clamp, through `G.mates.join(n, crew)`) join for the climb. `w.pads` are lift pads at the foot of the gun that throw you up to the first terrace.
 - Test: `CHEAT=1 node test/planetfall.mjs ember low 0 300 /tmp/p 15` plays it with a simple bot and takes pictures; `node test/planetlook.mjs /tmp/m` shows the three maps.
 
 ## Tower defence and last stands

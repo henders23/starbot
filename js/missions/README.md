@@ -61,8 +61,10 @@ A Capture at any place without its own mission plays `remix` (places.js): three 
 - Rooms: js/places/rooms.js and `join()`. Ships that break apart: README, "Ships that break apart".
 - The arena: `build(w)` in js/places/arena.js gives a pit with gates, blades, lava, screens and spotlights (`w.arena`). `new Crowd(w, seats)` in the same file draws thousands of robots that cheer and do the wave in a few draw calls; any level can use it. js/missions/gladiator.js shows timed waves through the gates and guns thrown to the player.
 - Crowds that fight: `Crowd` in js/crowd.js (not the seated one in arena.js) draws a couple of hundred robots that walk, stare, cheer, flee, charge the player and turn into real enemies when they get close. Explosions, bullets and the railgun hit them. Options at the top of the file; js/trojan.js uses most of them.
-- Camera moves: set `G.cin = (camera, rdt) => {...}` and set it back to null.
+- Camera moves: set `G.cin = (camera, rdt) => {...}` and set it back to null. The camera then glides back behind the player in about half a second. It jumps instead if the player is more than 16 m away, a wall is between, or the camera was looking back at the player.
+- From one place to another: `G.cut(() => {...})` fades to black, runs the function in the dark and fades in again. It returns false if a fade is already running. The player cannot be hurt meanwhile. `{out:.28,in:.5}` sets the two lengths.
 - Robot allies, turrets and giant set pieces: keep them in your own file and say so at its top, so other missions can use them.
+- A captured ship seen from outside (js/prize.js): `fetchPrize(op)` at load, then `new Prize(G,{end:'broadside',done(){G.win()}})`. Ends: `broadside`, `jump`, `silence`. Call its `update(dt,dt)` each frame and `dispose()` with the mission; if `.ok` is false the hulls were not there yet, so just win. `hullMesh(gfx,kind,len)` in js/breakup.js gives a whole hull to put in a view.
 - The captured star and melting walls: js/star.js (`Star`, `Melt`; how to use them is at the top of the file). js/missions/heist.js uses both. Test: `node test/heist.mjs normal 0 600` plays the heist by itself; the second number is the checkpoint.
 - Turrets, walls and robots that attack them: `new Works(G, {...})` in js/turrets.js, with an optional building menu. An army on the horizon in one draw call: `new Horde(w, {...})` in js/horde.js. Both explain themselves at the top of the file; js/hold.js and js/stand.js use them.
 - A mission that ends when the player goes down, but still counts as a win: js/stand.js gives `G` its own `die` and takes it away again in `dispose`.
@@ -83,3 +85,9 @@ Tests: `node test/zbot.mjs [easy|normal|hard] [checkpoint] [seconds]` plays the 
 ## Friends and scrap arms
 
 In act two two robots, Nut and Bolt (`js/mates.js`, `G.mates`), join the player in capture, wreck, defend, drop, stand and ram missions. Put `mates:false` in the mission's def if they would get in the way. In act three a heavy's gun can be picked up and worn on the shoulder (`G.worns`). Both are set up by `js/war.js`, from `op.crew` and `op.scrap`.
+
+## Waves (js/waves.js)
+
+`survive` is endless in the arena, `raid` is the counterattack: two waves in one room of the ship, then a run to the next room for three more. Each wave is a kind from `KIND`: its order, the warning before it, its light (`tint`, `amb`), who comes (`who(n)`) and what happens on a timer (`every`). Add a kind there and put its name in `LINE` (the fixed first twelve), in the `pick` list in `survive`, or in the list in `raid`.
+
+To look through a whole mission: `FILM=/tmp/pics EVERY=5 QUAL=medium node test/bot.mjs raid 200` (also trainbot.mjs and heist.mjs) saves a picture every five seconds of play.

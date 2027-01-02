@@ -36,6 +36,10 @@ export function script(G,op={}){const W=G.world,T=W.train,K=W.track,fx=G.fx,p=()
   const S={car:0,cuts:0,ph:'',t:0,seen:[],gant:0},Q=[],later=(t,f)=>Q.push({t,f}),marks=new Marks(W),gates={},foes=(a,b=1e9)=>G.enemies.filter(e=>e.alive&&!e.out&&!e.gone&&e.x>a&&e.x<b);
   for(const i of GATES)gates[i]=gate(W,i);
   const amb=U.uAmb.value.clone();
+  // ---- the opening: along the whole convoy, from the engine back to the tail, where you come down ----
+  const opening=()=>{const q=p(),x0=q.x;let t=0;S.film=1;q.hidden=true;document.body.classList.add('cin');later(1.2,()=>S.film&&G.say('Nine cars to the engine'));
+    const end=S.land=()=>{if(!S.film)return;S.film=0;G.cin=null;document.body.classList.remove('cin');G.camP.set(0,0,0);q.x=x0;G.arrive({outdoor:true});};
+    G.cin=(c,rdt)=>{t+=Math.min(rdt,.05);q.inv=1;G.I.fire=false;document.body.classList.add('cin');const k=clamp(t/7,0,1),e=k*k*(3-2*k),x=lerp(X(9)+62,x0-9,e),side=Math.sin(Math.min(1,k*1.15)*Math.PI);c.up.set(0,1,0);c.position.set(x,lerp(3.2,7,k)+side*2.6,lerp(-7,-11,k)-side*7);c.lookAt(x-lerp(34,-12,smooth(.62,1,k)),1.2,lerp(1.5,0,k));c.fov=lerp(52,64,side);if(t>7)end();};};
   // ---- couplings ----
   const clampG=()=>{const g=new Geo(.7).box(0,0,0,1.3,.9,.8,0x8a2a18,MT,{b:.1}).box(0,.5,0,1.5,.14,.95,0x2a2d30,DK,{b:.04}).cyl(0,0,0,.3,.3,1,0xffb050,GL(5),{rx:HP,s:14}).ring(0,0,.45,.36,.07,0x8d9094,CH,{s:16}).ring(0,0,-.45,.36,.07,0x8d9094,CH,{s:16});for(const s of[-1,1])g.cyl(s*.95,-.05,0,.17,.17,1.1,0x8d9094,CH,{rz:HP,s:10}).box(s*.5,.62,0,.16,.12,.5,0xff3a18,GL(4));return g;};
   const hooks=T.parts.slice(0,9).map(c=>[-2.75,2.75].map(z=>{const q=new Target(G,{at:[X(c.i)+28,.35,z],h:[.95,.6,.55],hp:150,n:'Coupling',geo:clampG(),boom:3,pts:120000,cold:1,dead:()=>hook(c.i)});q.off=true;q.armor=false;return q;}));
@@ -45,7 +49,8 @@ export function script(G,op={}){const W=G.world,T=W.train,K=W.track,fx=G.fx,p=()
     const b=G.boss,ride=b?.alive&&T.rides(b,{x0:X(0),x1:X(i)+LEN},0);S.riders=foes(-9,X(i)+30).length;T.cut(i);S.cuts++;G.stats.cars=S.cuts;G.slowT=Math.max(G.slowT,1.5);G.say(ride?'The Marauder is leaving us':S.riders>2?S.riders+' robots left behind':'Car cut loose');if(ride)S.rid=true;later(1.1,()=>S.ord===i+.5&&next(i+1));}
   T.gone=e=>{G.sound('bossDie');G.kill(e,0,0,0,'space');G.boss=null;S.boss=2;G.say('Marauder left behind');};
   const arm=i=>{if(hooks[i][0].armed||!T.parts[i].on)return;for(const q of hooks[i]){q.armed=true;q.off=false;}
-    chase(i);S.ord=i+.5;G.orders.give({icon:'break',head:`Car ${i+1} of 9`,text:'Shoot both couplings',sub:i===6&&G.boss?.alive?'Leave him behind':i===2?'Stand well back. That car is full of fuel':i?'Cut them loose, robots and all':'They are coming up behind you. Cut them loose',kill:hooks[i]});};
+    chase(i);if(![0,2,6].includes(i)){next(i+1);S.side=G.orders.bonus({text:'Cut '+NAMES[i].replace(/^The /,'').toLowerCase()+' loose',kill:hooks[i]});return;}
+    S.ord=i+.5;G.orders.give({icon:'break',head:`Car ${i+1} of 9`,text:'Shoot both couplings',sub:i===6&&G.boss?.alive?'Leave him behind':i===2?'Stand well back. That car is full of fuel':i?'Cut them loose, robots and all':'They are coming up behind you. Cut them loose',kill:hooks[i]});};
   // robots that climb up behind you, so that there is someone to cut loose
   const chase=i=>{const n=[4,3,5,3,3,3,0,3][i]||0;for(let k=0;k<n;k++)later(.3+k*.35,()=>{if(!T.parts[i].on)return;const s=pick([-1,1]),x=X(i)+rnd(5,18);Cutter.leap(G,k%3===2?'reaper':'trooper',x-3,-3.5,s*8.5,x,s*rnd(1.5,4)).chaser=true;});};
   // ---- orders ----
@@ -76,7 +81,7 @@ export function script(G,op={}){const W=G.world,T=W.train,K=W.track,fx=G.fx,p=()
   const crash=()=>{if(S.ph!=='run')return;S.ph='lost';const q=p();q.inv=0;q.hp=Math.min(q.hp,1);G.space.flash=1;G.shake(1);G.sound('boomBig',null,2);q.hurt(999,q.x+5,0);};
   const loose=()=>{S.ph='loose';S.run=false;const c=T.parts[9],g=T.parts[8];G.orders.give({icon:'done',text:'Engine cut loose'});G.sound('uncouple',null,1.6);G.sound('boomBig',null,1);G.shake(1);fx.burst(X(8)+28,-.5,0,6);G.alarm=false;S.cuts++;G.stats.cars=S.cuts;c.on=false;c.dx=c.dy=0;c.solo=true;T.strip(c);g.cutG=true;g.gang.mesh.visible=g.gang.fm.visible=false;
     for(const e of foes(X(9)-5)){e.out=true;e.ot=.3;e.vx=30;}S.lt=0;S.a0=K.at;S.D=560-52-314;K.close=0;K.hold=true;for(const q of G.parts)if(q.x>X(9)-2)q.life=q.l=0,q.y=-99;later(.7,()=>{G.sound('trainBrake',null,1.5);K.want=12;});
-    document.body.classList.add('cin');const q=p();q.hidden=false;q.vx=q.vz=0;q.yaw=HP;q.pitch=.05;const s=q.z>0?-1:1;G.cin=(cam,rdt)=>{const k=smooth(0,1,Math.min(1,S.lt/2.6));cam.position.set(q.x-5.4-k*3,2+k*2.4,q.z+s*(1.7+k));cam.fov=lerp(62,36,k);cam.lookAt(q.x+40,2.4+k*1.5,0);};};
+    document.body.classList.add('cin');const q=p();q.hidden=false;q.vx=q.vz=0;q.yaw=HP;q.pitch=.05;const s=q.z>0?-1:1;G.cin=(cam,rdt)=>{const k=smooth(0,1,Math.min(1,S.lt/2.6));const w=S.hit?Math.min(1,(5.2-S.wt)/5):0;cam.position.set(q.x-4.6-k*1.6-w*1.6,2.5+k*.5+w*.7,q.z+s*(1.2+k*.5+w*.5));cam.fov=lerp(64,50,k);cam.lookAt(q.x+40,1+k*3,q.z-s*(2+k*2.5));};};
   const impact=()=>{S.hit=true;const a=K.at;K.st.visible=false;G.space.flash=.45;G.slowT=2.5;G.sound('carCrash',null,2);G.sound('boomBig',null,2);G.shake(1);T.parts[9].gone=true;T.parts[9].r.mesh.visible=T.parts[9].r.fm.visible=false;
     // the station opens up along its own spokes
     const g=K.st.geometry,pp=g.attributes.position,ix=g.index.array,L=[...Array(7)].map(()=>[]);for(let i=0;i<ix.length;i+=3){const k=ix[i],y=pp.getY(k),z=pp.getZ(k),x=pp.getX(k);L[x>40?6:clamp(Math.floor((Math.atan2(z,y)+Math.PI)/6.2833*5.999+.15*Math.sin(x*.2+Math.hypot(y,z)*.08)),0,5)].push(ix[i],ix[i+1],ix[i+2]);}
@@ -99,8 +104,9 @@ export function script(G,op={}){const W=G.world,T=W.train,K=W.track,fx=G.fx,p=()
   return{S,T,K,gantry,finale,beam:()=>B&&!B.did&&covers(B.side,p().z)?B.T-B.t:9,Cutter,won:'Convoy stopped',
     start(n=0){const q=p(),i=CP[n]||0;G.cam.far=1900;G.cam.updateProjectionMatrix();S.ord=-1;
       if(n){T.drop(n===4?8:i);q.x=X(i)+3;q.z=0;q.yaw=HP;q.give(2);if(n>1)q.give(3);if(n>2){q.give(4);}G.stats.cars=S.cuts=Math.min(G.stats.cars||0,i);if(n===4){K.hyper=1;K.leap(true);S.jump=3;for(const r of W.regs)r.alive&&W.kill(r,0,0,0);G.fx.clear();W.boomQ.length=0;gates[8].open=true;W.remove(gates[8].c);}G.calm=false;}
-      else{crew(0);crew(1);G.calm=true;S.quiet=false;for(const[t,a,z]of[['ammo',6,3.4]])G.pickup(t,a,z);}
+      else{crew(0);crew(1);G.calm=true;S.quiet=false;for(const[t,a,z]of[['ammo',6,3.4]])G.pickup(t,a,z);opening();}
       if(n<4)G.orders.gauge('Jump drive',charge);enter(i);if(!n){S.ord=-1;next(0);}K.update(0);},
+    key(k){if(S.film&&/^(Space|Enter|Escape)$/.test(k)){S.land();return true;}return false;},
     update(dt){S.t+=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();const q=p(),i=clamp(Math.floor((q.x-.5)/PITCH),0,9);
       marks.update(dt);sweep(dt);S.cutter?.update(dt);T.update(dt);if(!q.alive)return;
       if(i>S.car&&q.x>X(i)+.8&&!T.haul)for(let k=S.car+1;k<=i;k++)enter(k);
@@ -127,7 +133,7 @@ export function script(G,op={}){const W=G.world,T=W.train,K=W.track,fx=G.fx,p=()
     draw(B,dt){for(const i in gates){const g=gates[i],u=g.f.material.uniforms;u.t.value+=dt;if(g.open)u.k.value=Math.max(0,u.k.value-dt*2);g.sync();}show();
       if(S.bits)for(const b of S.bits){b.o.addScaledVector(b.v,dt);const l=b.w.length();q0.setFromAxisAngle(ax.copy(b.w).multiplyScalar(1/l),l*dt);b.q.premultiply(q0);b.m.matrix.compose(ax.copy(b.o).setX(b.o.x+S.ba),b.q,O1).multiply(M0.makeTranslation(-b.c.x,-b.c.y,-b.c.z));b.m.matrixWorldNeedsUpdate=true;if(Math.random()<dt*9)fx.fire(b.o.x+S.ba-30,b.o.y+rnd(-20,20),b.o.z+rnd(-20,20),14,1,2);}},
     present(dt,rdt){K.update(dt);G.space.flash=Math.max(0,G.space.flash-rdt*1.7);const A=U.uAmb.value,s=G.sun,q=p(),I=K.inside,H=K.hyper,u=K.pulse;
-      A.copy(amb).lerp(ax.set(.3+.16*u,.17+.07*u,.1+.03*u),I).lerp(ax.set(.26,.34,.62),H);s.intensity=lerp(lerp(3.1,.5+1.5*u,I),1.9,H);s.color.copy(SUNC).lerp(HOT,I).lerp(COLD,H);
+      const wk=K.hue||0;A.copy(amb).lerp(ax.set(.3+.16*u,.17+.07*u,.1+.03*u),I).lerp(ax.set(.25+.16*wk,.34-.1*wk,.5),H);s.intensity=lerp(lerp(3.1,.5+1.5*u,I),1.9,H);s.color.copy(SUNC).lerp(HOT,I).lerp(wc.copy(COLD).lerp(ROSE,wk),H);
       if(I>.5||H>.5){const d=((K.s%LAMP)/LAMP-.5)*-50;s.position.set(s.target.position.x+(I>.5?d:30),I>.5?26:20,s.target.position.z+(I>.5?6:12));}
       // everything in the air is left behind
       if(dt)for(const a of fx.d)if(a.l>0&&(a.t===P.SMOKE||a.t===P.FIRE&&a.s1<9))a.vx+=(-20-a.vx)*Math.min(1,dt*1.6);
@@ -135,4 +141,4 @@ export function script(G,op={}){const W=G.world,T=W.train,K=W.track,fx=G.fx,p=()
       // the rumble underneath it all
       const on=G.state==='play';if(loop&&(loop.stopped||!on)){loop.stop?.(.2);loop=null;}if(on&&!loop&&(lt-=rdt)<0){lt=.5;loop=G.snd.bank.play('trainLoop',0);}loop?.set(H>.5?.55:1,0,(G.snd.bank.speed?.()||1)*(K.v/95*.25+.75)*(I>.5?1.06:1),.1);},
     dispose(){loop?.stop?.(.1);loop=null;if(G.cin){G.cin=null;document.body.classList.remove('cin');}}};}
-const HOT=new THREE.Color(1,.5,.2),COLD=new THREE.Color(.5,.68,1);
+const HOT=new THREE.Color(1,.5,.2),COLD=new THREE.Color(.5,.8,1),ROSE=new THREE.Color(1,.55,.78),wc=new THREE.Color();
