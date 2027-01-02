@@ -1,5 +1,5 @@
 // Uses the start screen with the keyboard, then checks that everything it borrowed is given back. node start_use.mjs [quality]
-import {open} from './h.mjs';const p=await open({q:process.argv[2]||'low',ctx:{viewport:{width:1366,height:650}}});let bad=0;const ok=(n,c)=>{console.log((c?'ok   ':'FAIL ')+n);if(!c)bad++;};
+import {open} from './h.mjs';const p=await open({intro:true,q:process.argv[2]||'low',ctx:{viewport:{width:1366,height:650}}});let bad=0;const ok=(n,c)=>{console.log((c?'ok   ':'FAIL ')+n);if(!c)bad++;};
 const T=s=>p.evaluate(s=>{for(let i=0;i<s*60;i++)game.tick(1/60);game.draw();},s),E=f=>p.evaluate(f);
 await E(async()=>{game.pause=()=>{};await game.start.shipP;});
 ok('opens with the intro',await E(()=>game.start.on&&game.start.intro));await T(.6);
