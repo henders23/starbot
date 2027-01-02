@@ -16,6 +16,7 @@ const LIST=[
   {id:'maze',quick:['The Labyrinth','One enormous spider, and your guns only slow it down'],type:'maze',places:['lamp'],file:()=>import('./maze.js')},
   {id:'zombie',quick:['Zombie ship','Whatever you shoot gets back up. Wreck it beyond repair'],type:'zombie',file:()=>import('./zombie.js')},
   {id:'trojan',quick:['Trojan Horse','Ride in as scrap, burst out in their hangar'],type:'trojan',file:()=>import('./trojan.js')},
+  {id:'kaiju',quick:['Kaiju rampage','You are the giant. Flatten a whole city'],type:'kaiju',file:()=>import('./kaiju.js')},
   {id:'gladiator',quick:['Gladiator','Dropped unarmed in a pit. Win the crowd and it throws you guns'],type:'arena',file:()=>import('./gladiator.js')},
   {id:'dinos',quick:['Dinosaur pit', 'A raptor pack, the Ram and the Tyrant'],file:()=>import('./dinos.js')},
   {id:'franken',quick:['Patchwork','Kill the captain. Then burn what it is rebuilding itself from'],type:'franken',file:()=>import('./franken.js')},
