@@ -34,7 +34,7 @@ export function uber(tex,o={}){
         #endif
         vWP=(modelMatrix*wpq).xyz;`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-        varying vec3 vMat;varying vec3 vWP;uniform sampler2D uLG;uniform vec4 uLGR;uniform vec3 uTint,uAmb;uniform vec4 uFog;uniform sampler2D uGr,uRu;uniform vec4 uProbe;uniform vec3 uBx0,uBx1,uSunD,uSunC;float pud=0.;${sk?'varying float vPl;uniform float uDmg,uTime;':''}${o.refl?'uniform sampler2D uRef;uniform mat4 uRefM;uniform float uRefK,uPud;':''}
+        varying vec3 vMat;varying vec3 vWP;uniform sampler2D uLG;uniform vec4 uLGR;uniform vec3 uTint,uAmb;uniform vec4 uFog;uniform sampler2D uGr,uRu;uniform vec4 uProbe;uniform vec3 uBx0,uBx1,uSunD,uSunC;float pud=0.;${sk?'varying float vPl;uniform float uDmg,uTime;uniform vec4 uRim;':''}${o.refl?'uniform sampler2D uRef;uniform mat4 uRefM;uniform float uRefK,uPud;':''}
         float lgl(vec3 c){return dot(c,vec3(.34,.5,.16));}`)
       // reflections come from a picture of this very room, bent so that walls, lamps and windows sit where they really are
       .replace('#include <envmap_physical_pars_fragment>',THREE.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );','reflectVec = inverseTransformDirection( reflectVec, viewMatrix );if(uProbe.w>0.){vec3 q=clamp(vWP,uBx0+.05,uBx1-.05),rv=reflectVec+vec3(1e-5),m=max((uBx1-q)/rv,(uBx0-q)/rv);reflectVec=normalize(q+rv*min(min(m.x,m.y),m.z)-uProbe.xyz);}'))
@@ -87,7 +87,12 @@ export function uber(tex,o={}){
         reflectedLight.indirectSpecular+=bake*sh*material.specularColor*min(D_GGX(al,max(dot(wN,bH),0.)),${o.rim?'5.':'14.'})*max(dot(wN,bL),0.)*.55;
         if(vd>0.){float sn=max(dot(wN,uSunD),0.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*(uSunC*sn*1.15+vec3(.1,.11,.14)+vec3(.24,.12,.06)*max(dot(wN,vec3(.9,-.05,.42)),0.))*vd*(1.-metalnessFactor*.55);reflectedLight.indirectSpecular+=uSunC*material.specularColor*min(D_GGX(al,max(dot(wN,normalize(uSunD+wV)),0.)),8.)*sn*.35*vd;}
         #include <lights_fragment_maps>
-        if(uProbe.w>0.){float lk=lgl(bake)*1.1+lgl(amb);radiance*=uProbe.w*${o.rim||sk?'1.9':'1.25'}*mix(1.,clamp(lk*1.1,.12,3.),smoothstep(.05,.5,material.roughness))*mix(sh,1.,.45);}else radiance*=(bake*1.1+amb)*mix(sh,1.,.45);iblIrradiance*=0.;${o.rim?'reflectedLight.indirectSpecular+=pow(1.-clamp(dot(gN,wV),0.,1.),5.)*(bake*.07+amb*.35)*(.55+.45*wN.y);':''}${o.refl?'if(uRefK<=0.)radiance*=1.+pud*4.;else{vec4 rp=uRefM*vec4(vWP,1.);vec2 ru=rp.xy/rp.w*.5+.5+(wN.xz-gN.xz)*.05;vec3 rc=min(texture2D(uRef,ru,material.roughness*4.).rgb,vec3(6.));float fr=.1+.9*pow(1.-clamp(dot(gN,wV),0.,1.),3.5);radiance*=.35;reflectedLight.indirectSpecular+=rc*fr*uRefK*(1.-smoothstep(.15,.8,material.roughness));}':''}`);
+        if(uProbe.w>0.){float lk=lgl(bake)*1.1+lgl(amb);radiance*=uProbe.w*${o.rim||sk?'1.9':'1.25'}*mix(1.,clamp(lk*1.1,.12,3.),smoothstep(.05,.5,material.roughness))*mix(sh,1.,.45);}else radiance*=(bake*1.1+amb)*mix(sh,1.,.45);iblIrradiance*=0.;${sk?`{ // an edge of light round every robot, so friend and foe read against a dark or smoky room: stronger further away
+          float rv=1.-clamp(dot(wN,wV),0.,1.),rd=length(vViewPosition);vec3 rt=uRim.rgb;
+          #ifdef USE_INSTANCING_COLOR
+          rt*=min(vColor,vec3(1.8))*smoothstep(.92,.99,max(vColor.r,max(vColor.g,vColor.b))); // loose wreckage is drawn a touch darker, and gets no edge
+          #endif
+          reflectedLight.indirectDiffuse+=diffuseColor.rgb*uRim.w*(.55+.45*wN.y);reflectedLight.indirectSpecular+=rt*rv*rv*rv*mix(rv*.45,1.,smoothstep(4.,15.,rd));}`:''}${o.rim?'reflectedLight.indirectSpecular+=pow(1.-clamp(dot(gN,wV),0.,1.),5.)*(bake*.07+amb*.35)*(.55+.45*wN.y);':''}${o.refl?'if(uRefK<=0.)radiance*=1.+pud*4.;else{vec4 rp=uRefM*vec4(vWP,1.);vec2 ru=rp.xy/rp.w*.5+.5+(wN.xz-gN.xz)*.05;vec3 rc=min(texture2D(uRef,ru,material.roughness*4.).rgb,vec3(6.));float fr=.1+.9*pow(1.-clamp(dot(gN,wV),0.,1.),3.5);radiance*=.35;reflectedLight.indirectSpecular+=rc*fr*uRefK*(1.-smoothstep(.15,.8,material.roughness));}':''}`);
     s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`{float fd=length(vViewPosition);vec3 fc=uFog.rgb+lg.rgb*uTint*.035;outgoingLight=mix(outgoingLight,fc,1.-exp(-fd*uFog.w*(1.+.6*exp(-max(vWP.y,0.)*.5))));}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey=()=>'uber'+(m.normalMap?1:0)+(o.rim?'r':'')+(o.refl?'f':'')+(o.chip||'')+(o.skin?'s'+o.skin:'');
