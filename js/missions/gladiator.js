@@ -97,7 +97,7 @@ function script(G,op){
     G.dly.push({t:.5,f:()=>!disposed&&toss('hp')},{t:.9,f:()=>!disposed&&toss('ammo')},{t:1.3,f:()=>!disposed&&toss('gun',n===1?0:1)},{t:1.7,f:()=>!disposed&&toss(n===3?'gun':'nade',2)},{t:2.1,f:()=>!disposed&&n>1&&toss('hp')});};
 
   // ---- round three's guest ----
-  const beast=()=>{S.ph='beast';S.t=0;G.say('Something is hitting the gate');a.light(.5);a.follow({x:A-2,z:0});G.sound('ramRun',{x:A,z:0},1.4);G.sound('crowdRoar',null,1);const g=a.gates.find(q=>q.i===2);for(const t of[.5,1.5])G.dly.push({t,f:()=>{if(disposed)return;G.sound('ramHit',g,1.3);G.shake(.6);for(let i=0;i<8;i++)fx.smoke(g.x-.5,rnd(.4,4),rnd(-3,3),1,1.3,.3);fx.sparks(g.x-.4,2.5,0,-1,.3,0,30,[1,.8,.5],9);}});
+  const beast=()=>{S.ph='beast';S.t=0;G.say('Something is hitting the gate');a.light(.5);a.follow({x:A-2,z:0});G.sound('ramHit',{x:A,z:0},1.4);G.sound('crowdRoar',null,1);const g=a.gates.find(q=>q.i===2);for(const t of[.5,1.5])G.dly.push({t,f:()=>{if(disposed)return;G.sound('ramHit',g,1.3);G.shake(.6);for(let i=0;i<8;i++)fx.smoke(g.x-.5,rnd(.4,4),rnd(-3,3),1,1.3,.3);fx.sparks(g.x-.4,2.5,0,-1,.3,0,30,[1,.8,.5],9);}});
     G.dly.push({t:2.5,f:()=>{if(disposed||G.state!=='play')return;a.light(1);a.smash(2);const b=G.boss=G.spawn('ram',A+1.5,0,{yaw:-Math.PI/2});b.hp=b.max=b.max*.62*(op.bossHp||1);b.go('run');G.alarm=true;G.say('The Ram');G.sound('ramSnort',b,1.3);G.slowT=1.1;S.cT=0;const sd=p().z>0?-1:1;G.cin=(c,rdt)=>{S.cT+=rdt;const k=S.cT;c.up.set(0,1,0);c.position.set(lerp(11,8,smooth(0,1.6,k)),1.1+k*.3,sd*6.2);c.lookAt(Math.max(b.x-1,4),2.4,b.z);c.fov=62;if(k>1.9)endCin();};S.ph='ram';S.t=0;gravT=11;a.follow(b,p());order({icon:'kill',urgent:true,head:'Round 3 of 4',text:'Destroy the Ram',sub:'Let it hit a wall, or drop something on it'});}});};
   // ---- round four: a boss you already killed, wearing the Ram's head ----
   const champion=()=>{S.ph='dark';a.light(.12);a.crowd.base=.05;G.sound('shutdown');G.calm=true;const g=a.gates.find(q=>q.i===4);a.follow({x:0,z:-A+1});S.t=0;
@@ -152,7 +152,7 @@ function script(G,op){
       if(S.ph==='rest'&&S.t>(S.i>2?7:8.5))begin(G.cp);
       // lava
       if(lavaT>0&&(lavaT-=dt)<=0){a.lava(true);G.shake(.5);}if(lavaT>0&&Math.random()<dt*50){const q=pick(MOAT);fx.add(P.SMOKE,rnd(q[0],q[2]),.1,rnd(q[1],q[3]),0,rnd(1,3),0,.9,.3,1,.5,.3,.2,.4);}
-      if(a.lavaOn&&dt&&Math.random()<dt*.5){const q=pick(MOAT),x=rnd(q[0]+1,q[2]-1),z=rnd(q[1]+1,q[3]-1);G.sound('furnace',{x,z},.5);for(let i=0;i<22;i++)fx.add(P.FIRE,x+rnd(-.4,.4),.1,z+rnd(-.4,.4),rnd(-1.4,1.4),rnd(5,13),rnd(-1.4,1.4),rnd(.5,1),.4,1,3.4,3.4,3.4,1,8);fx.light(x,2,z,0xff7a20,70,.5,12);}
+      if(a.lavaOn&&dt&&Math.random()<dt*.5){const q=pick(MOAT),x=rnd(q[0]+1,q[2]-1),z=rnd(q[1]+1,q[3]-1);G.sound('sizzle',{x,z},.5);for(let i=0;i<22;i++)fx.add(P.FIRE,x+rnd(-.4,.4),.1,z+rnd(-.4,.4),rnd(-1.4,1.4),rnd(5,13),rnd(-1.4,1.4),rnd(.5,1),.4,1,3.4,3.4,3.4,1,8);fx.light(x,2,z,0xff7a20,70,.5,12);}
       // gravity comes and goes
       if(S.i===2&&/round|ram/.test(S.ph)){if(grav){if((S.gT-=dt)<0){gravOn();gravT=S.ph==='ram'?rnd(10,13):rnd(9,11);if(W.props.filter(q=>!q.hang).length<14)G.dly.push({t:1.5,f:()=>!disposed&&stock()});}}else if((gravT-=dt)<0)gravOff(S.ph==='ram'?6:7.5);}
       if(grav)for(const e of L)if(!e.boss&&!e.t.fly&&e.y<2&&e.fl)e.vy=Math.max(e.vy,2.2);

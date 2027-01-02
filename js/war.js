@@ -50,6 +50,6 @@ export class War{
     ready:(q,t)=>loadMission(missionFor(q.id,kind(W.S,q,t)),G,W.op(q,t)),
     // called on the white flash
     land(q,t){const op=W.op(q,t);W.at=q.id;W.done=null;W.on=false;G.begin(missionFor(q.id,kind(W.S,q,t)),0,op);}};}
-  tick(rdt){const s=this.G.snd;this.map.tick(rdt);s.calm=false;s.heat+=(.12-s.heat)*Math.min(1,rdt*1.5);s.slow(1,0);s.music();}
+  tick(rdt){const s=this.G.snd;this.map.tick(rdt);s.calm=false;s.heat+=(.12-s.heat)*Math.min(1,rdt*1.5);s.slow(1,0);s.music(this.G);}
   draw(){this.map.draw();}
 }
