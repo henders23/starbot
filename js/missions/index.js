@@ -15,6 +15,7 @@ const LIST=[
   {id:'ram',quick:['Ramming Speed','Steal a warship, aim it at a starbase, get off in time'],type:'ram',file:()=>import('./ram.js')},
   {id:'dinos',quick:['Dinosaur pit', 'A raptor pack, the Ram and the Tyrant'],type:'arena',places:['pit'],file:()=>import('./dinos.js')},
   {id:'hold',quick:['Hold the core','Build turrets, block the corridors, break every wave'],type:'defend',file:()=>import('./hold.js')},
+  {id:'stand',quick:['Last stand','Three walls, four transports, and no way to win'],type:'stand',file:()=>import('./stand.js')},
   {id:'raid',type:'raid',def:raid},
   {id:'airraid',quick:['Air raid','Fighters and a gunship over a desert outpost'],file:()=>import('./airraid.js')},
   {id:'survive',quick:['Survive the waves', 'Hold the arena and pick upgrades'],def:waves},
