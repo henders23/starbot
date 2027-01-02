@@ -1,4 +1,4 @@
-// Plays Planetfall with a simple bot. node planetfall.mjs <place> [quality] [checkpoint] [seconds] [picture prefix] [picture every n seconds]
+// Plays Planetfall with a simple bot. CHEAT=1 keeps it alive, KILL=1 breaks the flak line at once. node planetfall.mjs <place> [quality] [checkpoint] [seconds] [picture prefix] [picture every n seconds]
 import {open} from './h.mjs';const[,,place='ugly',q='low',cp='0',sec='200',pic,ev='5']=process.argv;const p=await open({q});
 const ms=await p.evaluate(async([place,cp])=>{const t=performance.now();game.pause=()=>{};window.log=[];const Y=game.say.bind(game);const O=game.orders.give.bind(game.orders);game.orders.give=o=>{log.push(game.stats.t.toFixed(0)+' ORDER '+o.text);return O(o);};game.say=t=>{t&&log.push(game.stats.t.toFixed(0)+' '+t);Y(t);};const op={free:true,threat:place==='ember'?4:3,planet:place};await game.play('planetfall',op);if(cp)game.begin('planetfall',cp,op);
   window.T={n:0,ms:0,max:0,calls:0};game.player.hpMin=100;let st=0,lx=0,lz=0,sd=1;
@@ -14,7 +14,7 @@ const ms=await p.evaluate(async([place,cp])=>{const t=performance.now();game.pau
       const a=p.ammo[p.gun];if(!a.m)p.reload();if(window.cheat)p.hp=Math.max(p.hp,60);}
     G.keys=K;const t0=performance.now();G.tick(1/60);const d=performance.now()-t0;T.n++;T.ms+=d;if(d>T.max){T.max=d;T.at=S.ph;}p.hpMin=Math.min(p.hpMin,p.hp);};return Math.round(performance.now()-t);},[place,+cp]);
 console.log('load ms',ms);if(process.env.CHEAT)await p.evaluate(()=>{window.cheat=true;});let n=0,ph='';
-for(let s=0;s<+sec;s++){const r=await p.evaluate(()=>{for(let i=0;i<60;i++)step();const S=game.mission.S,p=game.player;return[game.state,S.ph,Math.round(p.hp),p.x.toFixed(0),p.y.toFixed(1),p.z.toFixed(0),S.flak.filter(f=>f.alive).length,game.enemies.filter(e=>e.alive).length,(S.A.hp).toFixed(2),S.foes.map(f=>f.hp)+''];});
+for(let s=0;s<+sec;s++){if(process.env.KILL)await p.evaluate(()=>{const S=game.mission.S;if(S.ph==='line'){for(const f of S.flak)f.kill();for(const e of game.enemies)if(e.craft&&e.alive)e.hurt(99999,0,0,0);}});const r=await p.evaluate(()=>{for(let i=0;i<60;i++)step();const S=game.mission.S,p=game.player;return[game.state,S.ph,Math.round(p.hp),p.x.toFixed(0),p.y.toFixed(1),p.z.toFixed(0),S.flak.filter(f=>f.alive).length,game.enemies.filter(e=>e.alive).length,(S.A.hp).toFixed(2),S.foes.map(f=>f.hp)+''];});
   if(pic&&(s%+ev===0||r[1]!==ph)){const i=await p.evaluate(()=>{game.draw();const r=game.g.r.info.render;return[r.calls,r.triangles];});await p.screenshot({path:`${pic}${String(n++).padStart(2,'0')}.png`});r.push('pic',n-1,i+'');}
   if(s%10===0||r[1]!==ph||pic)console.log(s,r.join(' '));ph=r[1];if(r[0]==='over')break;}
 console.log(await p.evaluate(()=>log.join('\n')+`\nms ${(T.ms/T.n).toFixed(2)} worst ${T.max.toFixed(0)} in ${T.at} hpMin ${Math.round(game.player.hpMin)} state ${game.state} won ${game.won}`));

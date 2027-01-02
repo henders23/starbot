@@ -216,7 +216,7 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
   // ---- 2: the flak line ----
   const line=()=>{S.left=S.flak.filter(f=>f.alive).length;S.sp=2.5;S.sup=10;S.n=Math.round((20+hard*3)*more);ord({icon:'break',head:C.name,text:'Destroy the flak guns',sub:'Nobody else can land until they are gone',kill:S.flak.filter(f=>f.alive)});
     if(id==='ugly')later(16,()=>S.ph==='line'&&!S.air&&air('ugly'));};
-  const air=k=>{if(S.air)return;
+  const air=k=>{if(S.air||S.ph!=='line')return;
     if(k==='ugly')S.air=G.air.raid({fighters:2,bombs:true,hp:.85,gap:2});
     if(k==='ember')S.air=G.air.raid({fighters:4,hp:.7,gap:2.4,bombs:true});
     if(k==='comfort'){S.air=G.air.raid({corvette:1,drops:true,maxDrops:2,from:HP,crashAt:{x:-32,z:-29}});const c=G.boss=S.air.craft[0];later(2,()=>c.alive&&ord({icon:'break',urgent:true,head:C.name,text:'Shoot down the corvette',sub:'Take out its side guns, then its engines',kill:[...S.air.turrets,...S.air.engines]}));}
@@ -311,7 +311,7 @@ export function planetScript(G,op){const W=G.world,id=W.planet,C=PLACE[id],gun=W
     for(let i=0;i<70;i++){const a=rnd(6.28),s=rnd(10,34);fx.add(P.SMOKE,GX+Math.cos(a)*12,rnd(1,8),Math.sin(a)*12,Math.cos(a)*s,rnd(0,7),Math.sin(a)*s,rnd(2.4,5),4,15,.3,.26,.22,.55,0,.7);}for(let i=0;i<60;i++)W.chunk(GX+rnd(-16,16),rnd(3,16),rnd(-14,14),rnd(-22,10),rnd(6,20),rnd(-16,16),rnd(.4,1.5),pick([0x2a2623,0x5a5048,0x6a7074]),1);
     (S.col||=[]).push({x:GX+6,y:16,z:0});for(const e of G.enemies)if(e.alive&&Math.hypot(e.x-GX,e.z)<40)G.kill(e,rnd(-5,5),8,rnd(-5,5),'hack');
     if(!out){q.inv=0;q.dive=null;q.hurt(9999,GX,0);S.ph='lost';return;}
-    G.orders.cur?.done?.();q.held=true;q.yaw=-HP;const X=q.x,Z=q.z;cine((c,rdt)=>{const t=S.t,k=ss(t/6);c.fov=lerp(62,66,k);c.position.set(X-lerp(4.6,9,k),lerp(1.5,2,k),Z+lerp(2.6,4.5,k));c.lookAt(lerp(X+6,GX,ss(t*1.2)),lerp(4,34,ss(t/2.2)),lerp(Z,0,ss(t*1.2)));});later(1.2,()=>G.say('Gun destroyed'));};
+    G.orders.cur?.done?.();q.held=true;q.yaw=-HP;const X=q.x,Z=q.z;cine((c,rdt)=>{const t=S.t,k=ss(t/6);c.fov=lerp(62,70,k);c.position.set(Math.max(-64,X-lerp(4.6,44,k)),lerp(1.5,15,k),Z*(1-k*.6)+lerp(2.6,5,k));c.lookAt(lerp(X+6,GX,ss(t*1.2)),lerp(4,40,ss(t/2.6)),lerp(Z,0,ss(t*1.2)));});later(1.2,()=>G.say('Gun destroyed'));};
 
   G.air.ready();
   return S.M={S,

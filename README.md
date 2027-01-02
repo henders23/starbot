@@ -34,6 +34,16 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 
 Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; metal_plate_02 and rusty_metal_04 from Poly Haven. For the planets: gravelly_sand, rock_face_03 and snow_02 from Poly Haven and Ice001 from ambientCG, colour-balanced so the game can tint them.
 
+## Planetfall
+
+Mission type `drop`, played at Big Ugly (scrap), Cold Comfort (ice) and Ember Gate (lava). All of it is in `js/planetfall.js`; what differs between the planets is the `PLACE` table at its top. From the title screen the three planets take turns: win one to see the next.
+
+- Phases: fall, flak line, the gun fires, climb, firing room, run. Checkpoints 1 to 3 start at the climb, the firing room and the run.
+- Reusable parts: `SkyShip` (a warship over a planet that can be hit, split and dropped), `Flak`, `GreatGun`.
+- A level with raised floors sets `w.deck=(x,z)=>height`, so pickups and boss introductions appear on them. Spawn robots there with `{drop: height + .3}` or more.
+- `js/places/land.js` now has `scrap` and `lava` ground as well as desert and ice.
+- Test: `CHEAT=1 node test/planetfall.mjs ember low 0 300 /tmp/p 15` plays it with a simple bot and takes pictures; `node test/planetlook.mjs /tmp/m` shows the three maps.
+
 ## Air attacks
 
 `js/air.js` holds a light fighter and a 22 m gunship that circle and strafe the player on planet missions, and a 36 m corvette that hovers and turns its loaded side to them. They come down when their engines are shot off; fighters also lose wings, burst, ram and hit each other. Wrecks plough through whatever is on the ground and stay as cover. The "Air raid" menu entry (`js/airfield.js`) is a worked example on its own desert map.
