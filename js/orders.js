@@ -106,7 +106,7 @@ export class Orders{
     for(let i=0;i<box.children.length;i++){const e=box.children[i],s=L[i];if(e.hidden!==!s)e.hidden=!s;if(!s)continue;v.set(s.x,s.y+s.up,s.z).project(G.cam);const back=v.z>1;let x=back?-v.x:v.x,y=back?-v.y:v.y;const far=back||Math.abs(x)>.9||Math.abs(y)>.8;
       if(far){const a=innerWidth/innerHeight;if(back&&Math.abs(y)<.4)y=-.4;const m=Math.max(Math.abs(x)/.86,Math.abs(y)/.6,.001);if(back||m>1){x/=m;y/=m;}e.style.setProperty('--a',Math.atan2(x*a,y)+'rad');}
       const c=(far?'far':'')+(q.urgent?' hot':'');if(e.className!==c)e.className=c;e.style.transform=`translate(${(x*.5+.5)*innerWidth|0}px,${(.5-y*.5)*innerHeight|0}px)`;
-      const d=(q.label&&!i?q.label.toUpperCase()+'\n':'')+Math.round(Math.hypot(s.x-p.x,s.y-p.y,s.z-p.z))+' M',t=e.lastChild;if(t.textContent!==d)t.textContent=d;}}
+      const d=(q.label&&!i?q.label.toUpperCase()+'\n':'')+(this.metres?this.metres*Math.round(Math.hypot(s.x-p.x,s.y-p.y,s.z-p.z)):Math.round(Math.hypot(s.x-p.x,s.y-p.y,s.z-p.z)))+' M',t=e.lastChild;if(t.textContent!==d)t.textContent=d;}}
   floor(q,dt){const U=this.trail.material.uniforms,s=q&&list(q.at).map(spot).find(a=>a&&!a.body),on=s&&(q.reach||q.at)&&this.G.world.roomAt?.(s.x,s.z);
     this.trail.count=q?this.path:0;U.t.value=this.T;U.k.value=Math.min(1,U.k.value+dt*2);if(!this.path)U.k.value=0;
     for(const m of[this.ring,this.beam]){m.count=on?1:0;if(!on)continue;m.material.uniforms.t.value=this.T;m.material.uniforms.k.value=1;const r=q.reach?clamp(q.reach/1.7,.6,2.4):1;o3.position.set(s.x,this.G.world.ground(s.x,s.z,.1,s.y+.3)+.04,s.z);o3.rotation.set(0,0,0);o3.scale.set(r,1,r);o3.updateMatrix();o3.scale.setScalar(1);m.setMatrixAt(0,o3.matrix);m.instanceMatrix.needsUpdate=true;}}

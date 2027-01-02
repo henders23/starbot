@@ -34,6 +34,12 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 
 Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; metal_plate_02 and rusty_metal_04 from Poly Haven. For the planets: gravelly_sand, rock_face_03 and snow_02 from Poly Haven and Ice001 from ambientCG, colour-balanced so the game can tint them.
 
+## Tower defence and last stands
+- Hold (`await game.play('hold')`, js/hold.js): keep a control core running. B opens the building menu, 1 to 7 pick, a click places or upgrades, X salvages, N starts the next wave early for scrap. At set waves the robots cut through a wall and one corridor is sealed. Three layouts: `depot`, `gate` and `bell` in `PLACE`.
+- Last stand (`await game.play('stand')`, js/stand.js): three rings of wall, four transports and no way to win. Once a transport is away the end counts as a win, and pay goes from half to one and a half times the base as the count goes up to 600. Three places: `ridge` and `light` are outdoors, `bye` is a station.
+- js/turrets.js has the turrets, barricades and charges, and the robots' way to the core; its numbers are in `WORKS`. js/horde.js is the army on the horizon.
+- `node test/bot.mjs hold 600 normal 0 gate` plays one with a simple robot player (`stand` with `ridge`, `bye` or `light` too). `node test/shots.mjs` takes staged pictures.
+
 ## Air attacks
 
 `js/air.js` holds a light fighter and a 22 m gunship that circle and strafe the player on planet missions. They come down when their engines are shot off; fighters also lose wings, burst, ram and hit each other. Wrecks plough through whatever is on the ground and stay as cover. The "Air raid" menu entry (`js/airfield.js`) is a worked example on its own desert map.
@@ -69,6 +75,13 @@ js/hud.js is the in-game display (it builds its own elements inside #hud) and js
 - `js/wreck.js` is the worked example, the "Wreck the warship" mission.
 - `ships/*_break.js` hold the big break-ups, worked out in advance with Physika: `tools/physika/pieces.mjs` writes the pieces, `bake.py` runs the physics. The game only plays them back.
 - Tests: `wbot.mjs [easy|normal|hard] [checkpoint] [seconds]` plays the mission, `wreck.mjs shots medium 1|2|3` takes pictures of each act, `split.mjs <ship> <break>` shows one break-up.
+
+## Break-in
+`js/missions/breakin.js` is the mission, `js/breakin.js` the map and script, `js/chase.js` the flight. You chase a ship through wreckage, clamp on and cut a hole; each of the three places to cut drops you into a different room (stores, robot hall, guard room). Creep past 384 sleeping robots, crack the vault, wake all of them, then leave by your own hole or cut a new one before the ship jumps. An alarm turns it into a fight and only costs the bonus. The hull is picked from the place on the war map (`hullOf`).
+- `new Chase(G, {from, to, y, z, seed, threat, range})`: carries the player toward a far point through rings, debris and flak. `update(dt)`, then `done` (0 to 1) and `over`.
+- `new Racks(G, bays)`: hundreds of sleeping robots as light copies, with the nearest few drawn as real ones. `wake(b)` turns one into an enemy, `rouse(x, z)` lights their eyes outward.
+- `new Cutter(G, at, normal, radius)`: a glowing cut in any surface. `set(0 to 1, dt)`, then `open()`.
+- `node test/breakin.mjs normal store own mule` plays it by itself; the options are at the top of the file.
 
 ## Kaiju rampage
 The player is the giant: the robot stays its normal size and the city is a miniature (1 unit is about 150 m), so the camera, shadows and effects all still work. Everything is in `js/kaiju/`; `play.js` is the mission and says what the other files do.
