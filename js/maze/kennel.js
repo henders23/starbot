@@ -25,6 +25,8 @@ export function map(w,op={}){shapes();const R=seeded(97);
   for(const k in PENS)pen(w,M,k,PENS[k]);
   // the desk with the cameras on it
   {const{x,z}=M.office;M.desk={x:x+1,z:z+3.2};g.box(x+1,.5,z+4.6,4.4,1,.8,0x2c3032,DK,{b:.08}).box(x+1,1.05,z+4.5,4.6,.1,1,0x565c5e,MT,{b:.03});for(let i=0;i<6;i++)g.box(x-.6+(i%3)*1.6,1.75+(i/3|0)*.95,z+4.9,1.5,.85,.08,0x101418,DK,{b:.03}).box(x-.6+(i%3)*1.6,1.75+(i/3|0)*.95,z+4.85,1.34,.7,.02,i===4?0xff5030:0x60b8e0,GL(.9),{b:.004});w.solid(x-1.3,0,z+4.1,x+3.3,2.8,z+5,{});w.light(x+1,z+3,8,0x80c8ff,1.3);}
+  // the coolant main for the whole deck, on the wall by the lift where the player came in
+  {const x=X0+.9,z=0;M.main={x:x+1,z};g.box(x,.6,z,.8,1.2,1.8,0x2c3032,DK,{b:.08}).box(x+.05,1.3,z,.9,.16,1.9,0x565c5e,MT,{b:.04}).box(x+.2,1.42,z,.4,.06,1.2,0x70d8ff,GL(1.8),{b:.01});for(const s of[-1,1])g.cyl(x-.2,H/2,z+s*1.3,.3,.3,H,0x8d9294,CH,{s:14}).cyl(x-.2,2.4,z+s*1.3,.42,.42,.3,0x3a8ab0,MT,{s:14}).cyl(x-.2,5,z+s*1.3,.42,.42,.3,0x3a8ab0,MT,{s:14});g.ring(x+.25,2.5,z,.62,.09,0xc03020,MT,{ry:HP,s:28}).box(x+.25,2.5,z,.08,1.1,.1,0xc03020,MT,{}).box(x+.25,2.5,z,.08,.1,1.1,0xc03020,MT,{}).cyl(x,2.5,z,.12,.12,.6,0x8d9294,CH,{rz:HP,s:10});w.solid(x-.5,0,z-1,x+.45,2.2,z+1,{});w.light(x+1.4,z,7,0x70d8ff,1);}
   w.light(M.entry.x,M.entry.z,11,0xffb070,1.4);for(const[x,z]of[[-27,-9],[15,-21],[15,9],[-15,9],[-27,21]])w.light(x,z,8,0xff4a28,.8);
   for(const[x,z]of[[-31.5,-1.6],[-25.5,25],[16.5,-25.5],[31,-16.5],[-16.5,16.6],[16,25],[3.4,-25.4]])c(x,z,1+(R()*2|0));for(const[x,z]of[[30.6,-25.6],[-25,16.8],[14.4,8.2],[-14.6,-8.4],[3.4,20]])b(x,z);
   one('ammobox',-31,1.4);one('ammobox',-20,25.4);one('ammobox',24,-25.7);one('ammobox',18,25.8);one('tank',-23.6,24.9);one('rack',28,-25.8);one('cell',14,-14.5);
