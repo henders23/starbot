@@ -15,6 +15,7 @@ import {CSS,HTML} from './page.js';
 import {fontsReady} from './fonts.js';
 import {starbase} from './ships/starbase.js';
 import {makeJump} from './jump.js';
+import {WHY,RAID_WHY,PREMISE} from './why.js';
 export async function makeMap(H){await fontsReady;
 const host=document.createElement('section'),root=host.attachShadow({mode:'open'});host.hidden=true;host.setAttribute('aria-label','Galactic war map');root.innerHTML=`<style>${CSS}</style>${HTML}`;document.body.append(host);
 const $=i=>root.getElementById(i),num=n=>n.toLocaleString('en-US');
@@ -138,13 +139,16 @@ function labels(){const L=$('labels');L.replaceChildren();for(const o of gal.nod
   for(const h of gal.hubs){const b=document.createElement('button'),s=SECTORS[h.i],w=s.nodes.filter(q=>S.seen[q.id]).length,d=S.seen[s.nodes.find(q=>q.flag).id],op=secOpen(S,h.i);b.className='gal'+(op?'':' shut');b.innerHTML=`<span><i>Act ${WORD[h.i]}</i>${s.name}<small>${!op?'Take the last flagship to get here':d?'Yours':`${w} won, ${ready(h.i)} ready`}</small></span>`;b.onclick=()=>look(h.i);L.append(b);h.b=b;h.bw=0;h.hub=true;}}
 const WORD=['one','two','three'];
 const ready=i=>SECTORS[i].nodes.filter(q=>/open|raid/.test(status(S,q))).length,front=()=>secOpen(S,2)?2:secOpen(S,1)?1:0;
-function look(i){if(jump?.on||fin)return;auto=0;lag=3.6;foc=i;gy=gp=0;gz=1;ui();}
+const why=(q,t)=>S.raid[q.id]?RAID_WHY[q.id]||RAID_WHY.any:WHY[q.id]?.[t];
+// the one-line story, shown the first time the map opens
+function hush(){auto=0;if(tale){tale=false;say();bars(false);}}
+function look(i){if(jump?.on||fin)return;hush();lag=3.6;foc=i;gy=gp=0;gz=1;ui();}
 function head(){const mk=(h,i,l)=>{const b=document.createElement('button');b.innerHTML=h;b.setAttribute('aria-pressed',foc===i);b.setAttribute('aria-label',l);b.onclick=()=>look(i);return b;};$('secs').replaceChildren(mk('All',-1,'All three galaxies'),...SECTORS.map((s,i)=>mk(`${i+1}<span>&ensp;${s.name}</span>`,i,`Act ${WORD[i]}, ${s.name}, ${ready(i)} missions ready`)));
   const won=Object.keys(S.seen).length;$('stats').innerHTML=`<div><b>${num(H.xp())}</b>XP</div><div><b>${won}/${TOTAL}</b>Missions</div><div><b>${Object.keys(S.ships).length}</b>Ships</div>`;
   const i=foc<0?front():foc,D4=Object.entries(DEF).filter(([k])=>built(SECTORS[i].nodes.find(q=>q.cut===k))),f=SECTORS[i].nodes.find(q=>q.flag),c=cuts(S,i),d=!!S.seen[f.id];$('footT').textContent=d?`${SECTORS[i].name} is yours`:!secOpen(S,i)?`Capture the flagship in ${SECTORS[i-1].name} to get here`:D4.length===c.length?`${SECTORS[i].name}: ${f.name} has no defences left`:`${SECTORS[i].name}: what still protects ${f.name}`;
   $('def').innerHTML=D4.map(([k,[n,t]])=>{const q=SECTORS[i].nodes.find(q=>q.cut===k);return`<span class="${c.includes(k)||d?'cut':''}"><b>${n}</b>${seen(S,q)?`<i>: ${q.name}</i>`:''}</span>`;}).join('');$('bYard').textContent=H.points()?`Repair yard (${H.points()})`:'Repair yard';}
 function enter(q){mend();closeDeck();sel=q;room=null;deck=null;const ts=typesOf(S,q);if(!ts.includes(type)||!canPlay(S,q,type))type=ts.find(t=>canPlay(S,q,t))||ts[0];fleet=false;yaw=pit=0;zoom=1;build();}
-function pick(q){if(busy||trip||launch?.on||jump?.on||fin)return;auto=0;const was=sel;enter(q);ui();if(was){snap=true;return;}$('pan').classList.add('wait');$('pan').scrollTop=0;travel(1,()=>{C.p.copy(W.p);C.t.copy(W.t);C.off=W.off;C.offY=W.offY;$('pan').classList.remove('wait');});}
+function pick(q){if(busy||trip||launch?.on||jump?.on||fin)return;hush();const was=sel;enter(q);ui();if(was){snap=true;return;}$('pan').classList.add('wait');$('pan').scrollTop=0;travel(1,()=>{C.p.copy(W.p);C.t.copy(W.t);C.off=W.off;C.offY=W.offY;$('pan').classList.remove('wait');});}
 function leave(after){const go=()=>{sel=null;foc=-1;gy=gp=0;gz=1;fleet=false;deck=null;closeDeck();yaw=pit=0;zoom=1;Cg.p.copy(Wg.p);Cg.t.copy(Wg.t);Cg.off=Wg.off;Cg.offY=Wg.offY;scene.remove(world);world=new T.Group();scene.add(world);nodes=[];site=null;$('pan').classList.remove('wait');ui();};mend();if(deck){deck=null;closeDeck();}if(!sel){go();after?.();return;}foc=sel.sec;const k=foc;$('marks').replaceChildren();pins=[];$('pan').classList.add('wait');$('pan').hidden=true;travel(-1,()=>{go();foc=k;ui();Cg.p.copy(Wg.p);Cg.t.copy(Wg.t);Cg.off=Wg.off;Cg.offY=Wg.offY;after?.();});}
 function shut(){if(trip||launch?.on||jump?.on||fin)return;if(sel)leave();else{fleet=false;ui();}}
 // numbered pins on the real ship, matching the list of aims
@@ -161,7 +165,7 @@ function shipUI(P){const q=sel,st=status(S,q),t=words(q,type,st==='raid'),can=(s
   else pay.push(['Ship','Keep it for good'],['If you wait',`Lost after ${S.raid[q.id]} more ${S.raid[q.id]===1?'mission':'missions'}`]);
   const best=S.best?.[q.id];if(best)pay.push(['Your best',`${num(best)} destroyed`]);
   P.innerHTML=`<button id="x" aria-label="Back to the galaxy">×</button><div><h2>${q.name}</h2><p class="wh">${onPlanet(q)?BIOME[q.biome].n:`${HULLN[q.hull]}, ${km(q.len)}`}. ${far(q)} light years away.</p></div>${segs()}
-   <div id="aim"><h3>${t.n}</h3><strong>${t.goal}</strong></div>
+   <div id="aim"><h3>${t.n}</h3><strong>${t.goal}</strong>${why(q,type)?`<p id="why">${why(q,type).why}</p>`:''}</div>
    <ol id="stops">${aims().map((a,i)=>`<li><b class="n">${i+1}</b><div><strong>${a.n}</strong></div><span>${a.x}.</span></li>`).join('')}</ol>
    <dl>${pay.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
    <div id="go">${can?'<button id="bGo" class="hot w">Launch</button>':st==='locked'?`<p class="w">${!secOpen(S,q.sec)?`You get to ${SECTORS[q.sec].name} by taking the last flagship.`:'To get here, finish '+q.from.map(f=>NODE[f].name).join(' or ')+'.'}</p>`:!ok?`<p class="w" id="soon"><b>Not built yet.</b> ${q.types.some(t=>canPlay(S,q,t))?'Pick the other approach to play here now.':'The routes past it are open, so carry on to the next place.'}</p>`:`<p class="w">${SAY2[st]}</p><button id="bGo" class="w">Launch again for half the XP</button>`}${noDeck()?'':'<button id="bDeck" class="bone w">Open deck map</button>'}</div>
@@ -183,14 +187,14 @@ function blastOff(){if(busy||trip||launch?.on)return;mend();if(deck){deck=null;c
   if(still){veil(1,'#fff');end();return;}
   launch=launch||makeLaunch(R,cam,()=>0);$('skip').hidden=false;const g=o.gnd,a=aims()[0],hit=g?g.arrive.clone():V(...a.p).multiplyScalar(o.size).applyAxisAngle(V(0,1,0),o.yaw),cv=V().copy(W.p).sub(W.t).normalize(),from=g?V(Math.sin(g.cam.y)*.55,.75,Math.cos(g.cam.y)*.55).normalize():V().copy(cv).applyAxisAngle(V(0,1,0),.5).add(V(0,.15,0)).normalize();
   if(!g&&SRC.raider){ray.set(V().copy(hit).addScaledVector(from,o.size*2),V().copy(from).negate());const h=ray.intersectObjects(o.ship.children,true).find(h=>h.object.isMesh);if(h)hit.copy(h.point);}
-  launch.start({q,site:scene,env:scene.environment,size:o.size,hit,from,scale:g?.3:o.size*.016,scale2:.3,ground:g?hit:null,face:g?g.cam.y:0,end});}
+  launch.start({q,site:scene,env:scene.environment,size:o.size,hit,from,scale:g?.3:o.size*.016,scale2:.3,ground:g?hit:null,face:g?g.cam.y:0,end});const w=why(q,t);if(w)say(q.name,w.order[0]+w.order.slice(1).toLowerCase().replace(/slag dock|crown|ironmonger/g,m=>m.replace(/\b./g,c=>c.toUpperCase())),w.why);}
 // white flash: hand over to the mission, or come back if it would not load
-function arrive(){const f=fly;veil(1,'#fff');if(!f.ok&&!f.err)return;fly=null;busy=false;launch?.stop?.();cam.fov=34;cam.near=.05;cam.updateProjectionMatrix();$('skip').hidden=true;
+function arrive(){const f=fly;say();veil(1,'#fff');if(!f.ok&&!f.err)return;fly=null;busy=false;launch?.stop?.();cam.fov=34;cam.near=.05;cam.updateProjectionMatrix();$('skip').hidden=true;
   if(f.err){veil(0);ui();snap=true;toast('The mission did not load. Press Launch to try again.');return;}
   for(const i of['top','foot','acts','labels','pan','brand','toast'])$(i).hidden=true;on=false;rest();H.land(f.q,f.t);const v=$('veil');setTimeout(()=>{v.className='out';veil(0);setTimeout(()=>{v.className='';if(!on)host.hidden=true;},380);},50);}
 // back from a won mission: show what it did to the place, then to the war
 // the end of an act: the flagship's last journey, or the end of the war
-let jump=null,ending=null,fin=null,auto=0,lag=3.6;
+let tale=false,jump=null,ending=null,fin=null,auto=0,lag=3.6;
 const say=(a,b,c)=>{const e=$('act');e.hidden=!a;if(a)e.innerHTML=`<i>${a}</i><b>${b}</b>${c?`<p>${c}</p>`:''}`;};
 let cine=false;const bars=v=>{cine=v;for(const i of['top','foot','acts','labels'])$(i).hidden=v;};
 function actEnd(q,msg){const i=q.sec,s=SECTORS[i];auto=0;bars(true);say(i<2?`Act ${WORD[i]} complete`:'The war is won',i<2?`${s.name} is yours`:'Hullbreaker',s.end);
@@ -212,10 +216,10 @@ view.addEventListener('pointerdown',e=>{if(!on)return;P2.set(e.pointerId,e);dr={
 view.addEventListener('pointermove',e=>{if(!P2.has(e.pointerId))return;P2.set(e.pointerId,e);if(P2.size===2){const[a,b]=[...P2.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pin){if(sel)zoom=cl(zoom*pin/d,.35,1.6);else gz=cl(gz*pin/d,.25,1.5);}pin=d;moved=9;aim();return;}const dx=e.clientX-dr.x,dy=e.clientY-dr.y;moved+=Math.abs(dx)+Math.abs(dy);dr={x:e.clientX,y:e.clientY};if(sel){yaw-=dx*.006;pit=cl(pit+dy*.005,-.9,.9);}else{gy-=dx*.005;gp=cl(gp+dy*.004,-.5,.9);}aim();});
 const up=e=>{if(!P2.delete(e.pointerId))return;pin=0;if(e.type==='pointerup'&&moved<6)tap(e);};view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
 view.addEventListener('wheel',e=>{if(!on)return;e.preventDefault();if(sel)zoom=cl(zoom*Math.exp(e.deltaY*.001),.35,1.6);else gz=cl(gz*Math.exp(e.deltaY*.001),.25,1.5);aim();},{passive:false});
-function tap(e){if(busy)return;ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
+function tap(e){if(tale){auto=clock;return;}if(busy)return;ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
   if(dk){for(let k=0;k<3;k++){if(deck.n>=0&&deck.n!==k)continue;const{im}=dk.plates[k];im.computeBoundingSphere();}const h=ray.intersectObjects(dk.plates.filter((_,k)=>deck.n<0||deck.n===k).map(p=>p.im))[0];room=h?h.object.userData.rooms[h.instanceId]:null;ui();paintDeck();if(room)$('pan').scrollTop=0;return;}
   if(sel||trip)return;let b=null,bd=26;for(const o of gal.nodes){if(!o.on)continue;v.copy(o.p).project(cam);if(v.z>1)continue;const d=Math.hypot((v.x+1)/2*innerWidth-e.clientX,(1-v.y)/2*innerHeight-e.clientY);if(d<bd){bd=d;b=o;}}if(b)pick(b.q);}
-addEventListener('keydown',e=>{if(!on||e.repeat)return;if(jump?.on){if(e.key==='Escape'||e.key===' '){e.preventDefault();jump.skip();}return;}if(launch?.on&&!launch.done()&&(e.key==='Escape'||e.key===' ')){e.preventDefault();launch.jump();return;}if(e.key==='Escape'){if(deck)$('bBack')?.click();else if(sel||fleet)shut();}});
+addEventListener('keydown',e=>{if(!on||e.repeat)return;if(tale){auto=clock;return;}if(jump?.on){if(e.key==='Escape'||e.key===' '){e.preventDefault();jump.skip();}return;}if(launch?.on&&!launch.done()&&(e.key==='Escape'||e.key===' ')){e.preventDefault();launch.jump();return;}if(e.key==='Escape'){if(deck)$('bBack')?.click();else if(sel||fleet)shut();}});
 $('bOut').onclick=shut;$('skip').onclick=()=>jump?.on?jump.skip():launch?.jump();$('bFleet').onclick=()=>{fleet=!fleet;ui();};const quiet_=()=>busy||trip||launch?.on||jump?.on||fin;
 $('bYard').onclick=()=>{if(!quiet_())H.yard();};$('bTitle').onclick=()=>{if(!quiet_())H.title();};
 let sure=0;$('bNew').onclick=()=>{if(quiet_())return;const b=$('bNew');if(!sure){b.textContent='Lose all progress on the map?';sure=setTimeout(()=>{sure=0;b.textContent='Start over';},4000);return;}clearTimeout(sure);sure=0;b.textContent='Start over';H.restart();S=H.S;fleet=false;foc=-1;auto=clock+2.6;gal.refresh(S);labels();ui();toast('A fresh war. Your robot keeps its experience and upgrades.');};
@@ -264,10 +268,10 @@ function rest(){rt?.dispose();rt=null;const tex=m=>{for(const k of['map','normal
 const s_=sun.shadow,c_=s_.camera;s_.mapSize.setScalar(H.low()?1024:2048);c_.left=c_.bottom=-26;c_.right=c_.top=26;c_.near=1;c_.far=150;s_.bias=-.0006;s_.normalBias=.05;
 await Promise.all([loadTex(),loadHulls()]);gal=makeGalaxy();gal.refresh(S,true);
 borrow(()=>{setting(NODE.tin);gal.g.environment=scene.environment;scene.environment=null;envKey=null;});tw=tall();bot().catch(()=>{});
-const calm=()=>{if(jump?.on)jump.stop();ending=fin=null;auto=0;lag=3.6;say();bars(false);$('skip').hidden=true;};
+const calm=()=>{if(jump?.on)jump.stop();ending=fin=null;tale=false;auto=0;lag=3.6;say();bars(false);$('skip').hidden=true;};
 return{root,get state(){return{sel,type,busy,trip:!!trip,fly:!!fly,launch:launch?.t,jump:jump?.on?jump.t:null,act:!$('act').hidden,foc};},idle:()=>!trip&&!busy&&!launch?.on&&!ending&&!jump?.on,NODE,pick,look,go:blastOff,
   // r is the mission just played ({q,won,prev,msg}), or nothing when coming from the title screen
   show(r){on=true;calm();host.hidden=false;veil(0);busy=false;fly=null;$('toast').hidden=true;S=r?.won?r.prev:H.S;fleet=false;deck=null;cam.fov=34;gal.refresh(S,true);labels();tw=tall();cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.shadowMap.needsUpdate=true;
-    if(!r){mend();closeDeck();if(sel)scene.remove(world);sel=null;nodes=[];site=null;foc=-1;ui();snap=true;auto=still?0:clock+2.6;return;}
+    if(!r){mend();closeDeck();if(sel)scene.remove(world);sel=null;nodes=[];site=null;foc=-1;ui();snap=true;auto=still?0:clock+2.6;if(!Object.keys(S.seen).length&&!still){tale=true;auto=clock+6.5;bars(true);say('Act one',SECTORS[0].name,PREMISE);}return;}
     type=r.type||type;borrow(()=>enter(r.q));if(r.won){if(r.type)type=r.type;ui();$('pan').hidden=true;$('marks').replaceChildren();pins=[];aim();snap=true;finish(r);}else{ui();snap=true;toast('Nothing lost. Try again, or take another route.');}},
   hide(){on=false;calm();host.hidden=true;veil(0);rest();},tick:dt=>borrow(()=>frame(dt)),draw:render};}
