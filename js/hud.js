@@ -1,7 +1,7 @@
 // The in-game display, drawn as the robot's own view of itself: a body scan that loses its armour plates when the robot does,
 // a tracker under its feet, a weapon panel, one aiming mark per gun, and a boss scanner. Mission orders (js/orders.js) keep the top left.
 // It builds itself inside #hud and reads the game; nothing in here changes play.
-import {GUNS,DIVE} from './actors.js';
+import {GUNS,DIVE,SNAP} from './actors.js';
 import {SKIN} from './skins.js';
 import {scanBot,scanGun,tint} from './holo.js';
 import {clamp,damp,rnd} from './util.js';
@@ -28,7 +28,7 @@ const CSS=`
 #tr{right:24px;top:18px;text-align:right;transform-origin:100% 0;transform:translate(var(--sx),var(--sy)) perspective(800px) rotateY(-9deg)}#tr::before{inset:-20px -40px}
 #dmg{position:static;font:500 13px/1.2 "IBM Plex Mono",monospace;color:#c9d6d8}#bill{font:700 29px/0.99 ${F};color:${BONE}}
 #combo{position:static;width:auto;margin-top:8px}#comboN{display:inline-block;font:700 65px/0.9 ${F};color:${RED};transform-origin:100% 50%}#comboN.pop{animation:cpop .22s}@keyframes cpop{0%{transform:scale(1.5)}}#comboS{width:140px;height:7px;--n:14;margin:2px 0 0 auto}#comboT{background:${RED}!important;transform-origin:right!important}
-#feed{margin-top:10px;display:grid;justify-items:end;gap:2px}#feed div{font:700 19px/1.12 ${F};animation:fd 2.6s forwards}#feed span{color:#c9d6d8;font:500 13px/1.25 "IBM Plex Mono",monospace;margin-right:7px}@keyframes fd{0%{opacity:0;transform:translateX(26px)}7%,78%{opacity:1;transform:none}100%{opacity:0}}
+#feed{margin-top:10px;display:grid;justify-items:end;gap:2px}#feed div{font:700 19px/1.12 ${F};animation:fd 2.6s forwards}#feed .nt{color:#ffd27a;font-size:23px}#feed span{color:#c9d6d8;font:500 13px/1.25 "IBM Plex Mono",monospace;margin-right:7px}@keyframes fd{0%{opacity:0;transform:translateX(26px)}7%,78%{opacity:1;transform:none}100%{opacity:0}}
 #bossW{left:50%;top:14px;width:min(500px,42vw);margin-left:calc(min(500px,42vw)/-2);transform:translate(var(--sx),var(--sy));display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:center;text-align:left;font:inherit}
 #bossC{width:122px;height:110px;grid-row:1/3;filter:drop-shadow(0 0 5px #ff522680)}#bossN{align-self:end;font:700 28px/0.9 ${F}}#bossV{align-self:start}#bossS{height:14px;--n:30;margin:6px 0 8px}#bossB{background:${RED}!important}#bossG{background:${BONE}!important;transition:transform .4s .2s}
 #pips{display:grid;grid-template-columns:repeat(3,max-content);justify-content:start;gap:3px 14px;margin:0}#pips span{display:block;min-width:0;white-space:nowrap;font:500 13px/1.15 "IBM Plex Mono",monospace;color:${BONE}}#pips span::after{content:"";display:block;height:4px;margin-top:1px;background:linear-gradient(90deg,var(--c,${ICE}) var(--k),#0009 var(--k))}#pips .off{color:#a09a90;text-decoration:line-through;text-decoration-color:${RED}}
@@ -61,6 +61,8 @@ export class Hud{
   start(){this.hurts=[];this.mk=null;this.feedN=0;$('feed').replaceChildren();this.key=this.gk=this.bossU='';this.heat=0;this.lost=-1;this.cracks(0);const h=$('hud');h.classList.remove('gl','boot');if(!calm){void h.offsetWidth;h.classList.add('boot');setTimeout(()=>h.classList.remove('boot'),1000);}}
   hit(kill,head){this.mk={t:0,kill,head};}
   hurt(d,x,z){this.hurts.push({x,z,d,t:1.3});if(this.hurts.length>6)this.hurts.shift();if(d>9)this.gl=Math.max(this.gl,.1+d*.005);this.zap=.25;}
+  // a passing remark, in the list of scrapped robots
+  note(t){const q=document.createElement('div');q.className='nt';q.textContent=t;q.onanimationend=()=>q.remove();const f=$('feed');f.prepend(q);while(f.children.length>4)f.lastChild.remove();}
   kill(e,how){const n=NAME[e.n];if(!n)return;const w=HOW[how]||LIMB[e.zone]||'scrapped',q=document.createElement('div'),s=document.createElement('span');s.textContent=w;q.append(s,n);q.onanimationend=()=>q.remove();const f=$('feed');f.prepend(q);while(f.children.length>4)f.lastChild.remove();}
   bossParts(P){return Object.values(P).filter(q=>q.max<1e6&&q.k!=='leg');}
   bossScan(n,parts){const k=n+(parts?'+':'');if(this.bosses[k])return this.bosses[k];if(!parts)return this.bosses[n]=null;const L=parts.map(p=>p.j);return this.bosses[k]=scanBot(this.G,n,q=>{const i=L.findIndex(j=>j.includes(q));return i<0?1:2+i;},244,220,this.G.bots.kind(n).d.turn??-.3);}
@@ -121,7 +123,7 @@ export class Hud{
     L(5,'#0007');shape();L(2.2,col);shape();c.fillStyle='#0009';c.beginPath();c.arc(0,0,3.4,0,TAU);c.fill();c.fillStyle=col;c.beginPath();c.arc(0,0,2,0,TAU);c.fill();
     // right: rounds left, or the reload. left: the target's strength
     const A=.62,R=64,bow=(s,k,C)=>{L(6,'#0007');arc(R,s>0?-A:Math.PI-A,s>0?A:Math.PI+A);L(3.5,C);if(k>0){if(s>0)arc(R,A-2*A*k,A);else arc(R,Math.PI-A,Math.PI-A+2*A*k);}},rel=p.rel>0,am=a.m/mag;
-    if(rel)bow(1,1-p.rel/g.rel,AMB);else if(!p.mod.inf){c.globalAlpha=am<.25&&(T*5&1)?1:.8;bow(1,am,am<.25?RED:BONE);c.globalAlpha=1;}if(on&&on.max)bow(-1,clamp(on.hp/on.max,0,1),'#ff6038');
+    if(rel){bow(1,1-p.rel/g.rel,AMB);if(!p.snapped){const k=1-p.rel/g.rel,ok=k>=SNAP[0]&&k<=SNAP[1];L(ok?13:9,ok?'#fff':'#ffd27a');arc(R,A-2*A*SNAP[1],A-2*A*SNAP[0]);}}else if(p.hotN>0&&p.hotGun===p.gun)bow(1,am,'#ffb52e');else if(!p.mod.inf){c.globalAlpha=am<.25&&(T*5&1)?1:.8;bow(1,am,am<.25?RED:BONE);c.globalAlpha=1;}if(on&&on.max)bow(-1,clamp(on.hp/on.max,0,1),'#ff6038');
     if(g.rocket){c.font='700 19px Rajdhani';c.textAlign='left';const d=Math.round(Math.hypot(p.aimPt.x-p.x,p.aimPt.z-p.z))+' m';c.fillStyle='#000a';c.fillText(d,35,41);c.fillStyle=col;c.fillText(d,34,40);}
     if(G.edge.on){const k=G.edge.left,w=T*9&1;L(13,'#0009');arc(86,0,TAU);L(8,w?'#fff':'#ff4a22');arc(86,-TAU/4,-TAU/4+TAU*k);}
     const M=this.mk;if(M){M.t+=dt;const D=M.kill?.34:.18,f=M.t/D;if(f>=1)this.mk=null;else{const s=(M.kill?13:9)+f*(M.kill?14:5),l=M.kill?13:8;for(const[w,C]of[[6,'#0008'],[M.kill?3.6:2.6,M.kill?'#ff3a14':M.head?'#ffd24a':'#fff']]){L(w,C);c.globalAlpha=1-f*f;for(let k=0;k<4;k++){c.save();c.rotate(TAU/8+k*TAU/4);ln(s,0,s+l,0);c.restore();}}c.globalAlpha=1;}}

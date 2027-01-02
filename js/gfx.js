@@ -10,7 +10,7 @@ export const QUALITY={
   high:{scale:1,msaa:4,shadow:2048,refl:.5,ao:12,lod:20,bloom:1,parts:1500,debris:600,cones:true,detail:true}};
 
 export const LG=.25; // light grid texel size in metres
-export const U={uLG:{value:null},uLGR:{value:new THREE.Vector4(0,0,1,1)},uTint:{value:new THREE.Vector3(1,1,1)},uAmb:{value:new THREE.Vector3(.165,.175,.188)},uTime:{value:0},uDay:{value:0},uClr:{value:1},uNr:{value:0},uFog:{value:new THREE.Vector4(.024,.027,.031,.012)},uRef:{value:null},uRefM:{value:new THREE.Matrix4()},uRefK:{value:0},uPud:{value:.755},uProbe:{value:new THREE.Vector4(0,0,0,0)},uBx0:{value:new THREE.Vector3()},uBx1:{value:new THREE.Vector3()},uGr:{value:null},uRu:{value:null},uSunD:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(0,0,0)}};
+export const U={uLG:{value:null},uLGR:{value:new THREE.Vector4(0,0,1,1)},uTint:{value:new THREE.Vector3(1,1,1)},uAmb:{value:new THREE.Vector3(.165,.175,.188)},uTime:{value:0},uDay:{value:0},uClr:{value:1},uNr:{value:0},uAim:{value:0},uFog:{value:new THREE.Vector4(.024,.027,.031,.012)},uRef:{value:null},uRefM:{value:new THREE.Matrix4()},uRefK:{value:0},uPud:{value:.755},uProbe:{value:new THREE.Vector4(0,0,0,0)},uBx0:{value:new THREE.Vector3()},uBx1:{value:new THREE.Vector3()},uGr:{value:null},uRu:{value:null},uSunD:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(0,0,0)}};
 
 // ---------- scanned surfaces ----------
 // Real metal and paint, photographed (CC0, see README). Colour maps are neutral and take their tint from the model;
@@ -39,12 +39,12 @@ export function uber(tex,o={}){
       // reflections come from a picture of this very room, bent so that walls, lamps and windows sit where they really are
       .replace('#include <envmap_physical_pars_fragment>',THREE.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );','reflectVec = inverseTransformDirection( reflectVec, viewMatrix );if(uProbe.w>0.){vec3 q=clamp(vWP,uBx0+.05,uBx1-.05),rv=reflectVec+vec3(1e-5),m=max((uBx1-q)/rv,(uBx0-q)/rv);reflectVec=normalize(q+rv*min(min(m.x,m.y),m.z)-uProbe.xyz);}'))
       // whatever comes right up against the camera turns to a fine mesh you can see through (robots and loose things, never walls)
-      .replace('void main() {',`uniform float uNr;
+      .replace('void main() {',`uniform float uNr,uAim;
         void main() {
-        ${sk?'':'#ifdef USE_INSTANCING'}
-        if(uNr>0.){float nd=length(vViewPosition),nn=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));${sk?'vec2 nr=uRim.b>uRim.r?vec2(.55,1.25):vec2(.9,max(2.,uNr));':'vec2 nr=vec2(.5*uNr,uNr);'}
+        ${sk||o.loose?'':'#if 0'}
+        if(uNr>0.){float nd=length(vViewPosition),nn=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));${sk?'vec2 nr=uRim.b>=uRim.r?vec2(.55,1.25):vec2(.9,max(2.,uNr));':'vec2 nr=vec2(.5*uNr,uNr);'}
           if(smoothstep(nr.x,nr.y,nd)<nn*.97+.01)discard;}
-        ${sk?'':'#endif'}`)
+        ${sk||o.loose?'':'#endif'}`)
       .replace('#include <roughnessmap_fragment>',sk?`
         // painted model: packed map holds glow, roughness and metal. Damage burns the paint off; a lost plate shows the frame.
         vec3 mrp=texture2D(roughnessMap,vRoughnessMapUv).rgb;float dn=texture2D(uGr,vMapUv*1.7).g*.65+texture2D(uGr,vMapUv*6.3).g*.35;dn=clamp((dn-.78)*2.2+.5,0.,1.);
@@ -96,13 +96,15 @@ export function uber(tex,o={}){
         #include <lights_fragment_maps>
         if(uProbe.w>0.){float lk=lgl(bake)*1.1+lgl(amb);radiance*=uProbe.w*${o.rim||sk?'1.9':'1.25'}*mix(1.,clamp(lk*1.1,.12,3.),smoothstep(.05,.5,material.roughness))*mix(sh,1.,.45);}else radiance*=(bake*1.1+amb)*mix(sh,1.,.45);iblIrradiance*=0.;${sk?`{ // an edge of light round every robot, so friend and foe read against a dark or smoky room: stronger further away
           float rv=1.-clamp(dot(wN,wV),0.,1.),rd=length(vViewPosition);vec3 rt=uRim.rgb;
-          #ifdef USE_INSTANCING_COLOR
+          #ifdef USE_COLOR
           rt*=min(vColor,vec3(1.8))*smoothstep(.92,.99,max(vColor.r,max(vColor.g,vColor.b))); // loose wreckage is drawn a touch darker, and gets no edge
           #endif
           reflectedLight.indirectDiffuse+=diffuseColor.rgb*uRim.w*(.55+.45*wN.y);reflectedLight.indirectSpecular+=rt*rv*rv*rv*mix(rv*.45,1.,smoothstep(4.,15.,rd));}`:''}${o.rim?'reflectedLight.indirectSpecular+=pow(1.-clamp(dot(gN,wV),0.,1.),5.)*(bake*.07+amb*.35)*(.55+.45*wN.y);':''}${o.refl?'if(uRefK<=0.)radiance*=1.+pud*4.;else{vec4 rp=uRefM*vec4(vWP,1.);vec2 ru=rp.xy/rp.w*.5+.5+(wN.xz-gN.xz)*.05;vec3 rc=min(texture2D(uRef,ru,material.roughness*4.).rgb,vec3(6.));float fr=.1+.9*pow(1.-clamp(dot(gN,wV),0.,1.),3.5);radiance*=.35;reflectedLight.indirectSpecular+=rc*fr*uRefK*(1.-smoothstep(.15,.8,material.roughness));}':''}`);
-    s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`{float fd=length(vViewPosition);vec3 fc=uFog.rgb+lg.rgb*uTint*.035;outgoingLight=mix(outgoingLight,fc,1.-exp(-fd*uFog.w*(1.+.6*exp(-max(vWP.y,0.)*.5))));}\n#include <opaque_fragment>`);
+    s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`{float fd=length(vViewPosition);vec3 fc=uFog.rgb+lg.rgb*uTint*.035;outgoingLight=mix(outgoingLight,fc,1.-exp(-fd*uFog.w*(1.+.6*exp(-max(vWP.y,0.)*.5))));
+      // while you aim, the room goes quiet: robots keep their colour, everything else loses most of it
+      ${o.rim&&!sk?'':`${sk?'#ifdef USE_COLOR\n':''}if(uAim>0.){float al=dot(outgoingLight,vec3(.3,.59,.11));outgoingLight=mix(outgoingLight,vec3(.62,.72,.86)*al*${o.loose?'.75':'.55'},uAim*${o.loose?'.4':'.8'}${sk?'*(1.-smoothstep(.92,.99,max(vColor.r,max(vColor.g,vColor.b))))':''});}${sk?'\n#endif\n':''}`}}\n#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey=()=>'uber'+(m.normalMap?1:0)+(o.rim?'r':'')+(o.refl?'f':'')+(o.chip||'')+(o.skin?'s'+o.skin:'');
+  m.customProgramCacheKey=()=>'uber'+(m.normalMap?1:0)+(o.rim?'r':'')+(o.refl?'f':'')+(o.chip||'')+(o.loose?'l':'')+(o.skin?'s'+o.skin:'');
   return m;
 }
 
@@ -185,7 +187,7 @@ export class Gfx{
       c*=1.-r*(.75+slow*.6);
       c=agx(c*4.1);float l=dot(c,vec3(.3,.59,.11));
       c=mix(c,mix(vec3(l),c,.5)*vec3(1.03,1.,.9),slow*.75);
-      c=mix(vec3(l),c,.96);c=c*c*(3.-2.*c)*.3+c*.7;c*=mix(vec3(.97,1.,1.03),vec3(1.015,1.,.975),smoothstep(.08,.6,l));
+      c=max(mix(vec3(l),c,1.15),0.);c=c*c*(3.-2.*c)*.42+c*.58;c*=mix(vec3(.8,1.,1.2),vec3(1.05,1.,.93),smoothstep(.05,.42,l));/* cold shadows, warm light: fire and red robots stand off the steel */
       c=mix(c,vec3(.75,.05,.02)*(l+.25),clamp(hurt*smoothstep(mix(.05,.16,clr),mix(.5,.62,clr),r),0.,.85));
       c+=(h(v*vec2(asp,1.)*700.+fract(time)*9.)-.5)*(.008+slow*.02);
       gl_FragColor=vec4(pow(max(c*fade,0.),vec3(1./2.2)),1.);}`);

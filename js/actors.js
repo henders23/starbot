@@ -21,6 +21,8 @@ export const GUNS=[
 
 // what one slow-motion dive takes out of the focus bar. Shots that only just miss you put some back (js/main.js, bullets)
 export const DIVE=.26;
+// where in a reload the second press of R counts, 0 to 1
+export const SNAP=[.5,.7];
 const v=new THREE.Vector3(),u=new THREE.Vector3();
 export class Player{
   constructor(G,s){this.G=G;this.r=G.bots.make('hero');Object.assign(this,{x:s.x,y:0,z:s.z,yaw:s.yaw,pitch:-.05,vx:0,vy:0,vz:0,hp:100,max:100,focus:1,cap:1,alive:true,rad:.42,h:1.9,gun:0,cd:0,side:0,rel:0,nades:3,ndcd:0,dive:null,tilt:0,tx:0,tz:1,inv:0,step:0,recL:0,recR:0,bloom:0,aim:new THREE.Vector3(0,0,1),aimPt:new THREE.Vector3(),hurtT:9,shock:0});
@@ -28,7 +30,9 @@ export class Player{
   give(i){const f=!this.own[i];this.own[i]=true;const g=GUNS[i];this.ammo[i].r=Math.min(g.max,this.ammo[i].r+(g.res||0)*(f?1:.5)|0);if(f)this.ammo[i].m=g.mag;return f;}
   magOf(i){return Math.round(GUNS[i].mag*this.mod.mag);}
   swap(i){if(!this.own[i]||i===this.gun)return;this.gun=i;this.rel=0;this.cd=.16;this.G.sound('reload');const g=GUNS[i];if(g.hint&&!this.hinted){this.hinted=true;this.G.say(g.hint);}}
-  reload(){const g=GUNS[this.gun],a=this.ammo[this.gun];if(this.rel>0||a.m>=this.magOf(this.gun)||(!g.inf&&a.r<=0))return;this.rel=g.rel;this.G.sound('reload');}
+  // R again on the mark finishes the reload at once and heats the magazine: harder shots until it is empty. Miss the mark and it jams for a moment, once
+  snap(){const G=this.G,g=GUNS[this.gun],k=1-this.rel/g.rel;if(this.snapped||G.state!=='play')return;this.snapped=true;if(k>=SNAP[0]-.02&&k<=SNAP[1]+.02){this.rel=1e-6;G.stats.snaps=(G.stats.snaps||0)+1;this.hotGun=this.gun;this.hotN=-1;G.hotT=.5;G.sound('comboUp',null,.8,1);G.shake(.08);G.fx.light(this.x,this.y+1.5,this.z,0xffc060,60,.25,7);}else{this.rel+=g.rel*.22;this.jam=.5;G.sound('empty');}}
+  reload(){const g=GUNS[this.gun],a=this.ammo[this.gun];if(this.rel>0){this.snap();return;}this.snapped=false;this.hotN=0;if(a.m>=this.magOf(this.gun)||(!g.inf&&a.r<=0))return;this.rel=g.rel;this.G.sound('reload');}
   startDive(ix,iz){if(this.G.space.on)return this.G.space.boost();if(this.dive||!this.alive)return;let l=Math.hypot(ix,iz);if(l<.2){ix=Math.sin(this.yaw);iz=Math.cos(this.yaw);l=1;}
     this.tx=ix/l;this.tz=iz/l;const s=8.4*this.mod.speed;this.vx=this.tx*s;this.vz=this.tz*s;this.vy=4.6;const paid=this.focus>=DIVE||this.mod.inf;if(paid&&!this.mod.inf)this.focus-=DIVE;this.dive={t:0,land:false,paid};/* no focus left: still a dodge, but at full speed */this.G.sound('dive');this.G.stats.dives++;}
   update(dt,rdt,I){
@@ -49,7 +53,7 @@ export class Player{
     if(!this.held)this.move(dt);}
     // weapons
     this.cd-=dt;this.ndcd-=dt;this.recL=damp(this.recL,0,14,dt);this.recR=damp(this.recR,0,14,dt);this.bloom=damp(this.bloom,0,7,dt);
-    if(this.rel>0){this.rel-=dt;if(this.rel<=0){G.sound('reloadDone');const g=GUNS[this.gun],a=this.ammo[this.gun],n=this.magOf(this.gun)-a.m;if(g.inf)a.m+=n;else{const q=Math.min(n,a.r);a.m+=q;a.r-=q;}}}
+    if(this.rel>0){this.rel-=dt;if(this.rel<=0){G.sound('reloadDone');const g=GUNS[this.gun],a=this.ammo[this.gun],n=this.magOf(this.gun)-a.m;if(g.inf)a.m+=n;else{const q=Math.min(n,a.r);a.m+=q;a.r-=q;}if(this.hotN===-1)this.hotN=a.m;}}
     const gn=GUNS[this.gun];if(this.mod.inf){this.ammo[this.gun].m=Math.max(1,this.ammo[this.gun].m);this.ammo[this.gun].r=gn.max;}
     const spinning=!!(I.fire&&this.alive&&gn.spin&&this.rel<=0);
     if(spinning!==!!this.spinning){G.sound(spinning?'spinUp':'spinDown');this.spinning=spinning;}
@@ -76,11 +80,11 @@ export class Player{
     this.vy-=(this.dive?10.5:18)*(W.zones?.some(z=>Math.hypot(z.x-this.x,z.z-this.z)<z.r)?.3:1)*dt;this.y+=this.vy*dt;this.gy=W.ground(this.x,this.z,.28,this.y+.66);if(this.y<=this.gy){if(this.gy-this.y>.05&&!this.dive)this.y=damp(this.y,this.gy,18,dt);else this.y=this.gy;if(this.vy<0)this.vy=0;if(this.gy-this.y>.7)this.y=this.gy;}
     const rm=W.roomAt(this.x,this.z);if(rm){this.okX=this.x;this.okZ=this.z;this.lostT=0;}else if((this.lostT=(this.lostT||0)+dt)>1.2&&this.okX!==undefined){this.x=this.okX;this.z=this.okZ;this.y=0;this.lostT=0;}if(rm&&this.y+2>rm.h){this.y=rm.h-2;this.vy=Math.min(0,this.vy);}}
   fire(I){const G=this.G,g=GUNS[this.gun],a=this.ammo[this.gun];if(a.m<=0){if(a.r<=0){const q=[2,0,1,5,4,3,8,9,7,6].find(q=>this.own[q]&&(this.ammo[q].m||this.ammo[q].r));if(q!==undefined){G.sound('empty');this.cd=.25;this.swap(q);}else{this.cd=.42;G.punch(this);}}else this.reload();return;}
-    this.heat=Math.min(1.25,(this.heat||0)+[.022,.15,.02][this.gun]||0);a.m--;this.cd=g.rate/this.mod.rate*(g.spin?1+3.5*(1-this.spinG)**2:1);this.side^=1;const sd=this.side?'R':'L';this.pose(0);muzzle(this.r,sd,v);
+    this.heat=Math.min(1.25,(this.heat||0)+[.022,.15,.02][this.gun]||0);a.m--;const hot=this.hotN>0&&this.hotGun===this.gun?1.35:1;if(hot>1)this.hotN--;this.cd=g.rate/this.mod.rate*(g.spin?1+3.5*(1-this.spinG)**2:1);this.side^=1;const sd=this.side?'R':'L';this.pose(0);muzzle(this.r,sd,v);
     // stop shots starting on the far side of cover
     const ch=this.y+(this.tilt>.5?.5:1.45),dx=v.x-this.x,dy=v.y-ch,dz=v.z-this.z,l=Math.hypot(dx,dy,dz)||1;const h=G.world.ray(this.x,ch,this.z,dx/l,dy/l,dz/l,l);if(h.c)v.set(this.x+dx/l*(h.t-.05),ch+dy/l*(h.t-.05),this.z+dz/l*(h.t-.05));
-    u.copy(this.aimPt).sub(v).normalize();if(g.rail)G.ars.rail(this,v,u,g.dmg*this.mod.dmg);else{const n=(g.pel||1)+(g.pel?this.mod.pel*3:0),sp=g.spread*(I.aim?.45:1)*(1+this.bloom*.7);
-    for(let i=0;i<n;i++){const X=u.x+rnd(-sp,sp),Y=u.y+rnd(-sp,sp),Z=u.z+rnd(-sp,sp),q=Math.hypot(X,Y,Z);G.shot({x:v.x,y:v.y,z:v.z,dx:X/q,dy:Y/q,dz:Z/q,v:g.v*rnd(.95,1.05),dmg:g.dmg*this.mod.dmg,mine:true,col:g.col,len:g.len,rocket:g.rocket&&g.rocket*Math.sqrt(this.mod.boom),push:g.push||1.2,bounce:(g.saw||0)+this.mod.bounce,saw:g.saw&&new Set(),sp:g.sp,fuse:g.fuse,gy:g.gy});}G.stats.shots+=n-1;}
+    u.copy(this.aimPt).sub(v).normalize();if(g.rail)G.ars.rail(this,v,u,g.dmg*this.mod.dmg*hot);else{const n=(g.pel||1)+(g.pel?this.mod.pel*3:0),sp=g.spread*(I.aim?.45:1)*(1+this.bloom*.7);
+    for(let i=0;i<n;i++){const X=u.x+rnd(-sp,sp),Y=u.y+rnd(-sp,sp),Z=u.z+rnd(-sp,sp),q=Math.hypot(X,Y,Z);G.shot({x:v.x,y:v.y,z:v.z,dx:X/q,dy:Y/q,dz:Z/q,v:g.v*rnd(.95,1.05),dmg:g.dmg*this.mod.dmg*hot,hot:hot>1,mine:true,col:hot>1?[1.5,.62,.12]:g.col,len:g.len,rocket:g.rocket&&g.rocket*Math.sqrt(this.mod.boom),push:g.push||1.2,bounce:(g.saw||0)+this.mod.bounce,saw:g.saw&&new Set(),sp:g.sp,fuse:g.fuse,gy:g.gy});}G.stats.shots+=n-1;}
     G.stats.shots++;this['rec'+sd]=Math.min(1.3,g.kick*1.1);if(g.both)this.recL=this.recR=1;this.bloom=Math.min(2,this.bloom+.25);
     G.fx.muzzle(v.x,v.y,v.z,u.x,u.y,u.z,.3+g.kick*.3,g.col);
     G.fx.light(v.x,v.y+.2,v.z,new THREE.Color(...g.col),10+g.kick*16,.07,9);G.sound(g.sp==='well'?'holeFire':g.snd);G.shake(g.kick*.13);G.recoil(g.kick);if(g.kick>.45){const q=g.kick*(this.dive?.5:1.25);this.vx-=u.x*q;this.vz-=u.z*q;}
