@@ -62,6 +62,7 @@ export function missionXp(G){const s=G.stats,L=[],D=G.def,op=G.op,base=op.free?D
   if(G.mode==='survive'){const w=Math.max(0,G.mission.S.wave-1);if(w)L.push(['Waves held',w*90]);if(s.kills)L.push(['Robots scrapped',s.kills*2]);}
   else if(G.state==='won'||G.won){const f=D.feat?.(G);L.push([D.pay?.[0]||D.won||'Mission complete',base],['Damage bill',Math.round(base*.2*clamp(G.world.damage/12e6,0,1))],['Best combo',Math.round(base*.15*clamp(s.bestCombo/40,0,1))]);if(f)L.push([f[0],Math.round(base*.15*clamp(f[1],0,1))]);}
   else if(s.kills)L.push(['Robots scrapped',Math.round(Math.min(base*.25,s.kills*3))]);
+  if(s.bounty)L.push(['Bounty',s.bounty]);
   const t=L.reduce((a,x)=>a+x[1],0),paid=s.xpPaid||0;s.xpPaid=Math.max(t,paid);return[Math.max(0,t-paid),L.filter(x=>x[1]>0)];}
 
 // ---- in play ----

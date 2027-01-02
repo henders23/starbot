@@ -39,7 +39,7 @@ export function runGag(e,dt){const G=e.G,W=G.world,c=e.com,r=e.r,fx=G.fx;c.t+=dt
       if(c.t>c.T){const{x,z}=e,y=e.y+e.h*.5;end(e);G.explode(x,y,z,9,300);G.confetti(x,y+1,z,60);G.hitStop=.3;}break;}
   }}
 // choose a gag that suits how the robot died
-export function gagFor(e,how,imp){const b=e.r.k.kind;if(e.boss)return null;if(b==='dino')return how==='melt'?'melt':/ice|space|disco|well/.test(how)?null:how==='head'?'chicken':Math.random()<.35?pick(['plank','jet']):null;if(how==='melt')return'melt';if(how==='ice'||how==='space'||how==='disco'||how==='well')return null;
+export function gagFor(e,how,imp){const b=e.r.k.kind;if(e.boss)return null;if(b==='dino')return how==='melt'?'melt':/ice|space|disco|well/.test(how)?null:how==='head'?'chicken':Math.random()<.35?pick(['plank','jet']):null;if(how==='melt')return'melt';if(how==='ice'||how==='space'||how==='disco'||how==='well'||how==='boot')return null;
   if(b==='drone')return'spin';if(b==='wheel')return'roll';if(how==='hack')return pick(['plank','dance','jet','swell','plank']);if(how==='zap')return pick(['dance','dance','plank']);
   const p=Math.random();if(how==='head')return p<.75?'chicken':null;if(imp>34)return p<.3?'legs':null;if(e.t.smash)return p<.6?pick(['swell','dance','jet']):null;
   return p<.62?pick(['jet','swell','dance','plank','legs','chicken','plank']):null;}
