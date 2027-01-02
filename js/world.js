@@ -71,8 +71,8 @@ export class World{
   // ---- collision ----
   solid(x0,y0,z0,x1,y1,z1,o={}){const c={x0,y0,z0,x1,y1,z1,...o,on:true};this.link(c,1);return c;}
   link(c,s){for(let j=Math.floor(c.z0/2);j<=Math.floor(c.z1/2);j++)for(let i=Math.floor(c.x0/2);i<=Math.floor(c.x1/2);i++){const k=i*4096+j;let a=this.hash.get(k);if(!a)this.hash.set(k,a=[]);if(s>0)a.push(c);else{const q=a.indexOf(c);if(q>=0)a.splice(q,1);}}
-    if(c.y1>.66&&c.y0<1.7&&!c.nonav){const e=.34,a=Math.max(0,Math.floor((c.x0-e-this.x0)*2+.5)),b=Math.min(this.nx,Math.ceil((c.x1+e-this.x0)*2-.5)),p=Math.max(0,Math.floor((c.z0-e-this.z0)*2+.5)),q=Math.min(this.nz,Math.ceil((c.z1+e-this.z0)*2-.5));
-      for(let j=p;j<q;j++)for(let i=a;i<b;i++)this.nav[j*this.nx+i]+=s;}}
+    const L=this.lvl;if((L||c.y1>.66&&c.y0<1.7)&&!c.nonav){const e=.34,a=Math.max(0,Math.floor((c.x0-e-this.x0)*2+.5)),b=Math.min(this.nx,Math.ceil((c.x1+e-this.x0)*2-.5)),p=Math.max(0,Math.floor((c.z0-e-this.z0)*2+.5)),q=Math.min(this.nz,Math.ceil((c.z1+e-this.z0)*2-.5));
+      for(let j=p;j<q;j++)for(let i=a;i<b;i++){if(L){const y=L(this.x0+i/2+.25,this.z0+j/2+.25);/* floors at other heights: see goliath/map.js */if(c.y1<=y+.66||c.y0>=y+1.7)continue;}this.nav[j*this.nx+i]+=s;}}}
   remove(c){if(!c.on)return;c.on=false;this.link(c,-1);}
   near(x,z,r,f){if(!(Math.abs(x)<900&&Math.abs(z)<900))return;const a=Math.floor((x-r)/2),b=Math.floor((x+r)/2),c=Math.floor((z-r)/2),d=Math.floor((z+r)/2);for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){const l=this.hash.get(i*4096+j);if(l)for(let k=l.length-1;k>=0;k--)f(l[k]);}}
   ground(x,z,r,y){let g=0;this.near(x,z,r,c=>{if(c.y1<=y+.02&&c.y1>g&&x+r>c.x0&&x-r<c.x1&&z+r>c.z0&&z-r<c.z1)g=c.y1;});return g;}
