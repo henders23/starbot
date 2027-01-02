@@ -79,6 +79,10 @@ A Capture at any place without its own mission plays `remix` (places.js): three 
 
 A script may have `loops()` returning `[[name,position,amount,rate]]` for looping sounds to hear this frame.
 
+Any robot whose tint (or instance colour) stays below .92 in every channel gets no enemy outline. Use it for bodies and scenery made from robot models.
+
+Film a whole playthrough with `FILM=<folder> EVERY=5 QUAL=medium` in front of zbot, mazebot, `kennels.mjs bot`, kbot or bot.
+
 Tests: `node test/zbot.mjs [easy|normal|hard] [checkpoint] [seconds]` plays the zombie ship, `node test/zshot.mjs high bay,burn` takes pictures.
 - Mazes: `layout(seed, opt)`, `raise()` and `moving()` in js/maze/map.js build a maze of wall panels round clearings you choose. js/maze/kennel.js (pens with gates) is the second example of its use.
 
