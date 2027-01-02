@@ -26,6 +26,7 @@ await E(()=>{W.map.pick(W.map.NODE.ridge);T(3);});await shot('8-unbuilt');ok('un
 ok('the counterattack launches',await fly('tin'));await E(()=>T(8));m=await E(()=>({r:game.op.raid,k:W.left}));ok('and brings covering fire',m.r&&m.k===1,m);await E(()=>{W.strike();T(3);});await shot('9-raid');await end(true);await btn('bHome');await wait(()=>game.war.on);await settle();s=await S();ok('the ship is safe for good',s.safe.tin&&!s.raid.tin,s);
 await E(()=>W.map.root.getElementById('bYard').click());ok('the repair yard opens from the map',await E(()=>game.garage.on&&!W.on));await E(()=>{T(1);game.garage.close();});await wait(()=>game.war.on);ok('and returns to it',true);
 ok('Fat Margin',await fly('margin','capture'));await end(true);await btn('bHome');await wait(()=>game.war.on);await settle();
+ok('Break-in opens from the map',await fly('mule','infiltrate')&&await E(()=>game.mode==='breakin'&&game.op.place==='mule'));await end(true);await btn('bHome');await wait(()=>game.war.on);await settle();
 await E(()=>{for(const q of Object.values(W.map.NODE))if(q.sec===0&&!q.flag&&!W.S.seen[q.id]){W.S.seen[q.id]=1;W.S.did[q.id]='wreck';}W.map.show();T(1);});
 m=await E(()=>W.op(W.map.NODE.iron,'capture'));ok('the flagship has only defences that can be removed',m.flagship&&!m.defences.includes('shields')&&!m.defences.includes('guns'),m);
 ok('the flagship opens',await fly('iron'));await end(true);await btn('bHome');await wait(()=>game.war.on);ok('back on the map',await settle());await shot('10-sector2');

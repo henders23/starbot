@@ -17,7 +17,7 @@ export default {
   arrive: {},                // arrive by torpedo; {outdoor:true} on planets. Leave out to do it yourself or not at all
   sounds: /^(zom|virus|ambDead)/, // optional: fetch these sounds from audio/sounds.json when it starts
   same: true, // optional: the map is the same every time, so its reflections are only captured once
-  load: async G => {},       // optional: fetch models first, such as await G.hull('raider')
+  load: async (G, op) => {}, // optional: fetch models first, such as await G.hull('raider')
   won: 'Ship destroyed',     // heading on the results screen
   lost: 'Scrapped',          // optional heading, or G => text
   pay: ['Ship destroyed', 1200],   // label and base experience when played outside the campaign
@@ -31,6 +31,7 @@ export default {
 - Say what to do next with `G.orders` (top of `js/orders.js`).
 - If you keep numbers for the results or the feat, put them on `G.stats`.
 - Everything you add to the scene goes in `w.scene`, or is removed in a `dispose` you own. A mission must survive being started twice in a row.
+- `G.mission.S.loop='cutLoop'` keeps a looping sound from audio/sounds.json going; set it to null to stop.
 - On the map, `places:['pit']` in the list line gives a mission to particular places only. It wins over a general mission of the same type.
 
 ## What `op` tells you
