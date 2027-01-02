@@ -140,6 +140,12 @@ A tower in the enemy capital stands up and walks. You break two of its legs, cli
 ## Robot dinosaurs
 Robot dinosaurs: js/dinos.js holds the Tyrant, the Ram and the raptors (how to spawn them, how much room they need and how the player beats them is at the top of the file), js/dinopose.js moves them, js/dinopit.js is the Dinosaur pit mode. Nothing loads until `loadDinos(game)` is called. The models were made in code by `tools/dino` (`node tyrant.mjs` rewrites models/tyrant.js; js/dinomodel.js unpacks it), with no outside assets. `test/dino.mjs <quality> 'name,name'` takes pictures of every move, and `test/bot.mjs dinos 120 normal 2` plays from round 3.
 
+## Intro movie
+- `js/intro.js` is the movie, drawn live by the game: about 74 seconds, eleven shots, text on screen and no voices. It plays on the first visit (`sb5_intro` in localStorage remembers that), never by itself for people who ask for reduced motion, and again from "Watch the intro" on the start screen. Esc, Enter, Space or a click skips it. It runs into the start screen's own opening.
+- One entry of `SHOTS` is one shot: `d` seconds, `set` (city, orbit or foundry), `say` [from, to, words], `loops` and `snd` from the sound bank, `on(m)` once at the cut, `up(m,t,k,dt)` every frame. It borrows the robots, particles, sun and sky, and `close()` gives them back.
+- `game.movie.open(true)` plays it at once; without `true` it waits for a key first, because browsers allow no sound before one.
+- `test/intro.mjs shots` takes pictures, `use` checks starting, skipping, replaying and giving everything back, `film` saves every frame and the sound.
+
 ## Start screen
 - `js/start.js` is the screen, `js/title3d.js` the steel title. The top of start.js says how they join the game: `game.start.open()` (called by `title()`), `close()`, `leave(fn)`.
 - The menu is whatever buttons are in `#menu nav`, in order; a `<small>` inside a button is its description and class `hot` marks the first choice. Anything that takes over the screen without going through `begin()` or the repair yard must call `game.start.close()` first.
