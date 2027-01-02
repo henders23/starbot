@@ -15,6 +15,7 @@ export default {
   },
   arrive: {},                // arrive by torpedo; {outdoor:true} on planets. Leave out to do it yourself or not at all
   sounds: /^(zom|virus|ambDead)/, // optional: fetch these sounds from audio/sounds.json when it starts
+  same: true, // optional: the map is the same every time, so its reflections are only captured once
   load: async G => {},       // optional: fetch models first, such as await G.hull('raider')
   won: 'Ship destroyed',     // heading on the results screen
   lost: 'Scrapped',          // optional heading, or G => text
