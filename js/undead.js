@@ -15,6 +15,8 @@ import {rnd,pick,clamp} from './util.js';
 import {P} from './fx.js';
 import {sever,knock} from './combat.js';
 // ways to go that leave nothing to get up again
+// a body that is not getting up is a little darker, which also takes the enemy outline off it (the rim in js/gfx.js)
+const LIMP=[.8,.84,.78];
 const GONE=new Set(['ice','space','melt','well','hack','disco','spin','burn','crush','wreck','dead']);
 // how each kind walks once it is up: speed, reach, damage, size of the growth on its body, whether it still jumps
 const WALK={trooper:{sp:2.1,dmg:9,k:1},hunter:{sp:2.9,dmg:11,k:1.32},reaper:{sp:5,dmg:12,k:1.12,leap:[4,8]},heavy:{sp:1.7,dmg:22,k:1.75,melee:3},crusher:{sp:2.4,dmg:22,k:1.8,melee:3}};
@@ -31,7 +33,7 @@ function growth(){if(body)return;const g=new Geo(2);
   body=g.build();const n=new Geo(2);for(let i=0;i<5;i++){const a=i*1.257,h=.16+.05*(i%3);n.add(tube([[0,-.03,0],[Math.cos(a)*.05,h*.4,Math.sin(a)*.05],[Math.cos(a+.8)*.11,h*.8,Math.sin(a+.8)*.11],[Math.cos(a+1.8)*.1,h*1.2,Math.sin(a+1.8)*.1]],.014,10),0,0,0,0x2c4a22,FLESH).ball(Math.cos(a+1.8)*.1,h*1.2,Math.sin(a+1.8)*.1,.026,GREEN,GLOW(3.4),{s:7,t:5});}n.ball(0,0,0,.07,0x35602a,FLESH,{s:10,t:7});neck=n.build();body.userData.keep=neck.userData.keep=true;}
 
 export class Undead{
-  constructor(G,o={}){this.G=G;this.o={rise:[4,7],max:G.g.qn==='low'?18:24,lives:3,body:4,...o};this.L=new Set();this.hold=false;this.n={fell:0,rose:0,wrecked:0,spaced:0};this.moan=2;growth();
+  constructor(G,o={}){this.G=G;this.o={rise:[4,7],max:G.g.qn==='low'?18:24,lives:3,body:4,...o};this.L=new Set();this.D=new Set();this.hold=false;this.n={fell:0,rose:0,wrecked:0,spaced:0};this.moan=2;growth();
     this.own=Object.hasOwn(G,'kill')?G.kill:null;this.kill0=G.kill;G.kill=(...a)=>this.kill(...a);
     const w=G.world,inst=(g,m,n)=>{const q=new THREE.InstancedMesh(g,m,n);q.frustumCulled=false;q.count=0;q.userData.keep=true;w.scene.add(q);return q;};
     this.gm=inst(body,w.mProp,MAXG);this.nm=inst(neck,w.mProp,MAXG);for(const m of[this.gm,this.nm]){m.setColorAt(0,C.set(1,1,1));m.castShadow=false;}
@@ -75,7 +77,7 @@ export class Undead{
   // ---- each tick, after the robots have moved ----
   update(dt){const G=this.G,f=G.fx,p=G.player;let up=this.up;this.moan-=dt;
     for(const e of this.L){if(!e.alive||e.gone){this.L.delete(e);continue;}const u=e.u;if(e.out||e.com||e.ice>0||e.held||e.float>0)continue;const wob=G.time*3+u.ph;
-      u.grace-=dt;if(u.st==='down'){e.down=9;if(u.sleep){continue;}if(this.hold)continue;u.t-=dt;u.g=Math.max(u.g,clamp(1-u.t/u.T,0,1));e.r.tint=[.8,1+.5*u.g,.75];
+      u.grace-=dt;if(u.st==='down'){e.down=9;if(u.sleep||this.hold){e.r.tint=LIMP;continue;}u.t-=dt;u.g=Math.max(u.g,clamp(1-u.t/u.T,0,1));e.r.tint=[.8,1+.5*u.g,.75];
         if(u.t<1.5){const k=1-u.t/1.5;if(Math.random()<dt*(5+k*14)){e.kn.pv+=rnd(-9,9)*k;e.kn.rv+=rnd(-9,9)*k;e.kn.yv+=rnd(-12,12)*k;e.yaw+=rnd(-.12,.12);G.fx.sparks(e.x+rnd(-.4,.4),e.y+.3,e.z+rnd(-.4,.4),0,.6,0,2,[.3,1,.4],3);}}
         if(u.t<=0){if(up>=this.o.max){u.t=rnd(.4,1);continue;}up++;u.st='rise';u.k=0;u.a=e.tilt;this.turn(e);G.sound('zomRise',e);this.n.rose++;f.light(e.x,.6,e.z,0x50ff60,22,.5,6);for(let i=0;i<5;i++)f.add(P.SMOKE,e.x+rnd(-.5,.5),.2,e.z+rnd(-.5,.5),rnd(-.4,.4),rnd(.4,1.2),rnd(-.4,.4),rnd(1,1.7),.3,1.1,.14,.36,.12,.35);this.o.onRise?.(e);}
         continue;}
@@ -85,12 +87,12 @@ export class Undead{
       if(e.down>0)continue;e.twist=Math.sin(wob)*.22;e.kn.rv+=Math.sin(wob*.7)*dt*26;e.kn.pv+=(1.2+Math.sin(wob*1.3))*dt*14;if(e.r.hide.head){e.vx+=Math.sin(wob*.5)*dt*9;e.vz+=Math.cos(wob*.43)*dt*9;}
       if(Math.random()<dt*.8)f.add(P.SPARK,e.x+rnd(-.2,.2),e.y+1.1,e.z+rnd(-.2,.2),rnd(-.5,.5),rnd(0,1),rnd(-.5,.5),.7,.03,.012,.5,2.6,.7,1,11);
       if(this.moan<0&&Math.hypot(e.x-p.x,e.z-p.z)<16){this.moan=rnd(1.4,3.4);G.sound('zomMoan',e);}}
-    if(this.wave){const w=this.wave;w.r+=dt*w.v;for(const e of[...this.L]){const d=Math.hypot(e.x-w.x,e.z-w.z);if(d<w.r)this.drop(e,(e.x-w.x)/(d||1),(e.z-w.z)/(d||1));}if(w.r>90)this.wave=null;}}
+    for(const e of this.D)e.r.tint=LIMP;if(this.wave){const w=this.wave;w.r+=dt*w.v;for(const e of[...this.L]){const d=Math.hypot(e.x-w.x,e.z-w.z);if(d<w.r)this.drop(e,(e.x-w.x)/(d||1),(e.z-w.z)/(d||1));}if(w.r>90)this.wave=null;}}
   // loops for the sound bank: the nearest crawler drags itself along
   loops(){const L=[];for(const e of this.L)if(e.alive&&e.crawl&&e.u.st==='up')L.push(['zomDrag',e,.8]);return L;}
   // the virus is dead: they fall where they stand and lie still
   collapse(x,z,v=26){this.wave={x,z,v,r:0};}
-  drop(e,x,z){const G=this.G;G.edge.got(e);this.L.delete(e);e.u.g=0;if(Math.random()<.3){this.goo(e,.6);this.kill0.call(G,e,x*20,6,z*20,'dead');if(!e.gone&&!e.com)G.shatter(e);return;}this.goo(e,.35);e.ghost=true;e.state='idle';e.hurt=()=>{};if(!(e.down>0)){e.down=0;knock(e,x,z,rnd(12,24));}e.down=1e9;e.crawl=false;e.alive=false;}
+  drop(e,x,z){const G=this.G;G.edge.got(e);this.L.delete(e);e.u.g=0;if(Math.random()<.3){this.goo(e,.6);this.kill0.call(G,e,x*20,6,z*20,'dead');if(!e.gone&&!e.com)G.shatter(e);return;}this.goo(e,.35);e.ghost=true;e.state='idle';e.hurt=()=>{};if(!(e.down>0)){e.down=0;knock(e,x,z,rnd(12,24));}e.down=1e9;e.crawl=false;e.alive=false;this.D.add(e);}
   // ---- after the robots are drawn: growths and rings ----
   draw(){const G=this.G,c=G.camP;let n=0,h=0,r=0;this.rm.material.uniforms.t.value=G.time;
     for(const e of this.L){if(!e.alive||e.ice>0)continue;const u=e.u,o=e.r.o,d=Math.hypot(e.x-c.x,e.z-c.z);if(d>46)continue;const pu=.55+.45*Math.sin(G.time*(u.st==='down'?3+u.g*9:5)+u.ph),b=(.25+u.g*.95)*(.7+.5*pu),k=(WALK[e.n]?.k||1)*(.55+.45*Math.min(1,u.g+.25));
