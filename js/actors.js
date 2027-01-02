@@ -236,7 +236,7 @@ export class Enemy{
   lose(pt,ix,iy,iz){const G=this.G,r=this.r;pt.hp=0;const q=pt.j.find(j=>!r.hide[j])||'body';const o=r.o[pt.j[0]]||r.o.torso||r.o.body;v.setFromMatrixPosition(o.matrixWorld);const x=v.x,y=v.y,z=v.z;
     G.pieces(this,pt.j,ix*.12+rnd(-3,3),rnd(4,7),iz*.12+rnd(-3,3));for(const j of pt.j)r.hide[j]=true;if(pt.k==='leg')r.lost=(r.lost||0)+1;
     G.fx.blast(x,y,z,this.boss?2.4:1.1);G.sound(this.boss?'bossPart':'limbOff',this,this.boss?1.4:.7);G.shake(this.boss?.35:.12,this);this.hp-=this.max*(this.boss?.05:.08);
-    if(this.n==='heavy'){this.disarmed=true;}else if(this.t.fly){G.kill(this,0,0,0,'spin');return;}
+    if(this.n==='heavy'){this.disarmed=true;G.worns.from(this,true);}else if(this.t.fly){G.kill(this,0,0,0,'spin');return;}
     else if(pt.k==='leg'){if(!this.legB||r.lost>3&&this.legB<2){this.legB=(this.legB||0)+1;}}
     if(this.boss&&pt.k!=='leg'){G.say(pt.nm+' destroyed');G.hitStop=.18;this.stun=Math.max(this.stun,1.1);this.beam=this.beamW=0;this.shots=0;this.wind=0;G.pickup('ammo',this.x+rnd(-3,3),this.z+rnd(-3,3));if(pt.boom)G.dly.push({t:.25,f:()=>{if(this.alive){G.explode(this.x,2.6,this.z,6,60,undefined,null);this.hurt(this.max*.16,0,0,0);}}});
       if(this.n==='dread'&&this.parts.plateL.hp<=0&&this.parts.plateR.hp<=0&&!this.open){this.open=true;G.sound('coreOpen');G.dly.push({t:1.4,f:()=>this.alive&&G.say('The core is exposed')});}}}

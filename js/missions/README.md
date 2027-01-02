@@ -73,3 +73,7 @@ A Capture at any place without its own mission plays `remix` (places.js): three 
 A script may have `loops()` returning `[[name,position,amount,rate]]` for looping sounds to hear this frame.
 
 Tests: `node test/zbot.mjs [easy|normal|hard] [checkpoint] [seconds]` plays the zombie ship, `node test/zshot.mjs high bay,burn` takes pictures.
+
+## Friends and scrap arms
+
+In act two two robots, Nut and Bolt (`js/mates.js`, `G.mates`), join the player in capture, wreck, defend, drop, stand and ram missions. Put `mates:false` in the mission's def if they would get in the way. In act three a heavy's gun can be picked up and worn on the shoulder (`G.worns`). Both are set up by `js/war.js`, from `op.crew` and `op.scrap`.

@@ -21,11 +21,12 @@ export class War{
   // everything a mission needs to know about the place it is played at
   op(q,t){const S=this.S,cut=D.cuts(S,q.sec),open=Object.keys(D.DEF).filter(k=>{const n=D.SECTORS[q.sec].nodes.find(n=>n.cut===k);return n&&D.built(n)&&!cut.includes(k);}),up=q.flag?open:[],raid=!!S.raid[q.id],ship=id=>!!S.ships[id];
     const why=raid?RAID_WHY[q.id]||RAID_WHY.any:WHY[q.id]?.[t];return{free:false,why:why?.why||'',order:why?.order||'',place:q.id,name:q.name,type:t,raid,sector:q.sec,threat:q.threat,flagship:!!q.flag,seed:[...q.id].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),outdoor:D.onPlanet(q),biome:q.biome||null,hull:q.hull,replay:!!S.seen[q.id]&&!raid,
-      pay:Math.round(D.xpFor(q,kind(S,q,t))*(S.seen[q.id]&&!raid?.5:1)),guns:[...S.guns],defences:up,foes:up.includes('escorts')?1.35:1,bossHp:up.includes('shields')?1.35:1,strikes:(ship('tin')?1:0)+(ship('twin')?1:0),full:ship('margin')};}
+      pay:Math.round(D.xpFor(q,kind(S,q,t))*(S.seen[q.id]&&!raid?.5:1)),guns:[...S.guns],defences:up,foes:up.includes('escorts')?1.35:1,bossHp:up.includes('shields')?1.35:1,strikes:(ship('tin')?1:0)+(ship('twin')?1:0),full:ship('margin'),crew:ship('hive'),scrap:q.sec===2};}
   // guns you have found, ships that help, and defences you left standing
   equip(p,op,cp){for(const g of op.guns)p.give(g);if(op.full){GUNS.forEach((g,i)=>{if(p.own[i])p.ammo[i]={m:p.magOf(i),r:g.max};});p.nades=6;}this.left=op.strikes;const G=this.G;
     if(!cp&&op.defences.includes('guns')){p.hp=p.max*.7;G.dly.push({t:3.6,f:()=>G.say('Their hull guns hit you on the way in')});}
     if(!cp&&op.defences.includes('alarm'))G.dly.push({t:3.4,f:()=>{G.alertAll();}});
+    if(op.crew&&G.def.mates!==false&&/^(capture|wreck|defend|drop|stand|ram)$/.test(op.type))G.dly.push({t:cp?1.2:9,f:()=>{if(G.state==='play'&&!G.space.on)G.mates.join();}});G.worns.on=op.scrap;
     if(op.strikes)G.dly.push({t:7,f:()=>G.say('Your ship is ready to fire. Press T')});}
   // covering fire from a ship you captured: shells walk across whatever you are aiming at
   strike(){const G=this.G;if(G.state!=='play'||G.op.free||!(this.left>0)||G.cin)return;this.left--;const a=G.player.aimPt.clone();G.say('Covering fire');G.sound('alarm',null,.6);

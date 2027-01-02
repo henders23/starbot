@@ -57,7 +57,7 @@ export const SECTORS=[
     n('nurse','Night Nurse','freighter:1200',-4.5,3.1,.5,['zombie'],['cold'],{threat:3,what:'A repair ship whose repairs got out of hand.',cut:'escorts'}),
     n('gate','Halfway Gate','gate:1900',-4.5,-3.2,-.2,['defend'],['cold'],{threat:3,what:'The only way through. Everyone wants it.',gun:5,cut:'shields'}),
     n('comfort','Cold Comfort','ground:0',-4.6,0,.8,['drop'],['cold'],{threat:3,biome:'ice',air:'A gunship circles the gun. Destroy both engines',what:'An ice world with one warm spot, which is the barrel of the gun.'}),
-    n('hive','Hornet Hive','carrier:2100',-.3,3.3,.2,['capture','wreck'],['nurse'],{threat:4,what:'A carrier with its bay doors open.',ship:['Boarding party','Two friendly robots fight beside you (not built yet)'],cut:'guns'}),
+    n('hive','Hornet Hive','carrier:2100',-.3,3.3,.2,['capture','wreck'],['nurse'],{threat:4,what:'A carrier with its bay doors open.',ship:['Boarding party','Two robots you freed, Nut and Bolt, fight beside you'],cut:'guns'}),
     n('anvil','Anvil','platform:1100',-.3,-3.3,.6,['wreck','infiltrate'],['gate'],{threat:4,what:'A gun platform built to stop ships. Not robots.',gun:6,cut:'alarm'}),
     n('bye','Long Goodbye','station:1500',0,0,-.7,['stand'],['nurse','gate','comfort'],{threat:4,what:'One of your own stations. It is going to fall, and everyone knows it.'}),
     n('deep','Deep Water','kraken:1500',3.8,3,.1,['kraken'],['hive','bye'],{threat:4,what:'An empty patch of space. Your ship stops here for repairs.'}),
