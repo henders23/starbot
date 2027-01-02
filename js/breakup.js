@@ -45,7 +45,7 @@ export class Shards{
 }
 // a track: piece motion simulated ahead of time, stored relative to the section the piece was part of
 function follow(b,f,dt){const T=f.tr,c=T.c,pt=T.t;T.t+=dt;const k=Math.min(T.t*c.fps,c.n-1),i=Math.min(k|0,c.n-2),a=k-i,hot=Math.max(b.heat-dt*.04,0);f.p.set(...pos(c.p,T.i,i,a,c.n,T.L)).add(T.at);f.q.set(...rot(c.r,T.i,i,c.n));q0.set(...rot(c.r,T.i,i+1,c.n));f.q.slerp(q0,a);
-  if(!T.hot&&f.p.distanceToSquared(u.copy(b.c))>.3){T.hot=1;b.heat=1.2;}else b.heat=hot;const B=T.B;if(B.moving||B!==T.B0){B.out(f.p);f.q.premultiply(B.q);}
+  if(!T.hot&&f.p.distanceToSquared(u.copy(b.c))>(T.L>1500?900:.3)){T.hot=1;b.heat=1.2;}else b.heat=hot;const B=T.B;if(B.moving||B!==T.B0){B.out(f.p);f.q.premultiply(B.q);}
   if(T.t*c.fps>=c.n-1){ // off the end of the recording: keep drifting the same way
     const e=c.n-1,x=pos(c.p,T.i,e,0,c.n,T.L),y=pos(c.p,T.i,e-1,0,c.n,T.L);f.v.set(x[0]-y[0],x[1]-y[1],x[2]-y[2]).multiplyScalar(c.fps);f.w.set(rnd(-.3,.3),rnd(-.3,.3),rnd(-.3,.3));if(B.moving)f.v.applyQuaternion(B.q).add(B.v);f.tr=null;}}
 const pos=(A,i,k,a,n,L)=>{const o=i*3*n,g=j=>{const s=A[o+j*n+k];return(s+(a?(A[o+j*n+k+1]-s)*a:0))/16000*L;};return[g(0),g(1),g(2)];},rot=(A,i,k,n)=>{const o=i*4*n+k;return[A[o]/32767,A[o+n]/32767,A[o+2*n]/32767,A[o+3*n]/32767];};
@@ -106,27 +106,32 @@ export async function loadHull(k){if(HULL[k])return HULL[k];const base=new URL('
   return HULL[k]={p:f(d.p,Int16Array,x=>x/40000),n:f(d.q,Int8Array,x=>x/127),uv,ix:new(d.big?Uint32Array:Uint16Array)(raw(d.i)),map:tx(M[0],1),m:tx(M[1]),nm:tx(M[2])};}
 
 // the hull up close: the ship's own paint, with scanned metal layered on so it holds up when you are flying past it
-function hullMat(H,gfx){const m=new THREE.MeshStandardMaterial({map:H.map,normalMap:H.nm,roughnessMap:H.m,metalnessMap:H.m,roughness:1,metalness:1,envMapIntensity:.16});
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uDt:{value:gfx.hull.map},uDn:{value:gfx.hull.normal}});
+const ONE={value:1};
+function hullMat(H,gfx){const m=new THREE.MeshStandardMaterial({map:H.map,normalMap:H.nm,roughnessMap:H.m,metalnessMap:H.m,roughness:1,metalness:1,envMapIntensity:.16,vertexColors:!!H.col});
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uPow:H.pow||ONE,uDt:{value:gfx.hull.map},uDn:{value:gfx.hull.normal}});
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-      uniform sampler2D uDt,uDn;uniform vec3 uSunD,uSunC;`)
+      uniform float uPow;uniform sampler2D uDt,uDn;uniform vec3 uSunD,uSunC;`)
       .replace('#include <color_fragment>',`#include <color_fragment>
       vec3 dw=abs(normalize(cross(dFdx(vOP),dFdy(vOP))));dw=step(dw.yzx,dw)*step(dw.zxy,dw);vec2 duv=dw.x>.5?vOP.zy:dw.y>.5?vOP.xz:vOP.xy;float dd=1.-smoothstep(60.,260.,length(vViewPosition));
       vec3 dt=texture2D(uDt,duv*.11).rgb*texture2D(uDt,duv*.023).rgb;diffuseColor.rgb*=mix(vec3(1.),dt*3.2,.75*dd+.15)*vec3(.3,.305,.315);
       // plating: staggered panels with dark seams, each a slightly different grey
       {vec2 pv=duv*vec2(.06,.085);pv.x+=floor(pv.y)*.37;vec2 pi=floor(pv),pf=fract(pv);float ph0=fract(sin(dot(pi,vec2(41.3,17.9)))*9341.7);if(ph0>.6){pf=fract(pf*(ph0>.8?vec2(2.,2.):vec2(3.,1.)));}float ph=fract(sin(dot(pi,vec2(12.7,78.2)))*43758.5),sm=min(min(pf.x,1.-pf.x)*11.8,min(pf.y,1.-pf.y)*5.9),aa=max(fwidth(duv.x)+fwidth(duv.y),.02);diffuseColor.rgb*=(.72+.5*ph)*mix(1.,mix(.28,1.,smoothstep(.06,.06+aa*1.5,sm)),dd);}
       // lit portholes in rows along the decks
-      vec2 wc=vec2(dw.x>.5?vOP.z:vOP.x,vOP.y)*vec2(.42,.3),wi=floor(wc),wf=fract(wc);float wr=fract(sin(dot(wi,vec2(12.99,78.23)))*43758.5),wg=fract(sin(dot(floor(wi/vec2(9.,1.)),vec2(39.3,11.1)))*24634.6);
+      vec2 wc=vec2(dw.x>.5?vOP.z:vOP.x,vOP.y)*vec2(.42,.3)*${((H.win||.42)/.42).toFixed(4)},wi=floor(wc),wf=fract(wc);float wr=fract(sin(dot(wi,vec2(12.99,78.23)))*43758.5),wg=fract(sin(dot(floor(wi/vec2(9.,1.)),vec2(39.3,11.1)))*24634.6);
       float win=dw.y<.5&&wg>.72&&wr>.35?smoothstep(.2,.28,wf.x)*smoothstep(.8,.72,wf.x)*smoothstep(.34,.4,wf.y)*smoothstep(.66,.6,wf.y):0.;`)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       {vec3 dn=texture2D(uDn,duv*.11).xyz*2.-1.;normal=normalize(normal+(dw.x>.5?vec3(0.,dn.y,dn.x):dn)*.5*dd);}`)
-      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vec3(1.5,1.,.55)*win*(.5+wr);')
+      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vec3(1.5,1.,.55)*win*(.5+wr)*uPow;'+(H.col?'if(vColor.r>1.01){totalEmissiveRadiance+=max(vColor-1.,0.)*1.5*uPow;diffuseColor.rgb*=.1;}':''))
       .replace('#include <lights_fragment_maps>',`{vec3 wN=inverseTransformDirection(normal,viewMatrix),wV=inverseTransformDirection(geometryViewDir,viewMatrix);float nl=max(dot(wN,uSunD),0.);
         reflectedLight.indirectDiffuse+=diffuseColor.rgb*(uSunC*nl*.62+vec3(.05,.055,.07)+vec3(.2,.1,.05)*max(dot(wN,vec3(.9,-.05,.42)),0.))*(1.-metalnessFactor*.55);
         float al=max(material.roughness*material.roughness,.06);reflectedLight.indirectSpecular+=uSunC*material.specularColor*min(D_GGX(al,max(dot(wN,normalize(uSunD+wV)),0.)),6.)*nl*.3;}
         #include <lights_fragment_maps>`);};
-  m.customProgramCacheKey=()=>'hull';return m;}
+  m.customProgramCacheKey=()=>'hull'+(H.win||'');return m;}
 
+// plating around rooms that stand proud of the hull, in the hull's own paint. boxes: [x,y,z,w,h,d]. It belongs to section sec of the ship
+export function casing(ship,boxes,sec='aft'){const H=HULL[ship.kind],P=[],N=[],V=[],I=[];for(const[x,y,z,w,h,d]of boxes){const g=new THREE.BoxGeometry(w,h,d),p=g.attributes.position,n=g.attributes.normal,o=P.length/3;for(let i=0;i<p.count;i++){const X=p.getX(i)+x,Y=p.getY(i)+y,Z=p.getZ(i)+z;P.push(X,Y,Z);N.push(n.getX(i),n.getY(i),n.getZ(i));V.push((Math.abs(n.getX(i))>.5?Z:X)/40,(Math.abs(n.getY(i))>.5?Z:Y)/40);}for(const i of g.index.array)I.push(o+i);}
+  const g=new THREE.BufferGeometry(),c=ship.at;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(V,2));g.setAttribute('aPc',new THREE.Float32BufferAttribute(new Float32Array(P.length/3),1));g.setAttribute('aEdge',new THREE.Float32BufferAttribute(new Float32Array(P.length/3),1));g.setIndex(I);
+  const S=new Shards([[c.x,c.y,c.z]],ship.body[sec]),m=new THREE.Mesh(g,shardMat(hullMat(H,ship.w.gfx),S));m.frustumCulled=false;ship.group.add(m);ship.sets.push({S,sec:[sec],mesh:m,all:sec});return m;}
 // ---------- ships ----------
 // Break points agreed with the campaign map, for a ship one unit long with its bow at +0.5.
 export const CUTS={guns:.2,reactor:-.04,engine:-.29};
@@ -137,8 +142,8 @@ export class Ship{
   // o: {len, at:[x,y,z], carve:[[x0,y0,z0,x1,y1,z1]] space to leave empty, keep: section that stays still, dense: cuts whose insides get full detail}
   constructor(w,kind,o){const H=HULL[kind],L=this.len=o.len;this.w=w;this.kind=kind;this.o=o;this.at=new THREE.Vector3(...(o.at||[0,0,0]));this.cb=[];this.fires=[];this.R=seeded(77);this.q=[];this.parts={};this.group=new THREE.Group();w.scene.add(this.group);
     const names=['bow','fore','aft','tail'],cx=Object.values(CUTS).map(c=>c*620);const side=SIDE[kind]||[],R=this.R;
-    this.secOf=(x,y,z)=>{const k=620/L;x*=k;y*=k;z*=k;for(const[n,a,b,s,d]of side)if(x>a*620&&x<b*620&&z*s>d*620+2.5*Math.sin(x*.23)+2*Math.sin(y*.31))return n;const j=x+3.5*Math.sin(y*.17+z*.09)+3*Math.sin(z*.23+1)+1.6*Math.sin(y*.61+z*.47);return names[cx.findIndex(c=>j>c)>=0?cx.findIndex(c=>j>c):3];};
-    const g=new THREE.BufferGeometry(),p=H.p.map((a,i)=>a*L);g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(H.n,3));g.setAttribute('uv',new THREE.BufferAttribute(H.uv,2));g.setIndex(new THREE.BufferAttribute(H.ix,1));
+    this.secOf=(x,y,z)=>{if(o.sections)return o.sections(x/L,y/L,z/L);const k=620/L;x*=k;y*=k;z*=k;for(const[n,a,b,s,d]of side)if(x>a*620&&x<b*620&&z*s>d*620+2.5*Math.sin(x*.23)+2*Math.sin(y*.31))return n;const j=x+3.5*Math.sin(y*.17+z*.09)+3*Math.sin(z*.23+1)+1.6*Math.sin(y*.61+z*.47);return names[cx.findIndex(c=>j>c)>=0?cx.findIndex(c=>j>c):3];};
+    const g=new THREE.BufferGeometry(),p=H.p.map((a,i)=>a*L);g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(H.n,3));g.setAttribute('uv',new THREE.BufferAttribute(H.uv,2));if(H.col)g.setAttribute('color',new THREE.BufferAttribute(H.col,3));g.setIndex(new THREE.BufferAttribute(H.ix,1));
     // choose piece centres on the surface, spread over each section
     const T=H.ix.length/3,cen=i=>{const a=H.ix[i*3]*3,b=H.ix[i*3+1]*3,c=H.ix[i*3+2]*3;return[(p[a]+p[b]+p[c])/3,(p[a+1]+p[b+1]+p[c+1])/3,(p[a+2]+p[b+2]+p[c+2])/3];},sites={};
     for(let i=0;i<(o.pieces||620);i++){const c=cen(R()*T|0),s=this.secOf(...c);(sites[s]||=[]).push(c);}

@@ -1,7 +1,7 @@
 // Real-time run with genuine mouse and keyboard input.
 import {open} from './h.mjs';
 {const p=await open();await p.evaluate(()=>{window.__raf=true;game.last=performance.now();requestAnimationFrame(t=>game.loop(t));});
- await p.waitForTimeout(600);await p.click('#bQck');await p.click('#bCap');await p.waitForTimeout(3500);const a=await p.evaluate(()=>[game.state,!!document.pointerLockElement,game.player.x,game.player.yaw,game.g.qn]);
+ await p.waitForTimeout(600);await p.click('#bQck');await p.click('#q-capture');await p.waitForTimeout(3500);const a=await p.evaluate(()=>[game.state,!!document.pointerLockElement,game.player.x,game.player.yaw,game.g.qn]);
  await p.keyboard.down('w');await p.mouse.move(600,300);await p.mouse.down();await p.waitForTimeout(2500);await p.keyboard.press('Space');await p.keyboard.press('Shift');await p.waitForTimeout(1500);await p.mouse.up();await p.keyboard.up('w');
  console.log(a,await p.evaluate(()=>[game.state,game.player.x,game.player.yaw,game.stats,game.slowOn,game.g.qn,game.g.dyn,game.ft]));
  for(const q of['high','low','medium'])await p.evaluate(q=>game.setQ(q),q),await p.waitForTimeout(700);

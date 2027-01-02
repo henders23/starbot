@@ -3,15 +3,18 @@
 1. Write `js/missions/<name>.js`. It exports one object (below).
 2. Add one line to `LIST` in `js/missions/index.js`: `{id:'zombie',type:'zombie',file:()=>import('./zombie.js')}`.
 
-The war map then shows every place of that type as playable. Until then the place says "Not built yet" and the routes run past it. You do not need to touch `js/main.js`, the title screen, the results screen or the experience code. Test with `await game.play('zombie')` in the console, or `game.play('zombie', game.war.op(NODE.nurse,'zombie'))` to play it as a place on the map.
+The war map then shows every place of that type as playable. Until then the place says "Not built yet" and the routes run past it. Add `quick:['Zombie ship','One line about it']` to the same line to put it in the Quick battle list. You do not need to touch `js/main.js`, `index.html`, the title screen, the results screen or the experience code. Test with `await game.play('zombie')` in the console, or `game.play('zombie', game.war.op(NODE.nurse,'zombie'))` to play it as a place on the map.
 
 ```js
 export default {
   map(w, op) {},             // build the level, as in js/levels.js. Set w.start and w.drops
   script(G, op) {            // return the running mission
     return { S: {}, start(cp) {}, update(dt) {} };   // cp is the checkpoint number, 0 at first
+    // also optional: draw(B,dt) put robot parts you own on screen (G.bots is open), present(dt,rdt) every drawn frame, even paused,
+    // key(code) return true to take a key press, dispose() when the level goes away
   },
   arrive: {},                // arrive by torpedo; {outdoor:true} on planets. Leave out to do it yourself or not at all
+  sounds: /^(zom|virus|ambDead)/, // optional: fetch these sounds from audio/sounds.json when it starts
   load: async G => {},       // optional: fetch models first, such as await G.hull('raider')
   won: 'Ship destroyed',     // heading on the results screen
   lost: 'Scrapped',          // optional heading, or G => text
@@ -47,3 +50,10 @@ Guns the player has found, covering fire (T) and full magazines from captured sh
 
 ## Remixed ships
 A Capture at any place without its own mission plays `remix` (places.js): three handmade rooms drawn from `op.seed`, so a place always gives the same ship. An optional `rooms(op)` on a mission returns `[[room, what you do there]]`, which the war map shows. A place can also have its own words on the map: `as:{<type>:{goal,aims,beats,awe,note}}` in starmap/data.js.
+
+## Useful pieces
+- New enemies: `G.cls[name] = class extends G.Enemy` and `addKind(name, build, count)` in js/robots.js; then `G.spawn(name, x, z, {drop: 10})`. js/dinos.js is a worked example with a boss that has breakable parts.
+- Aircraft: `G.air.raid({...})`, options at the top of js/air.js. A planet level can use `js/places/planets.js` or the desert in js/airfield.js.
+- Rooms: js/places/rooms.js and `join()`. Ships that break apart: README, "Ships that break apart".
+- Camera moves: set `G.cin = (camera, rdt) => {...}` and set it back to null.
+- Robot allies, turrets and giant set pieces: keep them in your own file and say so at its top, so other missions can use them.

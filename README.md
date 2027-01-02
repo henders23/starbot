@@ -44,7 +44,7 @@ G.orders.give({icon:'kill',text:'Shoot down the fighters',kill:r.marks});      /
 G.air.raid({gunship:1,around:{x,z},drops:true,crashAt:{x,z}});                  // circles a place, lands troopers, falls where you say
 ```
 
-Every option is listed above `raid()`. Call `G.air.ready()` when the map loads so the first raid does not stutter. The map needs open sky: a room with a ceiling well above 30 m. Craft pull up for colliders in their path, so give masts and towers a `solid` of their full height. Aiming at an aircraft leads the shot, and rockets fired with one in the sights home in on an engine. A map may set `w.present(game)` to place the sun each frame.
+Every option is listed above `raid()`. Call `G.air.ready()` when the map loads so the first raid does not stutter. The map needs open sky: a room with a ceiling well above 30 m. Craft climb over or turn past colliders in their path, so give masts and towers a `solid` of their full height; a fighter that fails to clear one crashes into it. If a room has `hgt(x,z)`, craft stay above the hills outside the fighting ground. Aiming at an aircraft leads the shot, and rockets fired with one in the sights home in on an engine. A map may set `w.present(game)` to place the sun each frame.
 
 `node test/air.mjs low 100 0` plays the raid by itself (quality, seconds, starting attack 0 to 2).
 
@@ -69,6 +69,13 @@ js/hud.js is the in-game display (it builds its own elements inside #hud) and js
 - `js/wreck.js` is the worked example, the "Wreck the warship" mission.
 - `ships/*_break.js` hold the big break-ups, worked out in advance with Physika: `tools/physika/pieces.mjs` writes the pieces, `bake.py` runs the physics. The game only plays them back.
 - Tests: `wbot.mjs [easy|normal|hard] [checkpoint] [seconds]` plays the mission, `wreck.mjs shots medium 1|2|3` takes pictures of each act, `split.mjs <ship> <break>` shows one break-up.
+
+## Ramming Speed and the starbase
+- `js/missions/ram.js` is the mission (`await game.play('ram')`); the rooms and story are in `js/ram.js`, the crash in `js/impact.js`. The ship you steal is the `machine` hull, or the `raider` where the map says frigate.
+- `js/starbase.js` builds a 2.5 km starbase in code and cuts it into 889 pieces like any ship. `await loadStarbase(gfx)`, then `new Starbase(w,{at:[x,y,z]})`. `far(eye,dir,dist)` draws it as if it were that far away.
+- `ships/starbase_break.js` is the crash, worked out in advance with Physika by `tools/physika/ram.py`.
+- `tools/starbase_lite.mjs` writes a small copy of the starbase for the war map.
+- Tests: `wbot.mjs normal 0 260 ram [frigate:680]` plays it, `rams.mjs` and `ram.mjs` take pictures of the mission and of the crash.
 
 ## Arriving by torpedo
 - `G.arrive({outdoor})` at the top of a mission's `start()`: a torpedo stands where the player starts, leaks light, bursts open, and the robot stands up in control after 3 seconds. Any key skips. `outdoor:true` is for planets. The mission's own `update` begins when the player has control.

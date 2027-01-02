@@ -4,7 +4,8 @@ import {clamp,damp,lerp,rnd,pick,smooth,angDiff} from './util.js';
 import {fontsReady} from './fonts.js';
 import {Gfx,U,QUALITY,uber,loadSurfaces} from './gfx.js';
 import {World,sky} from './world.js';
-import {mission,loadMission} from './missions/index.js';
+import {mission,loadMission,QUICK} from './missions/index.js';
+import {Air} from './air.js';
 import {War,FREE} from './war.js';
 import {Space} from './space.js';
 import {loadHull,loadBreaks,HULL} from './breakup.js';
@@ -23,7 +24,6 @@ import {Hud} from './hud.js';
 import {Orders} from './orders.js';
 import {PERKS} from './missions.js';
 import {Garage} from './garage.js';
-import {Air} from './air.js';
 import {Start} from './start.js';
 import {Progress,missionXp,fit,power} from './upgrades.js';
 import {look} from './places/index.js';
@@ -49,19 +49,19 @@ class Game{
     this.pickGeo();
     this.I={mx:0,mz:0,fire:false,aim:false,nade:false,shock:false};this.keys={};this.time=0;this.ts=1;this.state='menu';this.mode='capture';this.op=FREE;this.cp=0;this.best=store.get('best',{});
     this.shakeV=0;this.kick=0;this.camD=3.4;this.camP=new THREE.Vector3();this.cin=null;this.hurtA=0;this.slowA=0;this.stats={};this.diff=DIFF[this.opt.diff]||DIFF.normal;
-    this.orders=new Orders(this);this.ui=new Hud(this);this.load('capture');this.garage=new Garage(this);this.war=new War(this);this.start=new Start(this);this.title();this.input();this.menus();
+    this.cls={};this.orders=new Orders(this);this.ui=new Hud(this);this.load('capture');this.garage=new Garage(this);this.war=new War(this);this.start=new Start(this);this.title();this.input();this.menus();
     addEventListener('resize',()=>{this.g.resize();});
     this.last=performance.now();this.ft=16;this.ftN=0;
     this.g.r.compile(s,this.cam);requestAnimationFrame(t=>this.loop(t));$('boot').remove();
   }
   load(mode,cp=0){
-    this.snd.last={};this.snd.bank.scene(mode);this.snd.slow(1,0);this.arr?.dispose();this.space?.dispose();this.world?.ship?.dispose();this.world?.dispose();this.mode=mode;this.cin=null;this.slowT=0;this.Enemy=Enemy;this.space=new Space(this);document.body.classList.remove('cin');this.enemies=[];this.shots=[];this.nades=[];this.parts=[];this.pick=[];this.dly=[];this.lift=[];this.boss=null;this.fin=null;this.marks=[];this.orders.clear();this.alarm=false;this.fx.clear();this.finalT=0;this.combo=0;this.comboT=0;this.hitStop=0;this.slowOn=false;
+    this.mission?.dispose?.();this.snd.last={};this.snd.bank.scene(mode,mission(mode).sounds);this.snd.slow(1,0);this.arr?.dispose();this.space?.dispose();this.world?.ship?.dispose();this.world?.dispose();this.mode=mode;this.cin=null;this.slowT=0;this.Enemy=Enemy;this.space=new Space(this);document.body.classList.remove('cin');this.enemies=[];this.shots=[];this.nades=[];this.parts=[];this.pick=[];this.dly=[];this.lift=[];this.boss=null;this.fin=null;this.marks=[];this.orders.clear();this.alarm=false;this.fx.clear();this.finalT=0;this.combo=0;this.comboT=0;this.hitStop=0;this.slowOn=false;
     const w=this.world=new World(this.g,this.scene,this.fx);w.game=this;w.initDebris(this.g.q.debris);const M=this.def=mission(mode);M.map(w,this.op);w.finish(this.g.q.cones);look(this,w);w.ready?.(this);
     const cg=new THREE.CylinderGeometry(.03,.03,1,5),cm=new THREE.MeshBasicMaterial({color:0x08090a});
     for(const[x,y,z,q]of w.cables||[]){if(!q)continue;const H=w.roomAt(x,z)?.h||10,c=new THREE.Mesh(cg,cm);c.scale.y=H-y;c.position.set(x,(H+y)/2,z);w.scene.add(c);w.anim.push(()=>{c.visible=q.alive&&q.hang;});}
     this.hz=new Hazards(this);this.sq=new Squads(this);this.rp=this.rv=this.rr=this.rz=0;this.ars?.dispose();this.ars=new Arsenal(this);this.air?.dispose();this.air=new Air(this);
     this.player=new Player(this,w.start);fit(this.player);this.stats={shots:0,hits:0,kills:0,dives:0,bestCombo:0,space:0,t:0,wave:0,heads:0,gags:0};
-    this.mission=M.script(this,this.op);this.navT=0;this.calm=true;this.cam.far=w.ship?3000:900;this.cam.updateProjectionMatrix();this.skyG.ships.visible=!w.ship;if(this.capK!==mode||!SAME.has(mode)){this.capK=mode;this.bots.begin();this.bots.end();w.cull(0,0);for(const r of w.rooms)r.mesh.visible=r.fm.visible=true;for(const k in w.sets)w.sets[k].im.visible=w.sets[k].im.count>0;this.g.capture(this.scene,w.rooms,[this.fx.mesh,this.fx.dec,this.blob,...w.cones.filter(c=>c.isObject3D)]);}if(w.ship)this.prime();}
+    this.mission=M.script(this,this.op);this.navT=0;this.calm=true;this.cam.near=.08;this.skyY=0;this.cam.far=w.ship?3000:900;this.cam.updateProjectionMatrix();this.skyG.ships.visible=!w.ship;if(this.capK!==mode||!SAME.has(mode)){this.capK=mode;this.bots.begin();this.bots.end();w.cull(0,0);for(const r of w.rooms)r.mesh.visible=r.fm.visible=true;for(const k in w.sets)w.sets[k].im.visible=w.sets[k].im.count>0;this.g.capture(this.scene,w.rooms,[this.fx.mesh,this.fx.dec,this.blob,...w.cones.filter(c=>c.isObject3D)]);}if(w.ship)this.prime();}
   // upload the ship and build its shaders now, so the first time it is seen does not stutter
   prime(){const S=this.world.ship,c=this.cam,L=[S.group];S.group.traverse(o=>{if(!o.visible){o.visible=true;L.push(o);}});const g=this.g,w=g.main;this.scene.updateMatrixWorld(true);c.position.set(0,60,420);c.lookAt(0,0,0);c.updateMatrixWorld();g.r.setRenderTarget(w);g.r.render(this.scene,c);for(const o of L)if(o!==S.group)o.visible=false;S.group.visible=false;}
   // start here by torpedo. See js/arrival.js
@@ -102,14 +102,14 @@ class Game{
     document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;this.snd.start();this.sound(['optX','bQuit','bHome','bQbk'].includes(b.id)||b.textContent==='Done'?'uiBack':'uiPick');},true);
     const on=(i,f)=>$(i).addEventListener('click',f);
     const go=(b,id)=>on(b,async()=>{const t=$(b).querySelector('small'),x=t?.textContent;if(this.busy)return;this.busy=true;try{if(t)t.textContent='Loading';await loadMission(id,this);this.begin(id);if(t)t.textContent=x;}catch(e){console.error(e);if(t)t.textContent='It did not load. Press again to retry.';}this.busy=false;});
-    go('bCap','capture');go('bWrk','wreck');go('bSur','survive');go('bRng','range');go('bMix','remix');go('bDin','dinos');go('bAir','airraid');go('bTour','tour');on('bWar',()=>this.war.open());const quick=q=>{$('quick').hidden=!q;for(const b of document.querySelectorAll('#menu nav>button:not([data-q])'))b.hidden=q;this.start.buttons();this.start.select(this.start.list().indexOf($(q?'bCap':'bQck')));};on('bQck',()=>quick(true));on('bQbk',()=>quick(false));
+    for(const m of QUICK){const b=document.createElement('button'),t=document.createElement('small');b.id='q-'+m.id;b.dataset.q='';b.textContent=m.quick[0];t.textContent=m.quick[1];b.append(t);$('bQbk').before(b);go(b.id,m.id);}on('bWar',()=>this.war.open());const quick=q=>{$('quick').hidden=!q;$('quick').parentNode.classList.toggle('two',q);for(const b of document.querySelectorAll('#menu nav>button:not([data-q])'))b.hidden=q;this.start.buttons();this.start.select(this.start.list().indexOf($(q?'q-capture':'bQck')));};on('bQck',()=>quick(true));on('bQbk',()=>quick(false));
     on('bOpt',()=>{$('opts').hidden=false;});on('bOpt2',()=>{$('opts').hidden=false;});on('optX',()=>{$('opts').hidden=true;});
     on('bRes',()=>this.resume());const home=()=>{if(!this.op.free){$('pause').hidden=$('over').hidden=true;return this.war.back();}this.load('capture');this.title();};on('bQuit',home);on('bHome',home);on('again',()=>this.begin(this.mode,this.won||this.def.checkpoints===false?0:this.cp,this.op));
     const o=this.opt,bind=(i,k,get,ap)=>{const e=$(i);if(e.type==='checkbox')e.checked=o[k];else e.value=o[k];e.addEventListener('input',()=>{o[k]=e.type==='checkbox'?e.checked:get(e.value);store.set('opt',o);ap?.();});};
     bind('oQ','quality',String,()=>{this.auto=o.quality==='auto';this.setQ(this.auto?'medium':o.quality);});bind('oS','sens',Number);bind('oM','music',Number,()=>this.snd.setMusic(o.music));bind('oV','vol',Number,()=>this.snd.setVol(o.vol));bind('oD','diff',String,()=>this.setDiff());bind('oI','invert',Boolean);bind('oF','fps',Boolean);}
   setQ(n){this.g.quality(n);this.sun.castShadow=this.g.q.shadow>0;this.sun.shadow.mapSize.setScalar(this.g.q.shadow||512);this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.fx.limit(this.g.q.parts);this.start?.refresh();this.scene.traverse(o=>{if(o.material?.isMeshStandardMaterial)o.material.needsUpdate=true;});}
   input(){const K=this.keys,I=this.I,view=$('view');
-    addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;const k=e.code;if(this.state==='play'&&/^(Space|Tab|Arrow|Key|Digit)/.test(k)&&!e.ctrlKey&&!e.metaKey)e.preventDefault();if(e.repeat)return;this.keys[k]=true;
+    addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;const k=e.code;if(this.state==='play'&&/^(Space|Tab|Arrow|Key|Digit)/.test(k)&&!e.ctrlKey&&!e.metaKey)e.preventDefault();if(e.repeat)return;if(this.state==='play'&&this.mission.key?.(k))return;this.keys[k]=true;
       if(this.state==='perk'){const i=['Digit1','Digit2','Digit3'].indexOf(k);if(i>=0)this.take(i);return;}
       if(k==='Escape'||k==='KeyP'){if(this.state==='play')this.pause();else if(this.state==='pause'&&k==='KeyP')this.resume();return;}
       if(this.state!=='play')return;const p=this.player;
@@ -245,7 +245,7 @@ class Game{
     if(this.cin){c.up.set(0,1,0);this.cin(c,rdt,this);const a=this.shakeV*this.shakeV*.5;c.rotateX(Math.sin(performance.now()*.05)*a*.02);c.rotateZ(Math.sin(performance.now()*.043)*a*.02);c.updateProjectionMatrix();return;}
     const s=Math.sin(p.yaw),q=Math.cos(p.yaw),cp=Math.cos(p.pitch),sp=Math.sin(p.pitch);const fx=s*cp,fy=sp,fz=q*cp;
     if(this.fin&&this.finalT>0){const f=this.fin;f.a+=rdt*(f.spin||.5);const r=f.r||3.3,X=Math.sin(f.a),Z=Math.cos(f.a),h=W.ray(f.x,f.r?f.y:1.5,f.z,X,.12,Z,r,k=>k.prop&&(f.r||k.prop.t!=='container'));const d=Math.max(.9,Math.min(r,h.t-.25));v.set(f.x+X*d,f.r?f.y+.6:1.45,f.z+Z*d);c.position.lerp(v,1-Math.exp(-9*rdt));c.lookAt(f.x,f.r?f.y:.9,f.z);c.fov=damp(c.fov,50,6,rdt);c.updateProjectionMatrix();return;}
-    const B=this.boss,big=this.big=damp(this.big||0,B?.alive&&B.t.h>6&&Math.hypot(B.x-p.x,B.z-p.z)<24?1:0,2,rdt);/* step back from giants */const low=p.tilt,up=this.air.used?smooth(.12,.95,p.pitch):0,py=p.y+lerp(1.62,.95,low)+up*1.05;const sx=.98+up*.55,dist=out?(this.I.aim?3.2:5.6):(this.I.aim?2.1:lerp(3.7,4.2,low))+big*(p.held?3:this.I.aim?.4:1.5);
+    const B=this.boss,big=this.big=damp(this.big||0,B?.alive&&B.t.h>6&&Math.hypot(B.x-p.x,B.z-p.z)<24?1:0,2,rdt);/* step back from giants */const low=p.tilt,up=this.air.used&&!out?smooth(.12,.95,p.pitch):0,py=p.y+lerp(1.62,.95,low)+up*1.05;const sx=.98+up*.55,dist=(out?(this.I.aim?3.2:5.6):this.I.aim?2.1:lerp(3.7,4.2,low))+big*(p.held?3:this.I.aim?.4:1.5);
     let h=W.ray(p.x,py,p.z,-q,0,s,sx+.25,k=>k.prop?.t==='lamp');const side=Math.min(sx,Math.max(0,h.t-(h.c&&!h.c.prop?.7:.25))),ox=p.x-q*side,oz=p.z+s*side;
     h=W.ray(ox,py,oz,-fx,-fy,-fz,dist+.9,k=>k.prop&&(k.prop.t==='lamp'||k.prop.def.glass));// walls carry pipes and ribs in front of the flat surface, so stay further off them
     const want=Math.max(.35,h.t-(h.c&&!h.c.prop?Math.min(1.6,.28+.5/Math.max(.3,Math.abs(h.nx*fx+h.ny*fy+h.nz*fz))):.28));this.camD=want<this.camD?damp(this.camD,want,30,rdt):damp(this.camD,Math.min(want,dist),7,rdt);
@@ -297,10 +297,10 @@ class Game{
     const low=!this.g.q.shadow&&!this.space.on;if(low)bl(p.x,W.ground(p.x,p.z,.1,p.y+.3),p.z,1.7);
     for(const e of this.enemies){e.draw(dt);if(low)bl(e.x,W.ground(e.x,e.z,.1,e.y+.3),e.z,e.rad*3.6);}this.blob.count=n;this.blob.visible=low;this.blob.instanceMatrix.needsUpdate=true;
     for(let i=this.parts.length-1;i>=0;i--){const b=this.parts[i];b.l-=dt;if(b.l<=0){this.parts.splice(i,1);continue;}if(dt)W.body(b,dt,(b.r||.16)*b.s);const k=b.s*Math.min(1,b.l);m4.compose(v.set(b.x,b.y,b.z),b.q,u.set(k,k,k));const c=.55;if(b.jet>0&&dt){b.jet-=dt;b.rest=false;b.vy=damp(b.vy,b.y>5?0:6,5,dt);b.vx+=Math.sin(b.jet*11)*30*dt;b.vz+=Math.cos(b.jet*9)*30*dt;for(let j=0;j<2;j++)this.fx.add(P.GLOW,b.x,b.y-.1,b.z,rnd(-.5,.5),-4,rnd(-.5,.5),.3,.2,.04,8,4,1);}b.c?B.put(b.n,b.p,m4,...b.c):B.put(b.n,b.p,m4,c,c,c);if(!b.rest&&dt&&Math.random()<dt*2.5)this.fx.sparks(b.x,b.y,b.z,0,.3,0,1);}
-    this.ars.draw(B);W.dolls?.(B);this.air.draw(B);this.pickups(dt);B.end();
+    this.ars.draw(B);W.dolls?.(B);this.air.draw(B);this.mission.draw?.(B,dt);this.pickups(dt);B.end();this.mission.present?.(dt,rdt);
     this.fx.update(dt,rdt,W.vents);
     const s=this.sun;const cx=Math.round((p.x+Math.sin(p.yaw)*6)*4)/4,cz=Math.round((p.z+Math.cos(p.yaw)*6)*4)/4;const sd=W.look?.sun||[3.5,20,2.5];s.position.set(cx+sd[0],sd[1],cz+sd[2]);s.target.position.set(cx,0,cz);s.target.updateMatrixWorld();W.present?.(this);
-    this.skyG.position.copy(this.cam.position);this.skyG.rotation.y=Math.sin(performance.now()*.00001)*.1;
+    this.skyG.position.copy(this.cam.position);this.skyG.rotation.y=Math.sin(performance.now()*.00001)*.1+(this.skyY||0);
     const m=this.g.mOut.uniforms;this.hurtA=damp(this.hurtA,p.alive?(p.hp<30&&!menu?.25:0):.8,3,rdt);m.fade.value=1+this.space.flash*9;m.slow.value=this.slowA;m.hurt.value=this.hurtA;m.kick.value=this.kick;m.time.value=performance.now()*.001;
     const hot=this.enemies.some(e=>e.alive&&e.state!=='idle');this.chaos=Math.max(0,(this.chaos||0)-rdt*.16);this.snd.calm=this.slowA>.5;this.snd.heat=damp(this.snd.heat,menu||this.state==='over'||this.state==='pause'?0:hot?(this.boss?.alive?1:clamp(.35+this.enemies.length*.022+this.chaos,0,1)):.15,1.5,rdt);this.snd.music(this);
     if(!menu)this.hud(rdt);}
