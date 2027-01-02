@@ -1,0 +1,6 @@
+// A tight group of robots: throw a grenade at them, then fire at it. Later a robot throws one back.
+export default{mode:'capture',seed:5,frames:[.25,.5,.65,.8,1,1.3,2.6,2.9,3.1,3.3,3.6,4.1],setup:G=>{G.calm=false;G.enemies.length=0;const p=G.player;p.x=6;p.z=3;p.yaw=Math.PI/2;p.mod.god=true;for(const q of G.world.props)if(Math.abs(q.z-3)<4&&q.x>4&&q.x<26&&q.alive){q.alive=false;G.world.place(q);if(q.c)q.c.off=true;}for(const[n,x,z]of[['trooper',15,3],['trooper',16.5,1.5],['hunter',16,4.8],['trooper',18.5,3.4],['reaper',17.5,5.5],['hunter',19,1]])G.spawn(n,x,z,{yaw:-1.57});},
+  each:(G,t,H)=>{for(let i=G.enemies.length;i--;)if(G.enemies[i].drop)G.enemies.splice(i,1);const p=G.player;H.fight(t,{});for(const k of['KeyA','KeyD','KeyW','KeyS'])G.keys[k]=false;
+   if(!H.g){H.g=1;H.face(16,2.2,3);G.I.nade=true;}const n=G.nades[0];if(t<1.1){if(n){H.face(n.x+n.vx*.03,n.y+n.vy*.03,n.z+n.vz*.03);G.I.fire=t>.45;}else G.I.fire=false;}
+   if(t>2.4&&!H.f){H.f=1;const e=H.near(30);if(e){const T=.9;G.nade(e.x,e.y+1.7,e.z,(p.x+1-e.x)/T,-.2+4.9*T,(p.z-e.z)/T,true);}}
+   if(t>2.4&&t<3.6){const q=G.nades.find(n=>n.foe);if(q){H.face(q.x,q.y,q.z);G.I.fire=false;if(t>3.0&&!H.k){H.k=1;G.boot?.press();}}}}};
