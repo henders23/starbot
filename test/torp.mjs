@@ -1,5 +1,5 @@
 // Pictures of the torpedo arrival. node torp.mjs [in|out] [quality] [seconds, comma separated]
 import {open} from './h.mjs';const[,,where='in',q='medium',at='.05,.4,.8,.95,1.15,1.5,2,2.6,3.2']=process.argv;const p=await open({q});
-await p.evaluate(async where=>{game.pause=()=>{};if(where==='in'){await game.hull('raider');game.begin('wreck');}else{game.begin('survive');game.mission.update=()=>{};Object.assign(game.player,{x:0,z:0});game.arrive({outdoor:true});}window.at=0;},where);
+await p.evaluate(async where=>{game.pause=()=>{};if(where==='in'){await (await import('/js/missions/index.js')).loadMission('wreck',game);game.begin('wreck');}else{game.begin('survive');game.mission.update=()=>{};Object.assign(game.player,{x:0,z:0});game.arrive({outdoor:true});}window.at=0;},where);
 for(const t of at.split(',').map(Number)){const s=await p.evaluate(t=>{const a=performance.now();let n=0;while(at<t){game.tick(1/60);at+=1/60;n++;}const d=(performance.now()-a)/Math.max(1,n);game.draw();const c=game.cam.position;return`${t} ${d.toFixed(2)} ms/tick cam ${[c.x,c.y,c.z].map(v=>v.toFixed(1))} control ${game.arr?.ctl} calls ${game.g.stats?.calls}`;},t);await p.screenshot({path:`/tmp/w_t${where}_${t}.png`});console.log(s);}
 console.log([...new Set(p.errs.filter(e=>!/ReadPixels|ERR_FAILED/.test(e)))].slice(0,4).join('\n'));await p.done();

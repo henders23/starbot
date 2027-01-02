@@ -1,7 +1,7 @@
 // Ship break-up mission: staged pictures. wbot.mjs plays it through.
 // node wreck.mjs shots [quality] [names]   part 1, 2 or 3 as the name runs one act by itself
 import {open} from './h.mjs';const[,,what='shots',q='medium',only]=process.argv;const p=await open({q});
-await p.evaluate(async()=>{game.pause=()=>{};const t=performance.now();await game.hull('raider');window.t1=performance.now()-t;window.T=(n,f)=>{for(let i=0;i<n;i++){f?.(i);game.tick(1/60);}};});
+await p.evaluate(async()=>{game.pause=()=>{};const t=performance.now();await (await import('/js/missions/index.js')).loadMission('wreck',game);window.t1=performance.now()-t;window.T=(n,f)=>{for(let i=0;i<n;i++){f?.(i);game.tick(1/60);}};});
 const S={
  a_start:()=>{const t=performance.now();game.begin('wreck');window.t2=performance.now()-t;T(20);game.player.x=90;game.camP.set(0,0,0);T(5);},
  b_tear:()=>{game.begin('wreck');T(5);const P=game.player;P.x=97;P.z=-3;P.yaw=Math.PI/2;P.pitch=.05;game.enemies.length=4;for(const t of[...game.mission.T])if(t.o.kind==='gun')t.kill();T(160);T(50);},

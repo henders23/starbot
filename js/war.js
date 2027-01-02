@@ -33,7 +33,7 @@ export class War{
   settle(won,xp){const op=this.G.op,q=D.NODE[op.place];if(this.done)this.done.xp+=xp;else this.done={q,type:op.type,won:false,xp,prev:this.S};const d=this.done;if(!won||d.won)return;d.won=true;d.raid=op.raid;const r=D.win(this.S,q,op.type,this.G.stats.kills);d.msg=[`+${d.xp.toLocaleString('en-US')} XP.`,...r.msg.slice(1)];this.S=r.S;this.save();}
   async open(result){const G=this.G;if(this.on||this.opening)return;this.opening=true;const was=G.state;G.state='map';document.exitPointerLock?.();for(const i of['menu','hud','over','pause','perks'])$(i).hidden=true;document.body.className='';
     try{if(!this.map){const w=document.createElement('div');w.id='boot';w.style.zIndex=9;w.textContent='Bringing the fleet in';document.body.append(w);try{const{makeMap}=await import('../starmap/map.js');this.map=await makeMap(this.host());}finally{w.remove();}}
-      this.on=true;this.opening=false;G.snd.start();this.map.show(result);}
+      G.start?.close?.();this.on=true;this.opening=false;G.snd.start();this.map.show(result);}
     catch(e){console.error(e);this.opening=false;this.on=false;G.state=was;G.load('capture');G.title();const t=$('bWar')?.querySelector('small');if(t)t.textContent='The war map did not load. Press again to retry.';}}
   // from a mission, won, lost or abandoned, back to the map
   back(){const d=this.done;this.done=null;this.G.op=FREE;this.G.alarm=false;return this.open(d||{q:D.NODE[this.at],won:false,xp:0});}

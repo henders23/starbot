@@ -44,3 +44,6 @@ export default {
 | `replay` | the player has won here before |
 
 Guns the player has found, covering fire (T) and full magazines from captured ships are given before `start` runs.
+
+## Remixed ships
+A Capture at any place without its own mission plays `remix` (places.js): three handmade rooms drawn from `op.seed`, so a place always gives the same ship. An optional `rooms(op)` on a mission returns `[[room, what you do there]]`, which the war map shows. A place can also have its own words on the map: `as:{<type>:{goal,aims,beats,awe,note}}` in starmap/data.js.

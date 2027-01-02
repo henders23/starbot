@@ -11,12 +11,12 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 - js/orders.js: mission orders (text, markers, floor arrows, goals and timers); how to use them is at the top of the file. js/greenscreen.js: the green terminal look they are drawn in, after the ASCII/CRT scene in henders23/animation. js/vt323.js: its font (SIL Open Font License, fonts/OFL-VT323.txt)
 - js/levels.js: the two maps. js/world.js: level kit, collision, navigation, destruction
 - js/places/: nine new places, the walkthrough and remixed missions
-  - index.js: the list of places, their light and sky, and the `tour` and `remix` modes that main.js looks up
+  - index.js: the list of places, their light and sky, and the walkthrough; js/missions/places.js makes missions of them
   - rooms.js: seven handmade rooms, each with a possible doorway in the middle of every side. planets.js and land.js: two planet surfaces, with ground, sky, sun and weather
   - join.js: `join(world,['ward','pit','cargo'],random)` lays rooms out with corridors and returns their doors, entry points and clear outer walls
   - remix.js: `remix({rooms,jobs,boss,seed})` is a whole mission; anything left out is drawn from the seed. Jobs are clear, wreck and hold
   - parts.js: about 40 destructible things. chaos.js: what they do when they go (topple, roll, fly, flood, feed the crusher)
-  - a level uses them after `wake(world)` from join.js. Tests: test/places.mjs, test/wreck.mjs, test/remix.mjs, test/walk.mjs
+  - a level uses them after `wake(world)` from join.js. Tests: test/places.mjs, test/setpieces.mjs, test/remix.mjs, test/walk.mjs
 - js/gfx.js: quality presets, baked light grid, materials, post-processing
 - js/skins.js, models/: the player, eight enemy robots, the Dreadnought and the machine pistols (made in Tripo, cut into rigid parts on the game's joints, with a lighter far version of each)
 - tex/: scanned metal and floor surfaces, loaded by `loadSurfaces` in js/gfx.js before the game starts
