@@ -34,6 +34,12 @@ Browser third-person shooter, three.js 0.180 (vendored). No build step: serve th
 
 Surface scans, all CC0: PaintedMetal012 and PaintedMetal004 from ambientCG; metal_plate_02 and rusty_metal_04 from Poly Haven. For the planets: gravelly_sand, rock_face_03 and snow_02 from Poly Haven and Ice001 from ambientCG, colour-balanced so the game can tint them.
 
+## Tower defence and last stands
+- Hold (`await game.play('hold')`, js/hold.js): keep a control core running. B opens the building menu, 1 to 7 pick, a click places or upgrades, X salvages, N starts the next wave early for scrap. At set waves the robots cut through a wall and one corridor is sealed. Three layouts: `depot`, `gate` and `bell` in `PLACE`.
+- Last stand (`await game.play('stand')`, js/stand.js): three rings of wall, four transports and no way to win. Once a transport is away the end counts as a win, and pay goes from half to one and a half times the base as the count goes up to 600. Three places: `ridge` and `light` are outdoors, `bye` is a station.
+- js/turrets.js has the turrets, barricades and charges, and the robots' way to the core; its numbers are in `WORKS`. js/horde.js is the army on the horizon.
+- `node test/bot.mjs hold 600 normal 0 gate` plays one with a simple robot player (`stand` with `ridge`, `bye` or `light` too). `node test/shots.mjs` takes staged pictures.
+
 ## Air attacks
 
 `js/air.js` holds a light fighter and a 22 m gunship that circle and strafe the player on planet missions. They come down when their engines are shot off; fighters also lose wings, burst, ram and hit each other. Wrecks plough through whatever is on the ground and stay as cover. The "Air raid" menu entry (`js/airfield.js`) is a worked example on its own desert map.

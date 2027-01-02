@@ -58,4 +58,6 @@ A Capture at any place without its own mission plays `remix` (places.js): three 
 - Rooms: js/places/rooms.js and `join()`. Ships that break apart: README, "Ships that break apart".
 - The arena: `build(w)` in js/places/arena.js gives a pit with gates, blades, lava, screens and spotlights (`w.arena`). `new Crowd(w, seats)` in the same file draws thousands of robots that cheer and do the wave in a few draw calls; any level can use it. js/missions/gladiator.js shows timed waves through the gates and guns thrown to the player.
 - Camera moves: set `G.cin = (camera, rdt) => {...}` and set it back to null.
-- Robot allies, turrets and giant set pieces: keep them in your own file and say so at its top, so other missions can use them.
+- Turrets, walls and robots that attack them: `new Works(G, {...})` in js/turrets.js, with an optional building menu. An army on the horizon in one draw call: `new Horde(w, {...})` in js/horde.js. Both explain themselves at the top of the file; js/hold.js and js/stand.js use them.
+- A mission that ends when the player goes down, but still counts as a win: js/stand.js gives `G` its own `die` and takes it away again in `dispose`.
+- Robot allies and giant set pieces: keep them in your own file and say so at its top, so other missions can use them.

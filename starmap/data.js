@@ -64,7 +64,7 @@ export const SECTORS=[
     n('pit','The Pit','ring:1700',3.8,-3,.3,['arena'],['anvil','bye'],{threat:4,what:'They put on a show here every night. Tonight it is you, and something with three horns.'}),
     n('knife','Long Knife','knife:3200',8.4,-.1,.2,['franken'],['deep','pit'],{threat:5,flag:true,what:'The flagship of this galaxy, with a captain that won’t stay dead.',boss:'The Patchwork'})]},
   {name:'Crown Fleet',start:'Their home. Every ship you kept is coming with you.',end:'The Crown of Scrap is scrap.',hue:2,nodes:[
-    n('dog','Guard Dog','platform:1000',-8.4,.3,.4,['capture','wreck'],[],{threat:4,what:'The outer picket of the enemy home fleet.',ship:['Rail turrets','Place railgun turrets in Hold missions (not built yet)']}),
+    n('dog','Guard Dog','platform:1000',-8.4,.3,.4,['capture','wreck'],[],{threat:4,what:'The outer picket of the enemy home fleet.',ship:['Rail turrets','Place railgun turrets in Hold missions']}),
     n('twin','Bad Twin','frigate:680',-4.5,-3,.2,['ram','capture'],['dog'],{threat:4,base:'Iron Hearth',what:'Same class as your first prize, much worse temper.',ship:['Second battery','Call in one more strike per mission'],cut:'escorts'}),
     n('ember','Ember Gate','ground:0',-5,0,-.6,['drop'],['dog'],{threat:4,biome:'lava',air:'Four fighters, then a gunship',what:'The gun that guards the enemy’s front door stands in a sea of lava.'}),
     n('vault','The Vault','station:1800',-4.5,3.2,-.1,['heist'],['dog'],{threat:4,what:'The richest ship in the fleet keeps one thing in its safe.',gun:7,cut:'shields'}),
