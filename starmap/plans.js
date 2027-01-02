@@ -14,6 +14,48 @@ const rooms=(f=C.floor)=>{for(const[x,w]of[[48,78],[136,82],[228,72]]){g.fillSty
 const stars=(off=0)=>{for(let i=0;i<46;i++){const x=(R(i)*380-off*(.3+R(i+90))*400)%380;g.fillStyle=i%5?'#3d535a':'#9fb4b9';g.fillRect((x+380)%380-10,R(i+50)*190,1.6,1.6);}};
 const tag=(s,x,y,c=C.bone,a='left')=>{g.fillStyle=c;g.font='700 16px Rajdhani,sans-serif';g.textAlign=a;g.fillText(s,x,y);};
 const P={
+  range(t){
+    for(let i=0;i<10;i++){
+      const x=30+i*33;g.fillStyle=C.dim;g.fillRect(x-11,147,23,15);
+      if(i===Math.floor(t*10))g.fillStyle=C.hot;else g.fillStyle=C.bone;
+      g.fillRect(x-6,152,12,4);
+    }
+    const x=30+Math.floor(t*10)*33;
+    me(x,125,-1.57);
+    for(let i=0;i<10;i++){
+      const a=30+i*33,y=48+14*Math.sin(6.28*t+i*.7);
+      ring(a,y,10,C.bad);dot(a,y,3,C.bad);
+      if(x===a){const k=t*10%1;ln(x,118,x,mix(118,y,Math.min(1,k*2)),C.hot,2);boom(a,y,seg(k,.45,1),17);}
+    }
+  },
+  airraid(t){
+    for(let i=0;i<16;i++)ln(0,134+i*4,360,136+i*4,i%3?C.floor:C.dim);
+    for(let i=0;i<4;i++){
+      const k=(t+i*.25)%1,x=k*440-40,y=64+Math.sin(i*2+k*5)*30;
+      poly([[x-18,y-9],[x+15,y],[x-18,y+9],[x-8,y]],C.bad);
+      if(k>.37&&k<.62){ln(180,133,x,y,C.hot,2);boom(x,y,seg(k,.48,.62),24);}
+    }
+    me(180,134,-1.57);ring(180,135,26,C.me,1.5,Math.PI,2*Math.PI);
+  },
+  tour(t){
+    stars(t);
+    for(let i=0;i<9;i++){
+      const a=i*.698,x=180+122*Math.sin(a),y=95-68*Math.cos(a);
+      ln(180,95,x,y,C.dim);ring(x,y,12,C.line);dot(x,y,7,i<t*9?C.hot:C.floor);
+    }
+    me(180+122*Math.sin(t*6.283),95-68*Math.cos(t*6.283),t*6.283);
+  },
+  dinos(t){
+    ring(180,95,84,C.dim,4);ring(180,95,76,C.line);
+    const x=180+Math.sin(t*6.28)*38,y=95+Math.cos(t*6.28)*38;
+    for(let i=0;i<7;i++){
+      const a=i*.897+t*6.28,r=44+Math.sin(t*12.56+i)*16;
+      const X=180+r*Math.sin(a),Y=95+r*Math.cos(a);
+      ln(X,Y,X+(X-x)*.26,Y+(Y-y)*.26,C.bad,2);dot(X,Y,i?4:9,C.bad);
+      if(Math.floor(t*7)===i)ln(x,y,X,Y,C.hot);
+    }
+    me(x,y,-t*6.28);
+  },
   stand(t){const gr=g.createLinearGradient(0,0,0,190);gr.addColorStop(0,'#2a1c18');gr.addColorStop(1,'#17110f');g.fillStyle=gr;g.fillRect(0,0,360,190);const r=t<.5?62:t<.74?40:22,cx=180,cy=98;let n=0;
     for(const[q,a,b]of[[62,0,.5],[40,.5,.74],[22,.74,1.1]]){g.globalAlpha=t<a?.35:t>b?.15:1;for(let i=0;i<16;i++){const w=i*.3927;if(i%5!==2)ring(cx,cy,q,t>b?C.dim:C.bone,4,w,w+.3);}g.globalAlpha=1;}
     for(let i=0;i<120;i++){const a=R(i)*6.283,s=R(i+200)*.9,k=seg(t,s,s+.22),d=mix(210,r+6,k),die=s+.1+R(i+90)*.12,x=cx+Math.cos(a)*d*1.2,y=cy+Math.sin(a)*d;if(t<s)continue;if(t<die)dot(x,y,3.2,C.bad);else{n++;boom(x,y,(t-die)*13,12);}if(t>die-.02&&t<die)ln(cx,cy,x,y,C.me,1.5);}

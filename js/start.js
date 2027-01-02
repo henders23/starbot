@@ -22,7 +22,7 @@ const CSS=`body.start #menu{background:none;justify-content:flex-end;gap:0;paddi
 body.start #menu>div:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 body.start #menu::before{content:'';position:absolute;left:0;bottom:0;width:min(760px,70vw);height:64vh;background:radial-gradient(ellipse at 0 100%,#05070af0 0,#05070aa0 40%,#0000 72%)}
 body.start #menu nav{position:relative;display:flex;flex-wrap:wrap;gap:0 26px;--r:clamp(27px,calc(45vh/var(--n,9)),44px);width:min(430px,92vw);pointer-events:auto}
-body.start #quick{display:contents}body.start #menu nav.two{width:min(700px,60vw);--r:clamp(25px,calc(90vh/var(--n,9)),38px)}body.start #menu nav.two [data-q]:not(.thin){flex:0 0 calc(50% - 13px)}body.start #menu nav.two small{min-height:2.4em}body.start #menu nav button{position:relative;background:none;color:var(--bone);clip-path:none;flex:0 0 100%;padding:0 18px 0 0;min-height:var(--r);font-size:calc(var(--r)*.72);line-height:1.05;text-shadow:0 1px 3px #000,0 0 14px #000;transition:padding .14s ease-out;outline:0;isolation:isolate}
+body.start #quick{display:contents}body.start #menu nav button{position:relative;background:none;color:var(--bone);clip-path:none;flex:0 0 100%;padding:0 18px 0 0;min-height:var(--r);font-size:calc(var(--r)*.72);line-height:1.05;text-shadow:0 1px 3px #000,0 0 14px #000;transition:padding .14s ease-out;outline:0;isolation:isolate}
 body.start #menu nav button::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--red);clip-path:polygon(0 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%);transform:scaleX(0);transform-origin:left;transition:transform .14s ease-out}
 body.start #menu nav button small{display:none;margin-top:3px;font-size:14px;color:#1c0700}
 body.start #menu nav button.sel{color:#160500;padding:6px 18px 7px 18px;text-shadow:none}body.start #menu nav button.thin:not(.upg){flex:0 0 auto;margin-top:4px;font-size:calc(var(--r)*.6)}body.start #menu nav button.sel::before{transform:none}body.start #menu nav button.sel small{display:block}
@@ -118,13 +118,13 @@ export class Start{
     addEventListener('keydown',e=>{if(!this.on||M.hidden)return;if(!$('opts').hidden){if(e.code==='Escape')$('optX').click();return;}if(e.ctrlKey||e.metaKey||e.altKey)return;
       if(this.leaving){if(!e.repeat)this.done();return;}if(this.intro){if(!e.repeat&&this.t>.3&&!/^(Shift|Tab)/.test(e.code)){e.preventDefault();this.skip();}return;}
       const n=this.list().length,k=e.code;if(k==='ArrowDown'||k==='ArrowRight'||k==='KeyS'){e.preventDefault();this.select((this.sel+1)%n);}else if(k==='ArrowUp'||k==='ArrowLeft'||k==='KeyW'){e.preventDefault();this.select((this.sel+n-1)%n);}else if(k==='Home'||k==='End'){e.preventDefault();this.select(k==='Home'?0:n-1);}
-      else if(k==='Escape')M.classList.remove('help');else if(k==='KeyF'&&!e.repeat){this.G.snd.start();this.trigger=true;this.at=null;}else if((k==='Enter'||k==='NumpadEnter')&&!this.list().includes(document.activeElement)){e.preventDefault();this.list()[this.sel]?.click();}});
+      else if(k==='Escape'){if(!$('quick').hidden)$('bQbk').click();else M.classList.remove('help');}else if(k==='KeyF'&&!e.repeat){this.G.snd.start();this.trigger=true;this.at=null;}else if((k==='Enter'||k==='NumpadEnter')&&!this.list().includes(document.activeElement)){e.preventDefault();this.list()[this.sel]?.click();}});
     addEventListener('keyup',e=>{if(e.code==='KeyF')this.trigger=false;});addEventListener('blur',()=>{this.trigger=false;});
     const V=$('view'),pt=e=>{this.at=this.ray(e.clientX,e.clientY);};V.addEventListener('pointerdown',e=>{if(!free())return;if(this.leaving)return this.done();if(this.intro)return this.skip();this.G.snd.start();this.trigger=true;pt(e);});
     addEventListener('pointermove',e=>{if(!this.on)return;if(e.pointerType==='mouse'){this.px=e.clientX/innerWidth*2-1;this.py=e.clientY/innerHeight*2-1;}if(this.trigger&&this.at)pt(e);});for(const k of['pointerup','pointercancel'])addEventListener(k,()=>{if(this.at)this.trigger=false;});this.px=this.py=0;}
   list(){return[...this.nav.querySelectorAll('button')].filter(b=>!b.closest('[hidden]'));}
   buttons(){this.hint.hidden=false;this.nav.style.setProperty('--n',this.list().filter(b=>!b.classList.contains('thin')||b.classList.contains('upg')).length+2);}
-  select(i,focus=true){const L=this.list(),b=L[i];if(!b)return;if(this.sel>=0&&this.sel!==i){this.nudge=1;this.G.sound('key',null,.5);}this.sel=i;L.forEach((x,k)=>x.classList.toggle('sel',k===i));if(focus)b.focus({preventScroll:true});}
+  select(i,focus=true){const L=this.list(),b=L[i];if(!b)return;if(this.sel>=0&&this.sel!==i){this.nudge=1;this.G.sound('key',null,.5);}this.sel=i;this.G.preview?.choose(b);L.forEach((x,k)=>x.classList.toggle('sel',k===i));if(focus)b.focus({preventScroll:true});}
   skip(){if(!this.intro)return;this.T=Math.max(this.T,4.6);if(this.broke<0)this.split();this.title.snap();this.title.thump(1.6);this.shake(.5);this.ends();}
   ends(){this.intro=false;document.body.classList.remove('intro');this.select(this.sel);}
   // where a click on the scene points: the plane of the title
@@ -132,7 +132,7 @@ export class Start{
 
   // ---- every frame ----
   split(){if(this.broke>=0)return;this.broke=0;this.step=0;if(this.ship){this.ship.snap('reactor',{keep:'aft',thrust:[9,2,-2]});v.set(-.04*LEN,0,0).applyMatrix4(this.ship.group.matrixWorld);}else v.set(20,80,-500);this.mid=v.clone();const b=v.clone();this.boom(b.x,b.y,b.z,95);this.G.fx.add(P.GLOW,b.x,b.y,b.z,0,0,0,.5,140,420,7,4.6,2.4);this.G.fx.add(P.RING,b.x,b.y,b.z,0,0,0,1.5,30,330,4,2.2,1,.8);this.glare=2.4;this.shake(.6);}
-  tick(rdt){const G=this.G,fx=G.fx,dt=rdt;this.t+=dt;this.T+=dt;const T=this.T,S=this.ship;
+  tick(rdt){this.G.preview?.tick(rdt);const G=this.G,fx=G.fx,dt=rdt;this.t+=dt;this.T+=dt;const T=this.T,S=this.ship;
     // the intro waits for the ship, up to a point
     if(this.intro&&!S&&T>1.9&&this.t<7)this.T=1.9;
     if(this.broke<0&&T>this.breakAt)this.split();

@@ -16,7 +16,8 @@ const shove=(p,x,z,k,up=0)=>{const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz)||1;p.vx
 
 export function makeBosses(G){
 class Built extends G.Enemy{
-  constructor(G,n,x,z,o){super(G,'patch',x,z,o);this.o=o;this.t={...TYPE.patch,...o.type};this.rad=this.t.rad;this.h=this.h0=this.t.h;this.sz=o.size||1;this.r.root.scale.setScalar(this.sz);this.b=new Body(G,this.r);this.dn={};this.act=o.act||'walk';this.at=0;this.acd=1.4;this.half=true;this.flash=0;this.parts={};this.hs=[];this.eaten=[];this.noScrap=true;this.state='fight';this.seen=null;this.hp=this.max=this.t.hp*(o.hp||1)*G.diff.hp;this.aim.set(Math.sin(this.yaw),0,Math.cos(this.yaw));}
+  constructor(G,n,x,z,o){super(G,'patch',x,z,o);this.o=o;this.t={...TYPE.patch,...o.type};this.rad=this.t.rad;this.h=this.h0=this.t.h;this.sz=o.size||1;this.r.root.scale.setScalar(this.sz);this.b=new Body(G,this.r);this.dn={};this.act=o.act||'walk';this.at=0;this.acd=1.4;this.half=true;this.flash=0;this.parts={};this.hs=[];this.eaten=[];this.noScrap=true;this.state='fight';this.seen=null;this.hp=this.max=this.t.hp*(o.hp||1)*G.diff.hp;
+    this.relayShield=0;this.aim.set(Math.sin(this.yaw),0,Math.cos(this.yaw));}
   get f(){return[Math.sin(this.yaw),Math.cos(this.yaw)];}
   get cy(){return this.y+(this.off||0)+this.h*.56;}
   go(a){this.act=a;this.at=0;this.did=0;this.hitP=0;}
@@ -31,14 +32,26 @@ class Built extends G.Enemy{
   welds(){const b=this.b;if(b.weld){b.weld=0;const G=this.G;if((this.wT||0)<G.time){this.wT=G.time+.09;G.sound('clank',this,1);}G.shake(.05,this);this.dn.beat=.25;}this.dn.beat=(this.dn.beat||0)*.9;}
   draw(dt){const r=this.r,b=this.b,c=this.G.camP,d=Math.hypot(c.x-this.x,c.z-this.z),q=this.G.g.qn;b.far=d>(q==='low'?7:this.G.g.q.lod*2.2);r.flash=Math.max(0,r.flash-dt*9);
     const s=this.st||(this.st={aim:this.aim,dn:this.dn});Object.assign(s,{x:this.x,y:this.y+(this.off||0),z:this.z,yaw:this.yaw,vx:this.ice>0?0:this.vx,vz:this.ice>0?0:this.vz,air:this.air});if(!(this.ice>0))pose(r,s,dt);this.spots();b.draw(dt,Math.min(1,r.flash),this.glow??1);this.welds();
-    const fx=this.G.fx,H=this.heart(v);if(dt&&!this.quiet){fx.add(P.GLOW,H.x,H.y,H.z,0,0,0,.05,.9*this.sz,.8*this.sz,.9,.3,.07);const hurt=1-this.hp/this.max;if(Math.random()<dt*(2+hurt*10)){const h=pick(this.hs);fx.sparks(h.p.x,h.p.y,h.p.z,0,.2,0,3,[.6,.8,1],4);}if(hurt>.5&&Math.random()<dt*9){const h=pick(this.hs);fx.smoke(h.p.x,h.p.y,h.p.z,1,.8,.05);}if(Math.random()<dt*3){const h=pick(this.hs);fx.bolt(H.x,H.y,H.z,h.p.x,h.p.y,h.p.z);}}}
+    const fx=this.G.fx,H=this.heart(v);if(dt&&!this.quiet){
+      if(this.relayShield>0)fx.add(P.GLOW,H.x,H.y,H.z,0,0,0,.06,2.8*this.sz,2.8*this.sz,.3,1.5,4,.5);
+      fx.add(P.GLOW,H.x,H.y,H.z,0,0,0,.05,.9*this.sz,.8*this.sz,.9,.3,.07);const hurt=1-this.hp/this.max;if(Math.random()<dt*(2+hurt*10)){const h=pick(this.hs);fx.sparks(h.p.x,h.p.y,h.p.z,0,.2,0,3,[.6,.8,1],4);}if(hurt>.5&&Math.random()<dt*9){const h=pick(this.hs);fx.smoke(h.p.x,h.p.y,h.p.z,1,.8,.05);}if(Math.random()<dt*3){const h=pick(this.hs);fx.bolt(H.x,H.y,H.z,h.p.x,h.p.y,h.p.z);}}}
   arms(...w){return this.b.arms.filter(a=>a&&a.on&&(!w.length||w.includes(a.w)));}
+  raiseShield(hp){
+    this.hp=this.max=hp*this.G.diff.hp;
+    this.relayShield=this.G.op.defences?.includes('shields')?this.max*.35:0;
+  }
   // ordinary damage. Losing all of it brings the body down, which is not the same as killing it
   hurt(d,ix,iy,iz,head,part,m=1){if(!this.alive||this.safe)return;const G=this.G;this.r.flash=1;if(G.calm)G.alertAll();if(this.ice>0)d*=1.6;
+    if(this.relayShield>0){
+      this.relayShield-=d;this.zone=null;
+      G.fx.add(P.RING,this.x,this.y+1.5,this.z,0,1,0,.24,1.8,3.6,.3,2,6,.8);
+      if(this.relayShield>0)return;
+      d=-this.relayShield;G.sound('glass',this);G.say('Shield down');
+    }
     if(part&&part.hp>0&&part.max){part.hp-=d;if(part.hp<=0)this.lose(part,ix,iy,iz);}if(part==='heart'){m=this.open()?1.6:.3;if(this.open()&&d>8)G.sound('patchHurt',this,.5);}
     this.hp-=d*m;this.zone=null;if(this.hp<=0){this.hp=0;this.fall();}}
   open(){return !(this.parts.plate?.hp>0);}
-  blastHurt(d,x,y,z,ix,iy,iz){let b=null,bd=3;for(const h of this.hs){if(!h.part?.max||h.part.hp<=0)continue;const q=Math.hypot(h.p.x-x,h.p.y-y,h.p.z-z)-h.r;if(q<bd){bd=q;b=h.part;}}if(b&&!this.safe){b.hp-=d*.9;if(b.hp<=0)this.lose(b,ix,iy,iz);}this.hurt(d*.55,ix,iy,iz);}
+  blastHurt(d,x,y,z,ix,iy,iz){let b=null,bd=3;for(const h of this.hs){if(!h.part?.max||h.part.hp<=0)continue;const q=Math.hypot(h.p.x-x,h.p.y-y,h.p.z-z)-h.r;if(q<bd){bd=q;b=h.part;}}if(b&&!this.safe&&!(this.relayShield>0)){b.hp-=d*.9;if(b.hp<=0)this.lose(b,ix,iy,iz);}this.hurt(d*.55,ix,iy,iz);}
   lose(pt,ix,iy,iz){const G=this.G,b=this.b;pt.hp=0;let L;if(pt.a){const a=pt.a;a.on=false;tip(this.r,a.i,.3,v);L=b.drop(q=>q.arm===a.i);}else{v.setFromMatrixPosition(this.r.o.plate.matrixWorld);L=b.drop(q=>q.plate);}
     const{x,y,z}=v;b.shed(L,x-ix*.05,y-1,z-iz*.05,5);this.hs=this.hs.filter(h=>h.part!==pt);if(pt.a){b.arms[pt.a.i]=undefined;}
     G.fx.blast(x,y,z,2.3);G.sound('bossPart',this,1.3);G.sound('patchHurt',this);G.shake(.35,this);G.say(pt.nm+(pt.a?' torn off':' gone. Shoot its heart'));G.hitStop=.14;this.hp=Math.max(1,this.hp-this.max*.04);if(Math.random()<.6)G.pickup('ammo',this.x+rnd(-3,3),this.z+rnd(-3,3));this.onLose?.(pt,x,y,z);}
@@ -60,7 +73,7 @@ class Patch extends Built{
   // called once the body is complete
   prep(){this.core();for(const a of this.arms())this.armPart(a,this.armHp||360);if(this.b.a.some(q=>q.plate)){const k=(this.plateHp||420)*this.G.diff.hp;this.parts.plate={k:'plate',j:['plate'],nm:'Chest plate',hp:k,max:k};this.addHit('plate',0,.05,.02,.52,this.parts.plate,.12);}
     this.scan();}
-  rise(name,hp){if(!this.hs.length)this.prep();this.t.boss=name;this.hp=this.max=hp*this.G.diff.hp;this.safe=false;this.quiet=false;this.dn.drag=0;}
+  rise(name,hp){if(!this.hs.length)this.prep();this.t.boss=name;this.raiseShield(hp);this.safe=false;this.quiet=false;this.dn.drag=0;}
   onLose(pt){if(this.act!=='build'){this.go('reel');}}
   fall(){if(!this.alive)return;this.alive=false;this.safe=true;this.o.onFall?.(this);}
   // swap a missing arm for a new one, or patch the damage
@@ -130,7 +143,7 @@ class Hulk extends Built{
   constructor(G,n,x,z,o){super(G,n,x,z,o);this.off=-13;this.safe=true;this.act='build';this.dn.hip=.35;this.dn.plant=1;this.feedT=9;this.stuck=0;
     const H=this.addHit.bind(this);H('heart',0,0,0,.4,'heart',1);H('torso',.5,.4,.1,.5,0,.28);H('torso',-.5,.4,.1,.5,0,.28);H('torso',0,.95,-.2,.6,0,.28);H('head',0,.1,0,.4,0,.9,1);}
   prep(){for(const a of this.arms())this.armPart(a,this.armHp||900);const k=700*this.G.diff.hp;this.parts.plate={k:'plate',j:['plate'],nm:'Hull plate',hp:k,max:k};this.addHit('plate',0,.05,.02,.5,this.parts.plate,.1);this.scan(false);}
-  rise(hp){this.hp=this.max=hp*this.G.diff.hp;this.safe=false;this.go('idle');this.acd=.6;}
+  rise(hp){this.raiseShield(hp);this.safe=false;this.go('idle');this.acd=.6;}
   open(){return super.open()&&(this.act==='beam'||this.act==='reel'||this.stuck>0||!this.arms().length)||super.open()&&this.act==='idle';}
   onLose(pt){this.stuck=0;this.go('reel');if(pt.a)this.G.fx.blast(v.x,v.y,v.z,5);}
   fall(){if(!this.alive)return;this.alive=false;this.safe=true;this.o.onFall?.(this);}

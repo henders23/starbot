@@ -22,6 +22,7 @@ export class Fx{
         vec4 m=viewMatrix*vec4(p,1.);
         // whatever burns or smokes between you and your target thins out, most of all in the middle of the view
         if(ty>.5&&ty<1.5||ty>3.5&&ty<4.5||ty>5.5){vec4 sp=projectionMatrix*m;float mid=smoothstep(.75,.1,length(sp.xy/max(sp.w,.1)*vec2(1.,.8))),near=1.-smoothstep(5.,17.,-m.z);c.a*=1.-uClr*near*(.35+.4*mid);if(ty>3.5&&ty<4.5)c.rgb*=1.-uClr*near*.3;c*=1.-uAim*.45;}
+        if(ty<1.5||ty>2.5){vec4 clip=projectionMatrix*m;float radius=length(clip.xy/max(.1,clip.w));c.a*=mix(1.,.4+.6*smoothstep(.015,.2,radius),uAim);}
         if(ty>2.5&&ty<3.5){c.a*=mix(1.,smoothstep(.8,3.4,-m.z),uClr);vec3 v=(viewMatrix*vec4(iV.xyz,0.)).xyz;vec3 s=cross(v,m.xyz);s/=max(length(s),1e-4);m.xyz+=v*position.y*.5+s*position.x*iP.w;}
         else{float a=iV.x,cs=cos(a),sn=sin(a),z=iP.w;
           // pull smoke and fireballs a little towards the eye at the same size on screen, so floors and crates do not slice through them
@@ -69,13 +70,13 @@ export class Fx{
   limit(n){this.live=Math.min(n,this.max);}
   add(t,x,y,z,vx,vy,vz,life,s0,s1,r,g,b,a=1,grav=0,drag=0){
     const N=this.live||this.max;let p=this.d[this.at];for(let i=0;i<6&&t!==P.BOIL&&p.t===P.BOIL&&p.l>.25;i++){this.at=(this.at+1)%N;p=this.d[this.at];}this.at=(this.at+1)%N; // sparks do not push out a fireball that is still burning
-    p.t=t;p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.l=p.L=life;p.s0=s0;p.s1=s1;p.r=r;p.g=g;p.b=b;p.a=a;p.gr=grav;p.dr=drag;p.ro=rnd(6.28);p.sd=Math.random();p.rs=rnd(-.8,.8);return p;}
+    if(this.opt?.flashes===false&&(t===P.FLASH||t===P.GLOW))a*=.24;p.t=t;p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.l=p.L=life;p.s0=s0;p.s1=s1;p.r=r;p.g=g;p.b=b;p.a=a;p.gr=grav;p.dr=drag;p.ro=rnd(6.28);p.sd=Math.random();p.rs=rnd(-.8,.8);return p;}
   // one-frame streak used for bullets and beams
   streak(x,y,z,vx,vy,vz,s,r,g,b,a=1){if(this.im.length<690)this.im.push([x,y,z,vx,vy,vz,s,r,g,b,a]);}
   im=[];bolts=[];
   // jagged lightning that lasts a few frames
   bolt(x,y,z,X,Y,Z){const p=[[x,y,z]],d=Math.hypot(X-x,Y-y,Z-z),n=Math.max(3,Math.min(9,d*1.3|0)),j=Math.min(.45,d*.09);for(let i=1;i<n;i++){const k=i/n;p.push([x+(X-x)*k+rnd(-j,j),y+(Y-y)*k+rnd(-j,j),z+(Z-z)*k+rnd(-j,j)]);}p.push([X,Y,Z]);this.bolts.push({p,t:.07});if(this.bolts.length>24)this.bolts.shift();this.sparks(X,Y,Z,0,.5,0,2,[.5,.8,1],5);}
-  light(x,y,z,c,i,life,dist=14){let b=this.lights[0];for(const l of this.lights)if(l.t/l.d*l.p<b.t/b.d*b.p)b=l;if(b.t>0&&b.t/b.d*b.p>i)return;b.position.set(x,y,z);b.color.set(c);b.p=i;b.t=b.d=life;b.distance=dist;}
+  light(x,y,z,c,i,life,dist=14){if(this.opt?.flashes===false)i*=.18;let b=this.lights[0];for(const l of this.lights)if(l.t/l.d*l.p<b.t/b.d*b.p)b=l;if(b.t>0&&b.t/b.d*b.p>i)return;b.position.set(x,y,z);b.color.set(c);b.p=i;b.t=b.d=life;b.distance=dist;}
   sparks(x,y,z,nx,ny,nz,n,c=[1,.6,.2],sp=7){for(let i=0;i<n;i++){const k=rnd(.35,1.25);this.add(P.SPARK,x,y,z,(nx*sp*.6+rnd(-sp,sp)*.6)*k,(ny*sp*.6+rnd(-.2,1)*sp*.6)*k,(nz*sp*.6+rnd(-sp,sp)*.6)*k,rnd(.12,.7),.011,.003,c[0]*14,c[1]*14,c[2]*14,1,14,.8);}}
   smoke(x,y,z,n,s=1,dark=.12){const d=dark*1.5+.03;for(let i=0;i<n;i++)this.add(P.SMOKE,x+rnd(-.3,.3)*s,y+rnd(-.2,.3)*s,z+rnd(-.3,.3)*s,rnd(-.8,.8)*s,rnd(.3,1.4),rnd(-.8,.8)*s,rnd(1,2.4),.3*s,1.35*s,d,d,d*1.03,.5,-.3,1.5);}
   fire(x,y,z,s,n=1,up=1.6){for(let i=0;i<n;i++)this.add(P.FIRE,x+rnd(-.3,.3)*s,y+rnd(-.1,.3)*s,z+rnd(-.3,.3)*s,rnd(-.4,.4)*s,rnd(.5,1.3)*up,rnd(-.4,.4)*s,rnd(.4,.85),s*.55,s*.95,3,3,3,1,-.6,1);}

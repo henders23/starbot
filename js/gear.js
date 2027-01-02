@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {Geo} from './geo.js';
 import {SKIN} from './skins.js';
+import {serviceKey,insignia} from './service.js';
 import {SYSTEMS} from './upgrades.js';
 const HP=Math.PI/2,MT=[.55,.5,0],DK=[.75,.45,0],CH=[.95,.25,0],GL=g=>[0,.5,g],IV=0x5b5e60,RD=0x8e1f14,K=0x1d2023,ICE=0x58d8ff,HOT=0xff7a24;
 const LR=f=>[1,-1].flatMap(f);
@@ -33,10 +34,11 @@ export class Gear{
   parts(id){return PARTS[id].filter(p=>typeof p[1]==='function'||SKIN[p[1].split('.')[0]]?.geo[p[1].split('.')[1]]);}
   piece(j,geo,mat,L,tint,id){const m=new THREE.InstancedMesh(geo,mat,1);m.setColorAt(0,new THREE.Color(tint,tint,tint));m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.visible=false;this.scene.add(m);this.list.push({j,m,L,id});return m;}
   // up: {head:2,...}. `fly` keeps one upgrade as separate pieces so it can be animated into place.
-  set(up,fly=null){const key=JSON.stringify(up)+fly;if(key===this.key)return;this.key=key;this.clear();const G={};
+  set(up,fly=null){const key=JSON.stringify(up)+fly+serviceKey();if(key===this.key)return;this.key=key;this.clear();const G={};
     for(const s of SYSTEMS)for(let t=1;t<=(up[s.id]||0);t++){const id=s.id+t;for(const p of this.parts(id)){const[j,src,pos,rot,sc,br]=p;
         if(typeof src==='function'){const k=id===fly?j+'!':j;src(G[k]||(G[k]=new Geo(2.2)));}
         else{const[a,b]=src.split('.'),g=SKIN[a].geo[b];if(!g.boundingBox)g.computeBoundingBox();const L=new THREE.Matrix4().compose(V.set(...pos),Q.setFromEuler(E.set(...rot)),S.setScalar(sc)).multiply(M.makeTranslation(...g.boundingBox.getCenter(new THREE.Vector3()).negate()));this.piece(j,g,SKIN[a].w&&g.userData.mat||SKIN[a].mat,L,br||1,id);}}}
+    insignia(G);
     for(const k in G){const m=this.piece(k.replace('!',''),G[k].build(),this.mat,null,1,k.endsWith('!')?fly:null);m.userData.own=true;}}
   clear(){for(const p of this.list){this.scene.remove(p.m);if(p.m.userData.own)p.m.geometry.dispose();p.m.dispose();}this.list=[];}
   move(scene){if(scene===this.scene)return;this.scene=scene;for(const p of this.list)scene.add(p.m);}

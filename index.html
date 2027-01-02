@@ -46,6 +46,49 @@ h1 small{display:block;font-size:.42em;letter-spacing:0;line-height:1;color:#e04
 @media(max-height:680px){#menu p{display:none}h1{font-size:clamp(40px,6.5vw,72px)}nav small{display:none}}
 @media(max-height:520px){#menu p{display:none}h1{font-size:44px}button{min-height:44px;padding:8px 18px;font-size:19px}nav small{display:none}}
 @media(prefers-reduced-motion:reduce){#say.on{animation-timing-function:steps(1)}#marks b,#goal canvas{animation:none!important}}
+body.start #menu nav.two {
+  position:fixed;inset:0;display:block;width:auto;isolation:isolate;z-index:10;
+  background:linear-gradient(115deg,#080d11 30%,#0b161def 75%,#0e161ae6);
+  padding:clamp(16px,5vh,70px) 6vw;
+}
+body.start #menu nav.two #quick {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6vw;height:100%;margin:auto;max-width:1280px;
+}
+#sortieList{overflow:auto;scrollbar-color:#e14d28 #22313a;scroll-padding:12px;padding-right:16px}
+body.start #menu nav.two #sortieList button{display:block;width:100%;font-size:clamp(19px,3.3vh,34px);padding:6px 12px;min-height:35px;text-align:left}
+body.start #menu nav.two #sortieList button::before{transition:none}
+body.start #menu nav.two #sortieList button small{display:none}
+#quick aside{align-self:center;min-width:0;max-height:100%;overflow:auto;color:#eee8d9;text-align:left}
+#quick h4,#quick strong{font:600 clamp(12px,1.8vh,17px)/1.4 'IBM Plex Mono',monospace;letter-spacing:.09em;text-transform:uppercase;color:#ff8052;margin:20px 0 7px}
+#quick h4:first-child{margin-top:0}
+#quick h3{font:700 clamp(26px,5vh,60px)/1 Rajdhani,sans-serif;text-transform:uppercase;margin:12px 0 20px}
+#menu #quick aside p{display:block;font:500 clamp(16px,2.8vh,26px)/1.25 Rajdhani,sans-serif;margin:16px 0}
+#menu #quick aside p:last-child{color:#9eb7bd;font:500 14px/1.4 'IBM Plex Mono',monospace}
+#quick canvas{display:block;width:100%;border:1px solid #35434c;aspect-ratio:36/19}
+body:has(#menu nav.two) #sHint{visibility:hidden}
+@media(max-width:680px){
+  body.start #menu nav.two{padding:14px}
+  body.start #menu nav.two #quick{grid-template-columns:1fr;grid-template-rows:1fr auto;gap:12px}
+  #quick aside{border-top:1px solid #495258;padding-top:10px}
+  #quick aside h4,#quick aside h3{display:none}
+  #menu #quick aside p,#menu #quick aside p:last-child{font-size:13px;margin:3px 0}
+  #quick aside canvas{float:right;width:32%;margin-left:8px}
+}
+#opts{overflow:auto;justify-content:safe center;padding:20px}
+#opts form{gap:clamp(4px,1vh,12px) 20px}
+#opts form input[type=range],#opts select{min-height:28px}
+.fieldRecord {margin:auto;width:min(91vw,730px);max-height:88vh;overflow:auto;background:#0c1519;color:#e9ebe4;border:1px solid #4b656f;border-top:4px solid #ef5d31;padding:clamp(16px,3vw,34px);font:500 16px/1.45 'IBM Plex Mono',monospace;text-align:left}
+.fieldRecord::backdrop{background:#02070ad9}
+.fieldRecord h2,.fieldRecord h3{font:700 30px/1.14 Rajdhani,sans-serif;letter-spacing:.04em;text-transform:uppercase;margin:0 0 12px;color:#ffb478}
+.fieldRecord h3{font-size:21px;margin-top:18px}
+.fieldRecord button{display:inline-block;min-width:0;width:auto;padding:8px 12px;font:700 17px/1.2 Rajdhani,sans-serif;background:#24363f;color:#eef3f3;margin:3px;border:1px solid #52636a;cursor:pointer}
+.fieldRecord button:hover,.fieldRecord button[aria-pressed=true]{background:#ff6739;color:#170900}
+.fieldRecord button:disabled{opacity:.35;cursor:default}
+.fieldRecord>button:first-child{float:right}
+.fieldRecord section{display:flex;align-items:center;border-top:1px solid #364a52;padding:8px 0;font-size:14px}
+.fieldRecord section span{flex:1}
+.fieldRecord canvas{display:block;width:100%;max-height:44vh;object-fit:contain}
+#over{overflow:auto;justify-content:safe center}
 </style></head><body class="menu">
 <canvas id="view"></canvas>
 <div id="boot">Loading the ship</div>
@@ -69,6 +112,11 @@ h1 small{display:block;font-size:.42em;letter-spacing:0;line-height:1;color:#e04
 <label for="oS">Mouse speed</label><input id="oS" type="range" min=".3" max="2.5" step=".05">
 <label for="oM">Music</label><input id="oM" type="range" min="0" max="1" step=".05">
 <label for="oV">Volume</label><input id="oV" type="range" min="0" max="1" step=".05">
+<label for="oView">Field of view</label><input id="oView" type="range" min="55" max="100" step="5">
+<label for="oShake">Camera shake</label><input id="oShake" type="range" min="0" max="1" step=".05">
+<label for="oBlur">Motion blur</label><input id="oBlur" type="checkbox">
+<label for="oFlash">Bright flashes</label><input id="oFlash" type="checkbox">
+<label for="oReplay">Record highlights</label><input id="oReplay" type="checkbox">
 <label for="oI">Invert up and down</label><input id="oI" type="checkbox"><label for="oF">Show frame rate</label><input id="oF" type="checkbox"></form><button id="optX">Done</button></section>
 <script type="module" src="js/main.js"></script>
 </body></html>

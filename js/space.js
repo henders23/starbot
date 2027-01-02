@@ -90,12 +90,14 @@ export class Space{
 
 // ---- a part of a ship worth destroying ----
 // It behaves like a prop, so every weapon and explosion can already hurt it. o: {at, h:[half sizes], hp, n: name, geo, stump, head: turning gun, dead(t), hit(t)}
+import {bill} from './debrief.js';
+import {wreckage} from './pressure.js';
 export class Target{
   constructor(G,o){this.G=G;this.o=o;[this.x,this.y,this.z]=o.at;this.h=o.h;this.n=o.n;this.t='key';this.alive=true;this.fixed=true;this.hp=this.max=o.hp*(o.raw?1:{easy:.8,normal:1,hard:1.25}[G.opt.diff]||1);this.def={hp:o.hp,pts:o.pts??400000,deb:0,h:o.h};if(o.glass){this.t='glass';this.def.glass=1;}this.jolt=0;const W=G.world;
     this.g=new THREE.Group();this.g.position.set(...o.at);if(o.q)this.g.quaternion.copy(o.q);if(o.geo){this.m=new THREE.Mesh(o.geo.build(),o.mat||W.mProp);this.m.castShadow=!o.glass;this.g.add(this.m);}if(o.head){this.hd=new THREE.Mesh(o.head.build(),W.mProp);this.g.add(this.hd);}if(o.stump){this.st=new THREE.Mesh(o.stump.build(),W.mProp);this.g.add(this.st);}W.scene.add(this.g);
     this.c=W.solid(this.x-o.h[0],this.y-o.h[1],this.z-o.h[2],this.x+o.h[0],this.y+o.h[1],this.z+o.h[2],{prop:this,nonav:this.y-o.h[1]>1.7||this.y+o.h[1]<0});W.props.push(this);G.space.targets.push(this);this.cd=rnd(1,3);this.sh=0;this.aim=new THREE.Vector3(1,0,0);}
   hurt(d,ix,iy,iz){if(!this.alive||this.off)return;const G=this.G;this.hp-=d;this.jolt=1;if(this.hp>0){if(Math.random()<.5)G.fx.sparks(this.x+rnd(-1,1)*this.h[0],this.y+rnd(-1,1)*this.h[1],this.z+rnd(-1,1)*this.h[2],0,.4,0,5,[1,.7,.3],8);this.o.hit?.(this);return;}this.kill(ix,iy,iz);}
-  kill(ix=0,iy=0,iz=0,quiet){if(!this.alive)return;this.alive=false;const G=this.G,W=G.world,[a,b,c]=this.h;W.remove(this.c);const i=W.props.indexOf(this);if(i>=0)W.props.splice(i,1);if(this.m)this.m.visible=false;if(this.hd)this.hd.visible=false;if(quiet)return;W.damage+=this.def.pts;
+  kill(ix=0,iy=0,iz=0,quiet){if(!this.alive)return;this.alive=false;const G=this.G,W=G.world,[a,b,c]=this.h;W.remove(this.c);const i=W.props.indexOf(this);if(i>=0)W.props.splice(i,1);if(this.m)this.m.visible=false;if(this.hd)this.hd.visible=false;if(quiet)return;W.damage+=this.def.pts;bill(G,this);wreckage(G,this);
     const gl=this.def.glass,N=gl?60:26;for(let k=0;k<N;k++)W.chunk(this.x+rnd(-a,a),this.y+rnd(-b,b),this.z+rnd(-c,c),ix*rnd(.3,1)+rnd(-7,7),rnd(-3,8),iz*rnd(.3,1)+rnd(-7,7),gl?rnd(.08,.3):rnd(.2,.75),gl?0xbfefff:pick([0x4a4f54,0x6a5a30,0x2a2c2f]),gl?2:k%2);
     if(this.o.kind==='flak')G.sound('podBreak');if(gl)G.sound('windowDive',this,1.6);else G.explode(this.x,this.y,this.z,this.o.boom||6,90,[1,.5,.14],null,!this.o.harm);this.o.dead?.(this);}
   update(dt){if(this.body?.moving){this.g.visible=false;if(this.alive)this.kill(0,0,0,true);return;}if(!this.alive){if(this.st&&!this.o.cold&&Math.random()<dt*7)this.G.fx.fire(this.x,this.y-this.h[1]*.4,this.z,this.h[0]*.9,1,2);return;}

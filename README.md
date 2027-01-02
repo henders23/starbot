@@ -161,3 +161,24 @@ Kiln, a voice in your head, narrates; Sterling, a robot off the same bench, keep
 - The menu is whatever buttons are in `#menu nav`, in order; a `<small>` inside a button is its description and class `hot` marks the first choice. Anything that takes over the screen without going through `begin()` or the repair yard must call `game.start.close()` first.
 - The title's letters come from Rajdhani Bold: `python3 tools/title_glyphs.py font.woff2 "LETTERS"`, pasted into title3d.js.
 - `test/start.mjs <quality> <seconds,...> <width> <height>` takes pictures, `test/start_use.mjs` works the menu with the keyboard.
+
+## Field guide
+
+* Hold Space through landing to slide. Dive into a wall at speed to rebound. A close Breaker blast can knock enemies into cargo, explosive tanks or a second robot. Drop a suspended container near coolant and kick the frozen survivors. Stunts restore focus.
+* Aim down sights to identify vulnerable parts. Shooting both Marauder guns changes its attacks. The Foreman leaks burning fuel, the Dreadnought can lose its legs and the Tyrant vents heat. Watch the floor before committing to a slide.
+* A returning rival can brace for a kick or protect itself against your preferred direct-fire weapon. Headshots bypass the extra armour. Veterans can rally a squad. Stop a retreat during a boarding action to collect the bounty immediately.
+* Quick Battle groups missions by style. Arrow keys browse, Enter launches and Escape returns. Threat ratings and durations are estimates. Records are local to this browser.
+* Open **Service record** in the repair yard to save or fit up to three builds and choose a trophy. Fitting a build reallocates existing points. Service marks and scars are cosmetic.
+* **After action** on the results screen opens the damage bill, photographs and a short slow-motion replay. Photographs download as PNGs. Highlights are silent and held in memory. Disable recording in Settings to avoid copying frames. The flash option reduces the intensity of effects. Some transient light and flicker remain.
+* A captured fleet supports the final assault. Evacuations during Last Stand supply the breach. The best rescue count at each site counts once. Campaign history predating these counters has no rescue or lifetime kill totals to import.
+
+### Regression checks
+
+Run each with Node from the repository root after installing the test dependencies. Set CHROME_PATH to the local Chromium executable. These use the existing manual-tick browser harness.
+
+| Test | Coverage |
+| --- | --- |
+| `test/assault.mjs` | Tin Whistle, fleet support, hull batteries, smelter, relay and weapon identifiers |
+| `test/pressure.mjs` | Boss transitions, grudge gear and retreat, Long Knife relay |
+| `test/service.mjs` | Mission previews, results, saved builds and trophies. Set SHOTS to an existing folder for screenshots. |
+| `test/last-watch.mjs` | Sterling checkpoint, helm, fleet shutdown and campaign credits with scripted damage |

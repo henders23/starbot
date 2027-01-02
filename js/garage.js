@@ -7,6 +7,7 @@ import {SKIN} from './skins.js';
 import {pose,SCALE} from './robots.js';
 import {P} from './fx.js';
 import {Yard,DECK} from './yard.js';
+import {service} from './service.js';
 import {Gear,SEAM} from './gear.js';
 import {Progress,SYSTEMS} from './upgrades.js';
 
@@ -54,14 +55,14 @@ export class Garage{
     const top=el('div','top');top.append(el('h2','','Repair yard'));const rk=el('div','rank');this.rk=el('b');this.rx=el('span');rk.append(this.rk,this.rx);const xp=el('div','xp');this.xb=el('i');xp.append(this.xb);top.append(rk,xp);r.append(top);
     this.pins=SYSTEMS.map(s=>{const b=el('button','pin');b.append(el('i'),s.n);b.onclick=()=>this.pick(s.id);r.append(b);const g=document.createElementNS(svg.namespaceURI,'g');g.append(document.createElementNS(svg.namespaceURI,'line'),document.createElementNS(svg.namespaceURI,'circle'));g.lastChild.setAttribute('r','3.5');svg.append(g);return{s,b,g};});
     const sd=el('div','side'),pt=el('div','pts');this.pn=el('b');this.pt=el('span');pt.append(this.pn,this.pt);this.tabs=el('div','tabs');this.tab=SYSTEMS.map(s=>{const b=el('button','',s.n),q=el('span');for(let i=0;i<3;i++)q.append(el('i'));b.append(q);b.onclick=()=>this.pick(this.sel===s.id?'all':s.id);this.tabs.append(b);return b;});
-    this.list=el('div','list');const ft=el('div','foot'),back=el('button','hot','Done');back.onclick=()=>this.close();this.rs=el('button','undo','Take everything off');this.rs.onclick=()=>{Progress.reset();this.job=null;this.G.sound('partUndo');this.ui();};ft.append(back,this.rs);sd.append(pt,this.tabs,this.list,ft);r.append(sd);
+    this.list=el('div','list');const ft=el('div','foot'),back=el('button','hot','Done');back.onclick=()=>this.close();this.rs=el('button','undo','Take everything off');this.rs.onclick=()=>{Progress.reset();this.job=null;this.G.sound('partUndo');this.ui();};const record=el('button','undo','Service record');record.id='service';record.onclick=()=>service(this);ft.append(back,record,this.rs);sd.append(pt,this.tabs,this.list,ft);r.append(sd);
     r.append(el('div','tip','Drag to turn your robot, scroll to zoom'));this.note=el('div','note');this.note.setAttribute('role','status');r.append(this.note);document.body.append(r);
     // turn and zoom
     const cv=document.getElementById('view');let d=null;cv.addEventListener('pointerdown',e=>{if(!this.on)return;d={x:e.clientX,y:e.clientY,id:e.pointerId};cv.setPointerCapture?.(e.pointerId);cv.classList.add('drag');});
     cv.addEventListener('pointermove',e=>{if(!this.on||!d||e.pointerId!==d.id)return;const dx=(e.clientX-d.x)*.009;this.dy+=dx;this.spin=dx*40;this.lift=clamp(this.lift+(e.clientY-d.y)*.004,-.5,1.1);d.x=e.clientX;d.y=e.clientY;this.idle=0;});
     const end=()=>{d=null;cv.classList.remove('drag');};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);this.held=()=>!!d;
     cv.addEventListener('wheel',e=>{if(this.on)this.zoom=clamp(this.zoom*(e.deltaY>0?1.09:.92),.6,1.45);},{passive:true});
-    addEventListener('keydown',e=>{if(!this.on)return;if(e.code==='Escape'){e.stopPropagation();this.sel==='all'?this.close():this.pick('all');}const i=SYSTEMS.findIndex(s=>s.id===this.sel);if(e.code==='ArrowRight'||e.code==='ArrowDown')this.pick(SYSTEMS[(i+1)%6].id);if(e.code==='ArrowLeft'||e.code==='ArrowUp')this.pick(SYSTEMS[(i+5+(i<0))%6].id);});}
+    addEventListener('keydown',e=>{if(!this.on||document.querySelector('dialog[open]'))return;if(e.code==='Escape'){e.stopPropagation();this.sel==='all'?this.close():this.pick('all');}const i=SYSTEMS.findIndex(s=>s.id===this.sel);if(e.code==='ArrowRight'||e.code==='ArrowDown')this.pick(SYSTEMS[(i+1)%6].id);if(e.code==='ArrowLeft'||e.code==='ArrowUp')this.pick(SYSTEMS[(i+5+(i<0))%6].id);});}
   open(done){const G=this.G;if(this.on)return;G.movie?.close();G.start?.close();this.done=done;this.on=true;G.g.noProbe();G.state='garage';G.snd.bank.scene('garage');G.snd.slow(1,0);for(const i of['menu','over','pause','perks','hud'])document.getElementById(i).hidden=true;document.body.className='yard';this.root.hidden=false;document.exitPointerLock?.();
     const Y=this.yard&&this.q===G.g.qn?this.yard:null;if(!Y){this.yard?.dispose?.();this.yard=new Yard(G);this.q=G.g.qn;}const s=this.yard.scene;
     // the game's robots, particles, sun and sky move into the yard while it is open

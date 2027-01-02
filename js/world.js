@@ -15,6 +15,8 @@ export const THEME={
   reactor:{wall:0x4f585c,dark:0x222628,acc:0xa8e0d8,trim:0x7a5a24,floor:0x4c5254},
   bridge:{wall:0x5c636c,dark:0x24272c,acc:0xc4dcf2,trim:0x6c6040,floor:0x454a50}};
 
+import {bill} from './debrief.js';
+import {impact,wreckage} from './pressure.js';
 export class World{
   constructor(gfx,scene,fx){this.gfx=gfx;this.parent=scene;this.fx=fx;this.scene=new THREE.Group();scene.add(this.scene);
     const d=gfx.q.detail;this.mHull=uber(gfx.hull,{detail:d});this.mFloor=uber(gfx.floor,{detail:true,ns:1.1,refl:true});this.mProp=uber(gfx.armor,{detail:d,ns:.8,chip:'.5',loose:true});this.mDeb=uber(gfx.armor,{detail:d,ns:.8,chip:'.5',hot:true,loose:true});
@@ -45,7 +47,10 @@ export class World{
     for(let j=0;j<r.d/2;j++)for(let i=0;i<r.w/2;i++){const x=r.x+i*2+1,z=r.z+j*2+1;
       for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const o=this.idAt(x+dx*2,z+dz*2);if(o===r.id)continue;const ex=x+dx,ez=z+dz,e=this.edges.get(ex+','+ez),ry=Math.atan2(-dx,-dz);
         g.base=new THREE.Matrix4().makeRotationY(ry).setPosition(ex,0,ez);
-        if(e==='open'){const H=3.1;if(r.h>6){tw(g,r,t,Math.round((dx?ez:ex)/2+8));g.box(0,3.3,.3,2,.5,.7,t.trim,MT,{b:.08});}else if(r.h>H+.05)this.panels(g,r,H,r.h,t);}
+        if(t.deck&&ex<44){
+          g.box(0,.46,0,2,.92,.35,t.dark,DK,{b:.06}).box(0,.98,0,1.84,.09,.32,0xf27621,[0,.5,1.5]);
+          this.solid(ex-(dx?.16:1),0,ez-(dz?.16:1),ex+(dx?.16:1),r.h,ez+(dz?.16:1),{wall:1});
+        }else if(e==='open'){const H=3.1;if(r.h>6){tw(g,r,t,Math.round((dx?ez:ex)/2+8));g.box(0,3.3,.3,2,.5,.7,t.trim,MT,{b:.08});}else if(r.h>H+.05)this.panels(g,r,H,r.h,t);}
         else{this.wall(g,tall&&e!=='big'?{h:3.1}:r,t,e,(i+j)%2,ex,ez,dx,dz);if(tall&&e!=='big')tw(g,r,t,Math.round((dx?ez:ex)/2+8));this.solid(ex-(dx?.16:1),0,ez-(dz?.16:1),ex+(dx?.16:1),r.h,ez+(dz?.16:1),{wall:1,win:e==='window'&&[dx,dz]});}
         g.base=null;}}}
   panels(g,r,y0,y1,t){g.box(0,(y0+y1)/2,-.04,2,y1-y0,.16,t.wall,MT,{b:.02});let y=y0+.1;while(y<y1-.4){const h=Math.min(1.5,y1-y-.15);g.box(0,y+h/2,.06,1.86,h,.1,t.wall,MT,{b:.035});y+=h+.1;}}
@@ -124,9 +129,9 @@ export class World{
   blocks(x,z,len,rows,ax,tint=0xffffff){const w={id:this.walls.length,m:new Map()};this.walls.push(w);for(let b=0;b<rows;b++)for(let a=0;a<len*2;a++){const q=a*.5+.25;const p=this.prop('block',ax?x:x+q,.25+b*.5,ax?z+q:z,{ry:ax?Math.PI/2:0,tint,wallId:w.id,bx:a,by:b,fixed:true});if(p)w.m.set(a+','+b,p);}
     const e=ax?[x-.16,z,x+.16,z+len]:[x,z-.16,x+len,z+.16];if(rows>=5)this.grid.fill(...e.map((v,i)=>v+(i<2?-.05:.05)),1);return w;}
   hurt(p,dmg,ix=0,iy=0,iz=0,src){if(!p.alive||p.armor)return;if(p.hurt)return p.hurt(dmg,ix,iy,iz);p.hp-=dmg;if(p.hang&&dmg>0){p.hang=false;this.falling.add(p);this.game.sound(p.t==='walk'?'walkFall':'clank',p);}
-    if(p.hp<=0)this.kill(p,ix,iy,iz);else if(p.def.hp>80){p.tint.multiplyScalar(.985);this.place(p);if(p.hp<p.def.hp*.55)this.smokers.add(p);}}
+    if(p.hp<=0)this.kill(p,ix,iy,iz);else if(p.def.hp>80){p.tint.multiplyScalar(.945);this.place(p);if(p.hp<p.def.hp*.55)this.smokers.add(p);}}
   kill(p,ix,iy,iz){if(!p.alive||p.def.onKill&&p.def.onKill(this,p,ix,iy,iz))return;p.alive=false;this.remove(p.c);this.place(p);p.set.free.push(p.i);this.smokers.delete(p);this.props.splice(this.props.indexOf(p),1);this.falling.delete(p);
-    const d=p.def,G=this.game,fx=this.fx;this.damage+=d.pts;G.onBreak(p);
+    const d=p.def,G=this.game,fx=this.fx;this.damage+=d.pts;G.onBreak(p);bill(G,p);wreckage(G,p);
     if(d.glass){G.sound(p.win?'windowGo':'glass',p);for(let i=0;i<26;i++){const a=rnd(-1,1)*p.h[0],b=rnd(-1,1)*p.h[1],c=rnd(-1,1)*p.h[2];this.chunk(p.x+a,p.y+b,p.z+c,ix*rnd(.2,1)+rnd(-1,1),rnd(-.5,2.5),iz*rnd(.2,1)+rnd(-1,1),rnd(.04,.17),0xbfefff,2);}fx.sparks(p.x,p.y,p.z,ix*.1,0,iz*.1,10,[.5,.9,1],5);
       if(p.win)this.breach(p);return;}
     for(let i=0;i<d.deb;i++){const c=d.col?pick(d.col):p.t==='block'?0x6e6b64:i%3?(p.tint===0xffffff||p.tint===undefined||p.t==='lamp'?0x5c6062:p.tint):0x2a2c2f;this.chunk(p.x+rnd(-.8,.8)*p.h[0],p.y+rnd(-.8,.8)*p.h[1],p.z+rnd(-.8,.8)*p.h[2],ix*rnd(.3,1)+rnd(-2.2,2.2),iy*.5+rnd(.5,4.5),iz*rnd(.3,1)+rnd(-2.2,2.2),rnd(.1,.28)*(d.big?rnd(1,3.4):p.t==='container'?1.9:d.stone?1.6:p.t==='block'?.9:1.1),d.stone&&!d.col?0x6e6b64:c,d.ice?2:i%2);}
@@ -168,7 +173,7 @@ export class World{
     for(let i=this.boomQ.length-1;i>=0;i--){const b=this.boomQ[i];b.t-=dt;if(b.t<=0){this.boomQ.splice(i,1);if(b.fn)b.fn();else this.game.explode(b.x,b.y,b.z,b.r,b.d,b.cy?[.25,1,.9]:[1,.5,.14]);}}
     for(const p of[...this.falling]){if(!p.alive){this.falling.delete(p);continue;}this.remove(p.c);p.vy-=18*dt;let y=p.y+p.vy*dt;const g=this.ground(p.x,p.z,Math.min(p.h[0],p.h[2])*.8,p.y-p.h[1]+.08)+p.h[1];
       this.game.crush(p);
-      if(y<=g){y=g;this.falling.delete(p);const v=-p.vy;p.vy=0;p.y=y;this.relink(p);this.place(p);if(p.drop){p.drop=false;this.game.sound('land',p,.6);this.fx.smoke(p.x,y-p.h[1]+.1,p.z,3,p.h[0]*1.5,.25);}else if(v>3.5){this.game.sound('land',p);this.fx.smoke(p.x,y-p.h[1]+.1,p.z,6,p.h[0]*1.5,.25);this.game.shake(Math.min(.5,v*.04),p);if(v>8)this.kill(p,0,2,0);else this.hurt(p,v*3);}}
+      if(y<=g){y=g;this.falling.delete(p);const v=-p.vy;p.vy=0;p.y=y;this.relink(p);this.place(p);if(p.drop){p.drop=false;this.game.sound('land',p,.6);this.fx.smoke(p.x,y-p.h[1]+.1,p.z,3,p.h[0]*1.5,.25);}else if(v>3.5){this.game.sound('land',p);this.fx.smoke(p.x,y-p.h[1]+.1,p.z,6,p.h[0]*1.5,.25);this.game.shake(Math.min(.5,v*.04),p);if(v>8){impact(this.game,p);if(p.alive)this.kill(p,0,2,0);}else this.hurt(p,v*3);}}
       else{p.y=y;this.relink(p);this.place(p);}}
     for(let i=this.vents.length-1;i>=0;i--){const v=this.vents[i];v.t-=dt;const k=clamp(v.t/.35,0,1);v.sh.visible=v.t<.5;v.sh.position.y=v.y+k*1.9;
       if(Math.random()<dt*50)this.fx.add(P.SMOKE,v.x-v.nx*rnd(1,8)+rnd(-3,3),rnd(.3,2.6),v.z-v.nz*rnd(1,8)+rnd(-3,3),0,0,0,.8,.3,.15,.5,.55,.6,.25);

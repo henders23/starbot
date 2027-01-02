@@ -18,10 +18,25 @@ export function cruiser(w,op={}){
   w.size(-4,-24,168,48);w.cables=[];
   const A=w.room('Launch bay',0,-18,44,36,13,'hangar'),c1=w.room('Spine',44,-4,10,8,4,'hall'),B=w.room('Foundry',54,-20,46,40,15,'foundry'),c2=w.room('Gallery',100,-4,10,8,4,'hall'),C=w.room('Command deck',110,-20,48,40,14,'bridge');
   w.areas=[A,c1,B,c2,C];const pt=PAINT[op.place];if(pt)for(const r of w.areas)r.th={...r.th,...pt};
+  const crown=op.place==='crown'&&!op.raid;
+  if(crown){
+    A.name='Crown • Dorsal batteries';
+    A.th={...A.th,glassRoof:true,ceil:()=>{},deck:true};
+  }
   for(const x of[44,54,100,110])row(z=>w.edge(x,z,'open'),-2,2);
   row(x=>w.edge(x,-18,'big'),8,36);row(x=>{w.edge(x,-4,'window');w.edge(x,4,'window');},46,52);row(x=>{w.edge(x,-4,'window');w.edge(x,4,'window');},102,108);
   row(z=>w.edge(158,z,'big'),-18,18);row(x=>w.edge(x,-20,'big'),138,154);
   w.begin();const S=w.static.bind(w),{c,b,K,col,one,hang}=kit(w);
+  if(crown){
+    for(const z of [-14,14])for(let x=3;x<44;x+=4){
+      A.g.box(x,.012,z,3.85,.02,.18,0xe66b21,GL(.7));
+      A.g.box(x,0,z,.24,.24,1.6,0x606469,DK,{b:.05,ry:.65});
+    }
+    for(const x of [8,20,33])for(const z of [-9,9])K(x,z);
+    for(const x of [12,25,36])for(const z of [-5,5])c(x,z,1);
+    one('ammobox',15,2);one('cryo',30,-4);one('tank',17,10);
+    w.signs.push(['HAZ',43.4,.02,0,6,.9,'floor',HP]);
+  }else{
   // ---- room 1: launch bay ----
   for(const x of[14,30]){for(const s of[-1,1])A.f.box(x+s*3.4,.005,-7,.18,.02,20,0x94761e,[.2,.6,0],{b:.001});for(let i=0;i<5;i++)for(const s of[-1,1])A.f.box(x+s*.7,.005,-1.5-i*3.2,1.9,.02,.26,0x94761e,[.2,.6,0],{b:.001,ry:s*.6});}
   w.signs.push(['BAY',22,.02,8,15,1.9,'floor'],['HAZ',14,.02,-16.4,8,1,'floor'],['HAZ',30,.02,-16.4,8,1,'floor'],['BAY',22,6.2,17.55,13,1.7,Math.PI],['STEP',36.5,.02,11,5,.8,'floor',HP],['DNG',5,.02,11,4,.7,'floor',HP],['HAZ',43.4,.02,0,6,.9,'floor',HP]);
@@ -36,6 +51,7 @@ export function cruiser(w,op={}){
   w.blocks(25.5,6.5,5,5,0);w.blocks(12.5,5.5,4,4,1);w.blocks(34,-1,5,5,1);w.blocks(20,-5.5,3,3,0);
   for(const[x,z,n]of[[9,-2,1],[10.3,-2.4,2],[24,9.5,2],[25.3,9.9,1],[32,3.4,3],[33.3,3.8,1],[36,2,2],[18,-10,2],[28,-10.4,1],[31,10,2],[7,-13,2],[8.3,-13.3,1]])c(x,z,n);for(const[x,z]of[[20,7.6],[20.8,8.2],[35,-4],[35.7,-4.6],[11.5,-12],[26,-3],[37,11],[24,14],[9,7],[41.5,-8],[41.2,-7.2]])b(x,z);c(28,2,2,'small');c(15,9,3,'small');
   one('ammobox',13,-1);one('ammobox',31,13);one('ammobox',37,-7,HP);one('ammobox',24.5,-7.5);
+  }
   // ---- corridor 1 ----
   one('ammobox',50,-3.2);one('pipe',53.3,3.2);w.blocks(49,1,2.5,3,1);
   // ---- room 2: foundry ----

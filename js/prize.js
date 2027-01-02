@@ -39,7 +39,7 @@ export class Prize{
       if(t>4.9&&!this.blew){this.blew=1;G.sound('finalBlast');G.shake(1);this.foe.blow(30,Y+6,-330);G.space.flash=.5;for(let i=0;i<5;i++)fx.burst(30+rnd(-120,120),Y+6+rnd(-10,10),-325,rnd(24,50),undefined,.7);}
       this.foe.update(dt||rdt*.4,fx,G);}
     else if(this.end==='jump'){if(t>2)for(let i=0;i<4;i++){const a=rnd(6.28),r=rnd(50,260);fx.add(P.SPARK,rnd(0,900),Y+Math.sin(a)*r,Math.cos(a)*r,-rnd(700,1500)*Math.min(1,(t-2)/2),0,0,rnd(.4,.8),.16,.06,2.5,3.2,5,.8);}if(t>1.8&&!this.w){this.w=1;G.sound('torpWarp');}if(t>4.2){const k=t-4.2;me.scale.x=1+k*k*9;me.position.x=k*k*2600;G.shakeV=Math.max(G.shakeV,.4);if(!this.f&&k>.55){this.f=1;G.space.flash=1;}}}
-    else for(const f of this.fleet){if(t>f.off){const k=t-f.off;f.pow.value=k<.7?(Math.random()<.5?.15:1)*(1-k):0;if(!f.dead){f.dead=true;G.sound('lockGo',null,.3);}f.m.rotation.z+=rdt*.035;f.m.rotation.x+=rdt*.02;f.m.position.y-=rdt*3;}}
+    else for(const f of this.fleet){if(t>f.off){const k=t-f.off;f.pow.value=k<.7?(Math.random()<.5?.15:1)*(1-k):0;if(!f.dead){f.dead=true;G.sound('lockGo',null,.3);}f.m.rotation.z+=rdt*.035;f.m.rotation.x+=rdt*.02;f.m.position.y-=rdt*3;f.m.position.z-=rdt*k*8;f.m.position.x+=Math.sign(f.m.position.x)*rdt*k*5;}}
     if(t>LONG[this.end]&&!this.over){this.over=true;this.o.done?.();}}
   dispose(){if(!this.ok)return;this.group.removeFromParent();this.group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});if(this.foe){this.foe.group.removeFromParent();this.foe.dispose?.();}this.G.fx.zero=false;this.G.world.scene.visible=true;this.G.player.hidden=this.hid;U.uSunC.value.setRGB(0,0,0);U.uFog.value.w=.012;if(this.G.cin)this.G.cin=null;document.body.classList.remove('cin');}
 }

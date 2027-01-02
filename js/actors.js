@@ -5,6 +5,7 @@ import {pose,muzzle,SCALE,jointPos} from './robots.js';
 import {SKIN} from './skins.js';
 import {comedy,runGag} from './comedy.js';
 import {P} from './fx.js';
+import {coat,rebound,stunt} from './pressure.js';
 import {initLimbs,hitLimb,jolt,react,sever,knock} from './combat.js';
 
 export const GUNS=[
@@ -72,10 +73,10 @@ export class Player{
     const sp=13*this.mod.speed;this.vx=damp(this.vx,this.tx*sp,9,dt);this.vz=damp(this.vz,this.tz*sp,9,dt);
     for(let i=0;i<2;i++)fx.add(P.FIRE,this.x-this.tx*(1.1+i*.2),this.y+.2,this.z-this.tz*(1.1+i*.2),-this.tx*3+rnd(-.5,.5),rnd(0,.5),-this.tz*3+rnd(-.5,.5),rnd(.1,.2),.15,.24,2.4,2.4,2.4,.8,-1,2);
     if(Math.random()<dt*70)fx.sparks(this.x,this.y+.06,this.z,-this.tx,.35,-this.tz,3,[1,.7,.3],8);if(Math.random()<dt*24)fx.smoke(this.x-this.tx,this.y+.2,this.z-this.tz,1,.8,.2);if(Math.random()<dt*12)fx.light(this.x-this.tx,this.y+.4,this.z-this.tz,0xff9a40,40,.16,9);
-    for(const e of G.enemies)if(e.alive&&!e.out&&!e.boss&&!e.t.fly&&!d.hit.has(e)&&e.y<this.y+1.2&&Math.hypot(e.x-this.x,e.z-this.z)<e.rad+.85){d.hit.add(e);const big=e.t.smash;e.hurt(big?70:95,this.tx*58,20,this.tz*58);if(e.alive)knock(e,this.tx,this.tz,46);G.sound('punchHit');G.sound('clank',e);G.shake(.3);G.freeze(.045,true);fx.sparks(e.x,e.y+.5,e.z,this.tx,.8,this.tz,16,[1,.8,.4],9);if(big){this.vx*=.6;this.vz*=.6;}}
+    for(const e of G.enemies)if(e.alive&&!e.out&&!e.boss&&!e.t.fly&&!d.hit.has(e)&&e.y<this.y+1.2&&Math.hypot(e.x-this.x,e.z-this.z)<e.rad+.85){d.hit.add(e);const big=e.t.smash;e.hurt(big?70:95,this.tx*58,20,this.tz*58);if(e.alive)knock(e,this.tx,this.tz,46);if(d.hit.size===2)stunt(G,'Running the line');G.sound('punchHit');G.sound('clank',e);G.shake(.3);G.freeze(.045,true);fx.sparks(e.x,e.y+.5,e.z,this.tx,.8,this.tz,16,[1,.8,.4],9);if(big){this.vx*=.6;this.vz*=.6;}}
     return true;}
   move(dt){const W=this.G.world,n=Math.max(1,Math.ceil(Math.hypot(this.vx,this.vz)*dt/.3)),low=this.tilt>.5;
-    const smash=c=>{const p=c.prop;if(!p||!this.dive)return false;const sp=Math.hypot(this.vx,this.vz);if(sp<4)return false;if(p.t==='glass'||p.t==='crate'||p.t==='small'||p.t==='console'||p.t==='block'||p.t==='ammobox'||p.t==='pipe'){W.hurt(p,999,this.vx*.9,2,this.vz*.9);this.G.shake(.18);if(p.t!=='glass'){this.vx*=.93;this.vz*=.93;}return true;}return false;};
+    const smash=c=>{const p=c.prop;if(!p)rebound(this,c);if(!p||!this.dive)return false;const sp=Math.hypot(this.vx,this.vz);if(sp<4)return false;if(p.t==='window'||p.t==='glass')stunt(this.G,'Through the glass');if(p.t==='window'||p.t==='glass'||p.t==='crate'||p.t==='small'||p.t==='console'||p.t==='block'||p.t==='ammobox'||p.t==='pipe'){W.hurt(p,999,this.vx*.9,2,this.vz*.9);this.G.shake(.18);if(p.t!=='glass'){this.vx*=.93;this.vz*=.93;}return true;}return false;};
     for(let i=0;i<n;i++){this.x+=this.vx*dt/n;this.z+=this.vz*dt/n;W.push(this,this.rad,low?.9:this.h,this.dive?.35:.66,smash);}
     this.vy-=(this.dive?10.5:18)*(W.zones?.some(z=>Math.hypot(z.x-this.x,z.z-this.z)<z.r)?.3:1)*dt;this.y+=this.vy*dt;this.gy=W.ground(this.x,this.z,.28,this.y+.66);if(this.y<=this.gy){if(this.gy-this.y>.05&&!this.dive)this.y=damp(this.y,this.gy,18,dt);else this.y=this.gy;if(this.vy<0)this.vy=0;if(this.gy-this.y>.7)this.y=this.gy;}
     const rm=W.roomAt(this.x,this.z);if(rm){this.okX=this.x;this.okZ=this.z;this.lostT=0;}else if((this.lostT=(this.lostT||0)+dt)>1.2&&this.okX!==undefined){this.x=this.okX;this.z=this.okZ;this.y=0;this.lostT=0;}if(rm&&this.y+2>rm.h){this.y=rm.h-2;this.vy=Math.min(0,this.vy);}}
@@ -84,8 +85,8 @@ export class Player{
     // stop shots starting on the far side of cover
     const ch=this.y+(this.tilt>.5?.5:1.45),dx=v.x-this.x,dy=v.y-ch,dz=v.z-this.z,l=Math.hypot(dx,dy,dz)||1;const h=G.world.ray(this.x,ch,this.z,dx/l,dy/l,dz/l,l);if(h.c)v.set(this.x+dx/l*(h.t-.05),ch+dy/l*(h.t-.05),this.z+dz/l*(h.t-.05));
     u.copy(this.aimPt).sub(v).normalize();if(g.rail)G.ars.rail(this,v,u,g.dmg*this.mod.dmg*hot);else{const n=(g.pel||1)+(g.pel?this.mod.pel*3:0),sp=g.spread*(I.aim?.45:1)*(1+this.bloom*.7);
-    for(let i=0;i<n;i++){const X=u.x+rnd(-sp,sp),Y=u.y+rnd(-sp,sp),Z=u.z+rnd(-sp,sp),q=Math.hypot(X,Y,Z);G.shot({x:v.x,y:v.y,z:v.z,dx:X/q,dy:Y/q,dz:Z/q,v:g.v*rnd(.95,1.05),dmg:g.dmg*this.mod.dmg*hot,hot:hot>1,mine:true,col:hot>1?[1.5,.62,.12]:g.col,len:g.len,rocket:g.rocket&&g.rocket*Math.sqrt(this.mod.boom),push:g.push||1.2,bounce:(g.saw||0)+this.mod.bounce,saw:g.saw&&new Set(),sp:g.sp,fuse:g.fuse,gy:g.gy});}G.stats.shots+=n-1;}
-    G.stats.shots++;this['rec'+sd]=Math.min(1.3,g.kick*1.1);if(g.both)this.recL=this.recR=1;this.bloom=Math.min(2,this.bloom+.25);
+    for(let i=0;i<n;i++){const X=u.x+rnd(-sp,sp),Y=u.y+rnd(-sp,sp),Z=u.z+rnd(-sp,sp),q=Math.hypot(X,Y,Z);G.shot({x:v.x,y:v.y,z:v.z,dx:X/q,dy:Y/q,dz:Z/q,v:g.v*rnd(.95,1.05),dmg:g.dmg*this.mod.dmg*hot,salvo:g.pel?G.stats.shots+1:0,gun:this.gun,hot:hot>1,mine:true,col:hot>1?[1.5,.62,.12]:g.col,len:g.len,rocket:g.rocket&&g.rocket*Math.sqrt(this.mod.boom),push:g.push||1.2,bounce:(g.saw||0)+this.mod.bounce,saw:g.saw&&new Set(),sp:g.sp,fuse:g.fuse,gy:g.gy});}G.stats.shots+=n-1;}
+    const uses=G.stats.uses??={};uses[this.gun]=(uses[this.gun]||0)+g.rate;G.stats.shots++;this['rec'+sd]=Math.min(1.3,g.kick*1.1);if(g.both)this.recL=this.recR=1;this.bloom=Math.min(2,this.bloom+.25);
     G.fx.muzzle(v.x,v.y,v.z,u.x,u.y,u.z,.3+g.kick*.3,g.col);
     G.fx.light(v.x,v.y+.2,v.z,new THREE.Color(...g.col),10+g.kick*16,.07,9);G.sound(g.sp==='well'?'holeFire':g.snd);G.shake(g.kick*.13);G.recoil(g.kick);if(g.kick>.45){const q=g.kick*(this.dive?.5:1.25);this.vx-=u.x*q;this.vz-=u.z*q;}
     if(!g.rocket&&!g.rail&&!g.sp&&!g.saw)G.casing(v.x-u.x*.4,v.y,v.z-u.z*.4,this.yaw);if(a.m<=0)this.reload();}
@@ -129,13 +130,13 @@ const A={x:0,z:0,d:0},B={x:0,z:0},GRAB=/^(crate|small|barrel|ammobox|console)$/;
 export class Enemy{
   constructor(G,n,x,z,o={}){const t=this.t=TYPE[n];this.G=G;this.n=n;const r=this.r=G.bots.make(n);Object.assign(this,{x,z,y:o.drop??0,yaw:o.yaw??rnd(6.28),vx:0,vy:0,vz:0,hp:t.hp*(o.hp||1)*G.diff.hp,rad:t.rad,h:t.h,alive:true,state:o.idle?'idle':'fight',cd:rnd(.3,1.4),shots:0,wind:0,str:pick([-1,1]),strT:rnd(2),think:rnd(.25),los:false,aim:new THREE.Vector3(0,0,1),tilt:0,tx:0,tz:1,stun:0,fh:rnd(3.2,5),rec:0,ice:0,zap:0,sd:0,swing:0,lc:rnd(1,4)});this.max=this.hp;this.fa=rnd(6.28);if(o.drop)this.drop=true;if(t.fly){this.y=o.drop??this.fh;}
     this.boss=!!t.boss;const P=this.parts={},q=PART[n];for(const k in q)P[k]={...q[k],k,max:q[k].hp*(this.boss?G.diff.hp:1),hp:q[k].hp*(this.boss?G.diff.hp:1)};this.hs=HS[n]?.map(h=>({j:h[0],o:h,p:new THREE.Vector3(),r:h[4]*SCALE[n],part:h[5]?P[h[5]]||h[5]:null,m:h[6],head:h[7]}))||null;
-    if(r.k.kind==='walker')r.k.d.legs.forEach((L,i)=>{const pt=P['leg'+i]={k:'leg',hp:9e9,j:['u'+i,'l'+i],nm:'Leg'};pt.max=pt.hp;const B=.3;for(const[j,y]of[['u'+i,-.35],['u'+i,-.8],['l'+i,-.35],['l'+i,-.8]])this.hs.push({j,o:[j,0,y*1.3,0],p:new THREE.Vector3(),r:B*SCALE[n],part:pt,m:.06});});
+    if(r.k.kind==='walker')r.k.d.legs.forEach((L,i)=>{const pt=P['leg'+i]={k:'leg',hp:n==='dread'?460*G.diff.hp:9e9,j:['u'+i,'l'+i],nm:'Leg'};pt.max=pt.hp;const B=.3;for(const[j,y]of[['u'+i,-.35],['u'+i,-.8],['l'+i,-.35],['l'+i,-.8]])this.hs.push({j,o:[j,0,y*1.3,0],p:new THREE.Vector3(),r:B*SCALE[n],part:pt,m:.06});});
     this.hsOk=false;this.cr=0;this.crT=0;this.ordT=0;this.lq=rnd(.5,3);initLimbs(this);}
   get low(){return this.crawl||this.down>.3;}
   get cy(){return this.y+(this.t.fly?0:this.low?.4:this.h*.56);}
   alert(){if(this.state==='idle'){this.G.sound('alert',this);this.state='fight';this.cd=rnd(.25,.9);this.G.fx.add(P.GLOW,this.x,this.y+this.h+.3,this.z,0,.6,0,.4,.22,.05,8,1.4,.3);}}
   has(k){return!this.parts[k]||this.parts[k].hp>0;}
-  update(dt){if(this.G.space.enemy(this,dt))return;const G=this.G,W=G.world,t=this.t,r=this.r;let p=G.player;this.rec=damp(this.rec,0,12,dt);r.tint=this.lead?[2.1,.62,.5]:null;
+  update(dt){if(this.G.space.enemy(this,dt))return;const G=this.G,W=G.world,t=this.t,r=this.r;let p=G.player;this.rec=damp(this.rec,0,12,dt);r.tint=this.lead?[2.1,.62,.5]:null;if(this.alive)coat(this,dt);
     if(r.stepped&&!t.smash){r.stepped=false;if(this.alive&&!this.crawl&&!t.fly&&!t.charge)G.sound('stepFoe',this);}
     if(r.stepped&&t.smash&&this.alive){r.stepped=false;const k=this.boss?1.2:.5;G.sound(this.boss?'stepBoss':'land',this,k);if(this.boss){G.shake(.1,this);G.fx.smoke(this.x+rnd(-1,1),.1,this.z+rnd(-1,1),2,1.1,.25);}}
     if(this.held){if(Math.random()<dt*12)G.fx.sparks(this.x,this.cy,this.z,0,0,0,2,[.7,.4,1],4);return;}

@@ -16,7 +16,7 @@ export class Arsenal{
   rail(p,o,d,dmg){const G=this.G,W=G.world;let L=0,x=o.x,y=o.y,z=o.z,h;const got=new Set(),props=[];
     for(let i=0;i<24;i++){h=W.ray(x,y,z,d.x,d.y,d.z,70-L,c=>c.prop&&got.has(c.prop));L+=h.t;x+=d.x*h.t;y+=d.y*h.t;z+=d.z*h.t;const q=h.c?.prop;if(!q||q.armor||q.t==='window'&&q.hp>400)break;got.add(q);props.push([q,x,y,z]);}
     const s={x:o.x,y:o.y,z:o.z,dx:d.x,dy:d.y,dz:d.z};let n=0;
-    for(const e of[...G.enemies]){if(!e.alive||e.out)continue;const t=G.segHit(e,s,L);if(!t)continue;n++;const X=o.x+d.x*t.k,Y=o.y+d.y*t.k,Z=o.z+d.z*t.k;G.fx.add(P.GLOW,X,Y,Z,0,0,0,.2,1.2,.2,2,6,9);G.fx.sparks(X,Y,Z,d.x,.2,d.z,22,[.4,.9,1],11);e.zone=zoneOf(e,{...s,x:X,y:Y,z:Z},t.j);e.hurt(dmg*(t.head?1.6:1),d.x*80,14,d.z*80,t.head,t.part,Math.max(t.m??1,.5));}
+    for(const e of[...G.enemies]){if(!e.alive||e.out)continue;const t=G.segHit(e,s,L);if(!t)continue;n++;const X=o.x+d.x*t.k,Y=o.y+d.y*t.k,Z=o.z+d.z*t.k;G.fx.add(P.GLOW,X,Y,Z,0,0,0,.2,1.2,.2,2,6,9);G.fx.sparks(X,Y,Z,d.x,.2,d.z,22,[.4,.9,1],11);e.zone=zoneOf(e,{...s,x:X,y:Y,z:Z},t.j);e.hurt(dmg*(t.head?1.6:e.guardGun===4&&!(e.ice>0)?.48:1),d.x*80,14,d.z*80,t.head,t.part,Math.max(t.m??1,.5));}
     G.stats.hits+=n?1:0;if(n)G.hitMark();if(n>2)G.say(n+' with one shot');
     for(const[q,X,Y,Z]of props)if(q.alive){W.hurt(q,300,d.x*10,3,d.z*10);G.fx.sparks(X,Y,Z,-d.x,.3,-d.z,5,[.5,.9,1]);}
     this.beams.push({o:[o.x,o.y,o.z],d:[d.x,d.y,d.z],L,t:.38});for(let k=1;k<L;k+=1.6)G.fx.add(P.RING,o.x+d.x*k,o.y+d.y*k,o.z+d.z*k,0,.2,0,.3+k*.006,.05,.5,.6,2.6,4,.8);

@@ -6,8 +6,10 @@ import {propGeo} from './kit.js';
 import {clamp,damp,rnd,pick} from './util.js';
 import {P} from './fx.js';
 import {Target} from './space.js';
+import {flotilla} from './flotilla.js';
 import {Prize} from './prize.js';
 const MT=[.4,.5,0],DK=[.7,.5,0],CH=[.95,.25,0],GL=g=>[0,.5,g],HP=Math.PI/2;
+function pulsing(G,S,dt){if(G.opt.flashes===false||G.cin)return false;S.beacon=(S.beacon||0)-dt;if(S.beacon>0)return false;S.beacon=2;return true;}
 const live=G=>G.enemies.filter(e=>!e.gone).length;
 const mix=(o,m=1)=>{const L=[];for(const k in o)for(let i=0;i<Math.round(o[k]*m);i++)L.push(k);return L.sort(()=>Math.random()-.5);};
 const ROOMS=[
@@ -35,12 +37,62 @@ class Strafer{
 }
 
 export function capture(G){const W=G.world,op=G.op,S={stage:0,ph:'enter',t:0,q:[],sp:0,tot:1},P_=()=>G.player,Q=[],later=(t,f)=>Q.push({t,f}),name=op.name||'The ship',T=[],beams=[];
+  const crown=op.place==='crown'&&!op.raid,teach=op.place==='tin'&&!op.replay&&!op.raid,flight=flotilla(G);
   const far=i=>{const L=W.drops[i].filter(([x,z])=>Math.hypot(x-P_().x,z-P_().z)>6);return pick(L.length?L:W.drops[i]);};
   const drop=(k,i,o)=>{const[x,z]=far(i);return G.spawn(k,x+rnd(-1,1),z+rnd(-1,1),{drop:9+rnd(3),...o});};
   const mk=o=>{const t=new Target(G,o);T.push(t);return t;},links=()=>S.links?.filter(t=>t.alive)||[],gens=()=>S.gens?.filter(t=>t.alive)||[];
-  const setup=i=>{S.stage=i;S.ph='enter';const R=ROOMS[i];S.q=mix(R.foes,1.3*(op.foes||1));const I=mix(R.idle);S.tot=S.q.length+I.length;const D=[...W.drops[i]].sort(()=>Math.random()-.5);I.forEach((k,n)=>{const[x,z]=D[n%D.length];G.spawn(k,x+rnd(-1.5,1.5),z+rnd(-1.5,1.5),{idle:true,yaw:rnd(6.28)});});
+  const setup=i=>{S.stage=i;S.ph='enter';const R=ROOMS[i];S.q=mix(R.foes,1.3*(op.foes||1));if(op.shortage)S.q=S.q.map(k=>k==='heavy'||k==='hunter'&&Math.random()<.5?'trooper':k);
+    if(op.refit)S.q.push('heavy','crusher','hunter');
+    const opening=teach&&!i;
+    if(opening){
+      S.q=['hunter','trooper','reaper','trooper','grinder','trooper','trooper'];
+      S.sp=5;G.pickup('gun',7,-3,1);
+      for(const [x,z] of [[10,-3],[13,-3],[16,3],[18,4]])G.spawn('trooper',x,z,{idle:true,yaw:-HP});
+      W.prop('cryo',16,1.1,5.8);
+    }
+    const I=opening?[]:mix(R.idle);S.tot=S.q.length+I.length+(opening?4:0);const D=[...W.drops[i]].sort(()=>Math.random()-.5);I.forEach((k,n)=>{const[x,z]=D[n%D.length];G.spawn(k,x+rnd(-1.5,1.5),z+rnd(-1.5,1.5),{idle:true,yaw:rnd(6.28)});});
     for(const[g,x,z]of R.guns)if(!P_().own[g]){const a=W.free(x,z)?[x,z]:[...W.drops[i]].sort((p,q)=>Math.hypot(p[0]-x,p[1]-z)-Math.hypot(q[0]-x,q[1]-z))[0];G.pickup('gun',a[0],a[1],g);}
-    if(i===2&&op.flagship)shield();};
+    if(i===2&&op.flagship&&op.defences?.includes('shields'))shield();};
+  const tbase=()=>new Geo(.5).cyl(0,.6,0,2.2,2.7,1.5,0x3c4247,DK,{s:20}).cyl(0,1.6,0,1.5,1.7,.8,0x59605f,MT,{s:20}),thead=()=>{const g=new Geo(.5).box(0,2.4,0,2.4,1.5,2.6,0x5c5348,MT,{b:.25}).box(0,2.5,1.4,.9,.35,.2,0xff3018,GL(4));for(const s of[-1,1])g.cyl(s*.85,2.4,2.6,.19,.24,3.4,0x2b2f33,CH,{rx:HP,s:12}).cyl(s*.85,2.4,4.1,.3,.3,.5,0x1b1e21,DK,{rx:HP,s:12});return g;};
+  function batteries(){
+    S.ph='battery';
+    S.cells=[[18,-5],[26,8],[37,-10]].map(([x,z])=>mk({
+      kind:'flak',n:'Dorsal battery',at:[x,.7,z],h:[2.4,1.7,2.4],up:new THREE.Vector3(0,1,0),
+      geo:tbase(),head:thead(),stump:stub(),hp:op.shortage?430:620,boom:5,pts:1600000,
+      dead:t=>{G.freeze(.09);G.photos.want(10,'Breaking the Crown',.15);G.sound('bigGunFar',t);}
+    }));
+    for(const [x,z] of [[14,5],[32,-1],[37,9]])G.spawn('trooper',x,z,{idle:true});
+    G.pickup('gun',9,-3,3);
+    G.orders.give({icon:'break',head:'Crown of Scrap • Outer hull',text:'Silence the dorsal batteries',
+      sub:op.fleet?.length?op.fleet.join('  /  ')+' providing fire support':'Break through to the smelter',kill:S.cells});
+  }
+  // Each severed feed quenches one side of the smelter. The warning stays put
+  // while the player moves, and cutting the marked link cancels its discharge.
+  function smelter(dt,p){
+    if(G.cin||p.x<55||p.x>100||W.coreOff)return;
+    S.pour=(S.pour??4)-dt;
+    if(S.pour>0)return;
+    const a=S.hot??=links().sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];
+    if(!a||!a.alive){S.hot=null;S.warned=false;S.pour=2;return;}
+    if(!S.warned){G.sound('tele',a);S.warned=true;}
+    const x=(a.x+77)/2,z=(a.z)/2;
+    G.fx.add(P.RING,x,.14,z,0,0,0,.1,4,4,6,1,.18,.8);
+    if(S.pour> -1.6)return;
+    G.fx.streak(x,5,z,0,10,0,.6,9,3,.3);
+    G.fx.blast(x,.4,z,4,[1,.4,.1]);G.sound('boom',a);
+    if(Math.hypot(x-p.x,z-p.z)<3.8&&p.y<1.4)p.hurt(16,x,z);
+    for(const e of G.enemies)if(e.alive&&!e.boss&&Math.hypot(x-e.x,z-e.z)<4)e.hurt(160,0,5,0);
+    S.hot=null;S.pour=2.5;S.warned=false;
+  }
+  function opening(dt,p){
+    if(G.cin)return;
+    const t=S.guide=(S.guide||0)+dt,c=G.orders.cur;
+    const step=t<5&&!G.stats.dives?1:t<10&&!G.boot.known?2:t<18&&W.props.some(q=>q.hang&&q.x===17)?3:4;
+    if(c&&step!==S.lesson){
+      S.lesson=step;
+      c.set({sub:['','Hold Space to dive and slide past incoming fire','Press F to kick a robot through the line','Shoot the suspended cargo above the blue coolant tank',''][step]});
+    }
+  }
   // ---- launch bay: their fighters are still on the deck ----
   const fighters=W.props.filter(p=>p.t==='fighter'),parked=()=>fighters.filter(p=>p.alive).length;
   // ---- foundry: four links feed the core. Cut them and the whole ship goes onto emergency power ----
@@ -48,7 +100,7 @@ export function capture(G){const W=G.world,op=G.op,S={stage:0,ph:'enter',t:0,q:[
   const wire=()=>{S.links=[[68,-6],[86,-5.5],[68,6.5],[86,6]].map(([x,z])=>{[x,z]=spot(x,z);const t=mk({kind:'link',n:'Power link',at:[x,1.55,z],h:[.8,1.55,.8],hp:520,boom:4,geo:pylon(0xff7a24,3),stump:stub(),pts:700000,dead:linkDown});t.beam=new Beam(W,new THREE.Color(5,1.7,.4),.12);beams.push(t.beam);return t;});};
   function linkDown(t){t.beam.off();const n=links().length;G.freeze(.08,1);G.sound('lockGo',t,.8);if(n){W.core.material.color.multiplyScalar(.8);G.say(['','One link left','Two links left','The core is losing power'][n]);return;}powerCut();}
   const powerCut=quiet=>{W.coreOff=true;W.core.material.color.setRGB(.045,.012,.006);for(const l of W.coreL)W.grid.set(l,quiet?.12:.12);for(const l of W.dark)W.grid.set(l,0);if(quiet)return;
-    S.q.length=Math.min(S.q.length,9);S.tot=S.q.length+live(G)+1;G.slowT=1.3;G.shake(1);G.sound('coolantGo');G.sound('hullGroan',null,.8);G.fx.burst(77,5,0,9,[1,.5,.15]);for(const p of W.props.filter(p=>p.hang&&p.t==='ladle'))W.hurt(p,1,0,0,0);G.say('Core offline');for(const e of G.enemies)if(e.alive&&!e.boss)e.stun=Math.max(e.stun||0,1.6);
+    S.q.length=Math.min(S.q.length,9);S.tot=S.q.length+live(G)+1;G.snd.aftermath();G.slowT=1.3;G.shake(1);G.sound('coolantGo');G.sound('hullGroan',null,.8);G.fx.burst(77,5,0,9,[1,.5,.15]);for(const p of W.props.filter(p=>p.hang&&p.t==='ladle'))W.hurt(p,1,0,0,0);G.say(crown?'Planetary smelter offline':'Core offline');for(const e of G.enemies)if(e.alive&&!e.boss)e.stun=Math.max(e.stun||0,1.6);
     G.orders.give({icon:'kill',head:'The ship is on emergency power',text:'Clear the foundry'});};
   // ---- command deck of a flagship: two generators feed the captain's shield ----
   const shield=()=>{if(S.gens)return;S.gens=[-1,1].map(s=>{const t=mk({kind:'gen',n:'Shield generator',at:[150,2.15,s*10.4],h:[.85,1.55,.85],hp:900,boom:5,geo:pylon(0x4aa8ff,3.2),stump:stub(),pts:1200000,dead:genDown});t.off=true;return t;});};
@@ -68,14 +120,30 @@ export function capture(G){const W=G.world,op=G.op,S={stage:0,ph:'enter',t:0,q:[
     for(let i=0;i<5;i++)later(.3+i*.22,()=>G.fx.add(P.RING,152.6,1.9,0,0,0,0,.9,.4,9,.3,1,2.4,.8));later(.25,()=>G.shake(.5));
     later(2.6,()=>{const end=op.place==='crown'?'silence':op.flagship?'jump':'broadside';G.prize=S.prize=new Prize(G,{end,done:()=>G.win()});if(!S.prize.ok){G.win();return;}
       later(.5,()=>G.say(end==='silence'?'The war is over':end==='jump'?'On to the next galaxy':op.free===false?`${name} is yours`:'The ship is yours'));});};
-  return{S,T,start(n=0){const last=n>2;/* back at the last chair */n=Math.min(n,2);for(let i=0;i<n;i++)W.gate[i*2].locked=false;const[x,z]=W.entry[n];P_().x=x;P_().z=z;P_().yaw=HP;for(let i=0;i<n;i++)for(const q of ROOMS[i].guns)P_().give(q[0]);if(n<2)wire();else powerCut(true);if(n)S.fly=[];if(last){S.stage=2;S.ph='duel';for(const q of ROOMS[2].guns)P_().give(q[0]);later(1.5,()=>{if(!G.story.duel(won))won();});return;}setup(n);if(!n)G.orders.bonus({icon:'break',text:'Wreck both fighters',sub:'So nobody can chase you',kill:fighters,trail:false});},
+  return{S,T,start(n=0){const last=n>2;/* back at the last chair */n=Math.min(n,2);for(let i=0;i<n;i++)W.gate[i*2].locked=false;const[x,z]=W.entry[n];P_().x=x;P_().z=z;P_().yaw=HP;for(let i=0;i<n;i++)for(const q of ROOMS[i].guns)P_().give(q[0]);if(n<2)wire();else powerCut(true);if(n)S.fly=[];if(last){S.stage=2;S.ph='duel';for(const q of ROOMS[2].guns)P_().give(q[0]);later(1.5,()=>{if(!G.story.duel(won))won();});return;}if(crown&&!n){batteries();return;}
+      setup(n);
+      if(!n&&op.refit)later(2,()=>G.say('Reinforced garrison • Rebuilt hull'));
+      if(!n)G.orders.bonus({icon:'break',text:'Wreck both fighters',sub:'So nobody can chase you',kill:fighters,trail:false});},
     dispose(){S.prize?.dispose();G.prize=null;},
-    update(dt){S.t+=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();for(const t of T)t.update(dt);for(const f of S.fly||[])f.update(dt);
+    update(dt){flight(dt,S);S.t+=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();for(const t of T)t.update(dt);for(const f of S.fly||[])f.update(dt);
       for(const t of links()){t.beam.set({x:t.x,y:2.8,z:t.z},{x:77,y:5.6,z:0});if(Math.random()<dt*2)G.fx.bolt(t.x,2.7,t.z,t.x+rnd(-1,1),rnd(.5,2),t.z+rnd(-1,1));}
       if(S.bub?.visible){const b=G.boss,u=S.bub.material.uniforms;u.t.value+=dt;u.k.value=damp(u.k.value,0,7,dt);if(b){S.bub.position.set(b.x,b.y+3,b.z);S.bub.scale.set(3.6,4.1,3.6);for(const t of gens())t.beam?.set({x:t.x,y:3.4,z:t.z},{x:b.x,y:b.y+3.4,z:b.z});}}
+      if(W.coreOff&&pulsing(G,S,dt))G.fx.light(P_().x,3,P_().z,0xff3512,22,1.5,9);
       if(S.ph==='ours'){S.prize?.update(dt,dt);return;}
       const i=S.stage,R=ROOMS[i],n=live(G),p=P_(),inside=p.x>W.entry[i][0]-1.5;
-      if(S.ph==='enter'){corridor(i,p);if(inside){const cut=i===1;if(!S.told){S.told=1;G.orders.give(cut?{icon:'break',head:'Room 2 of 3',text:'Cut power to the core',sub:'Four links feed it',kill:S.links}:{icon:'kill',head:i?'Room 3 of 3':'Capture the bridge: room 1 of 3',text:R.goal});}if(!cut)G.goal(R.goal,null,`${S.q.length+n} left`,0);if(!G.calm||cut&&links().length<4)S.ph='fight';}}
+      if(S.ph==='battery'){
+        if(!S.cells.some(t=>t.alive)){
+          W.gate[0].locked=false;W.gate[0].hold=true;G.sound('gateOpen');G.shake(.55);
+          for(const e of G.enemies)if(e.alive)e.stun=3;
+          setup(1);G.checkpoint(1);
+          G.orders.give({icon:'go',head:'Hull breached',text:'Reach the planetary smelter',at:ROOMS[0].to,label:'Smelter'});
+          if(op.rescues){G.pickup('hp',41,2);G.pickup('ammo',41,-2);G.say('Supply drop from the evacuation fleet');}
+        }
+        return;
+      }
+      if(crown&&i===1)smelter(dt,p);
+      if(teach&&!i&&S.told&&['enter','fight'].includes(S.ph))opening(dt,p);
+      if(S.ph==='enter'){corridor(i,p);if(inside){const cut=i===1;if(!S.told){S.told=1;G.orders.give(cut?{icon:'break',head:'Room 2 of 3',text:crown?'Stop the planetary smelter':'Cut power to the core',sub:crown?'Sever the feeds. Stay clear of the pour rings':'Four links feed it',kill:S.links}:{icon:'kill',head:i?'Room 3 of 3':'Capture the bridge: room 1 of 3',text:R.goal});}if(!cut&&(!teach||i))G.goal(R.goal,null,`${S.q.length+n} left`,0);if(!G.calm||cut&&links().length<4)S.ph='fight';}}
       else if(S.ph==='fight'){const cut=i===1&&links().length;S.sp-=dt;if(cut){if(!S.q.length&&(S.more=(S.more||0)+1)<4)S.q=mix({trooper:3,hunter:2,reaper:1});const c=G.orders.cur;if(c)c.progress=1-S.links.reduce((a,t)=>a+Math.max(0,t.alive?t.hp/t.max:0),0)/4;}
         if(S.q.length&&S.sp<0&&n<(cut?14:R.cap)){S.sp=n<8?rnd(.5,1):rnd(1.2,2.2);for(let k=0;k<3&&S.q.length;k++){drop(S.q.pop(),i);}if(!cut&&S.q.length===Math.floor(S.tot*.35))G.say('Reinforcements inbound');}
         if(cut)return;G.goal(R.goal,null,`${S.q.length+n} left`,clamp(1-(S.q.length+n)/S.tot,0,1));

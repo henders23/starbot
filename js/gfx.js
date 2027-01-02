@@ -43,6 +43,8 @@ export function uber(tex,o={}){
         void main() {
         ${sk||o.loose?'':'#if 0'}
         if(uNr>0.){float nd=length(vViewPosition),nn=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));${sk?'vec2 nr=uRim.b>=uRim.r?vec2(.55,1.25):vec2(.9,max(2.,uNr));':'vec2 nr=vec2(.5*uNr,uNr);'}
+          float centre=1.-smoothstep(.06,.32,length(vViewPosition.xy)/max(.1,nd));
+          nr.y+=centre*uAim*.55;
           if(smoothstep(nr.x,nr.y,nd)<nn*.97+.01)discard;}
         ${sk||o.loose?'':'#endif'}`)
       .replace('#include <roughnessmap_fragment>',sk?`

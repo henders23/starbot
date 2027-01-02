@@ -37,7 +37,7 @@ export const TYPES={
 // what a place's mission says on the map: the type's own words, unless the place has better ones (q.as)
 export const words=(q,t,raid)=>({...TYPES[t],...(raid?RAIDED:q.as?.[t])});
 const RAIDED={n:'Counterattack',goal:'Hold on to the ship you captured.',aims:[['The first room they board','Hold it for two waves, then run to the next',[0,.05,0]]],beats:['They board from every side while the alarm is still going','Five waves with a different trouble in each: fire, no light, no gravity','Halfway through they cut in further along, and you have to beat them there','Beat the fifth wave and the ship is yours for good'],awe:'The lights go out and the whole room starts to glow.',note:'Lose and nothing is gone yet. You can try again until time runs out.'};
-export const GUNS=['Twin Hornets','Breaker','Skewer','Thresher','Sunlance','Yoink','Buzzkill','Event Horizon','Turncoat','Disco Fever'];
+export const GUNS=['Twin Hornets','Breaker','Thresher','Sunlance','Skewer','Buzzkill','Yoink','Event Horizon','Turncoat','Disco Fever'];
 export const DEF={escorts:['Escorts','Half as many reinforcements'],shields:['Shields','The boss starts without its shield'],guns:['Hull guns','Nothing shoots you on the way in'],alarm:['Alarm','The first room is caught off guard']};
 const n=(id,name,h,x,z,y,types,from,o)=>({id,name,hull:h.split(':')[0],len:+h.split(':')[1],x,z,y,types,from,...o});
 export const SECTORS=[

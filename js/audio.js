@@ -7,11 +7,22 @@ export class Audio{
     try{const c=this.ctx=new(window.AudioContext||window.webkitAudioContext)();
       this.out=c.createGain();this.out.gain.value=this.vol;const cp=c.createDynamicsCompressor();cp.threshold.value=-16;cp.ratio.value=7;cp.attack.value=.002;cp.release.value=.14;
       this.lp=c.createBiquadFilter();this.lp.type='lowpass';this.lp.frequency.value=19000;
-      this.sfx=c.createGain();this.sfx.connect(this.lp);this.mg=c.createGain();this.mg.gain.value=this.mus*.66;this.mg.connect(cp);this.dry=c.createGain();this.dry.connect(cp);this.lp.connect(cp);cp.connect(this.out);this.out.connect(c.destination);
+      this.sfx=c.createGain();this.sfx.connect(this.lp);this.mg=c.createGain();this.mg.gain.value=this.mus*.66;this.duck=c.createGain();this.duck.connect(cp);this.mg.connect(this.duck);this.dry=c.createGain();this.dry.connect(cp);this.lp.connect(this.duck);cp.connect(this.out);this.out.connect(c.destination);
       const n=c.sampleRate*2;this.nb=c.createBuffer(1,n,c.sampleRate);const d=this.nb.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
       const rl=c.sampleRate*1.3|0,rb=c.createBuffer(2,rl,c.sampleRate);for(let k=0;k<2;k++){const q=rb.getChannelData(k);for(let i=0;i<rl;i++)q[i]=(Math.random()*2-1)*Math.pow(1-i/rl,3.2);}
       const rv=c.createConvolver();rv.buffer=rb;const rg=c.createGain();rg.gain.value=.115;this.sfx.connect(rv);rv.connect(rg);rg.connect(this.lp);
       this.loading=this.bank.start();}catch(e){this.ctx=null;}}
+  aftermath(){
+    if(!this.duck)return;
+    const c=this.ctx,t=c.currentTime,g=this.duck.gain;
+    g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);
+    g.linearRampToValueAtTime(.16,t+.1);g.setTargetAtTime(1,t+.45,.34);
+    const ring=c.createOscillator(),a=c.createGain();
+    ring.frequency.setValueAtTime(1960,t);ring.frequency.exponentialRampToValueAtTime(1590,t+1.4);
+    a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(.014,t+.13);
+    a.gain.exponentialRampToValueAtTime(.0001,t+1.4);
+    ring.connect(a);a.connect(this.dry);ring.start(t);ring.stop(t+1.42);
+  }
   setMusic(v){this.mus=v;if(this.ctx)this.mg.gain.setTargetAtTime(v*.66,this.ctx.currentTime,.02);}
   setVol(v){this.vol=v;if(this.ctx)this.out.gain.value=v;}
   slow(ts,f){this.ts=ts;if(this.ctx){this.lp.frequency.setTargetAtTime(f>.3?1500:19000,this.ctx.currentTime,.08);}}
