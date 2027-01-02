@@ -42,7 +42,7 @@ export function uber(tex,o={}){
       .replace('void main() {',`uniform float uNr;
         void main() {
         ${sk?'':'#ifdef USE_INSTANCING'}
-        if(uNr>0.){float nd=length(vViewPosition),nn=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));${sk?'vec2 nr=uRim.b>uRim.r?vec2(.55,1.25):vec2(.9,max(2.,uNr));':'vec2 nr=vec2(.5*uNr,uNr);'}
+        if(uNr>0.){float nd=length(vViewPosition),nn=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));${sk?'vec2 nr=uRim.b>=uRim.r?vec2(.55,1.25):vec2(.9,max(2.,uNr));':'vec2 nr=vec2(.5*uNr,uNr);'}
           if(smoothstep(nr.x,nr.y,nd)<nn*.97+.01)discard;}
         ${sk?'':'#endif'}`)
       .replace('#include <roughnessmap_fragment>',sk?`

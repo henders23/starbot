@@ -32,6 +32,7 @@ import {Progress,missionXp,fit,power} from './upgrades.js';
 import {look} from './places/index.js';
 
 const $=i=>document.getElementById(i),v=new THREE.Vector3(),u=new THREE.Vector3(),m4=new THREE.Matrix4();
+const MINOR=/^(Missiles loose|Repair arm|Gravity failure|Live water|Regulator destroyed|Turbine loose|Rampage|Scrapyard|Total carnage|Unstoppable|Strike|Squad leader down|Pilot error|One down|That is one way|Mine now|Two for one|\d+ lost to space)|: [a-z ]+$| empty$| fitted$/;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('sb5_'+k))??d;}catch{return d;}},set(k,x){try{localStorage.setItem('sb5_'+k,JSON.stringify(x));}catch{}}};
 const DIFF={easy:{hp:.8,taken:.55,sp:.9,agg:.75,spread:1.35,tokens:4},normal:{hp:1,taken:.85,sp:1,agg:1,spread:1,tokens:6},hard:{hp:1.15,taken:1.35,sp:1.1,agg:1.4,spread:.75,tokens:9}};
 // maps that are the same every time, so their reflections are captured once
@@ -150,7 +151,10 @@ class Game{
   recoil(k){this.player.pitch=Math.min(1.15,this.player.pitch+k*.005);this.kick=Math.min(1,this.kick+k*.26);this.rv=Math.min(.9,this.rv+k*.42);this.rr+=rnd(-1,1)*k*.012;this.rz=Math.min(.45,this.rz+k*.13);}
   // a beat of stillness on a big hit, never often enough to feel like stutter
   freeze(t,hard){const n=performance.now();if(!hard&&n-(this.frT||0)<450)return;this.frT=n;this.hitStop=Math.max(this.hitStop,t);}
-  say(t){const e=$('say');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');}
+  // Only what you must act on takes the middle of the screen, one at a time. Colour commentary goes to the small list on the right, and nothing is said twice in a row.
+  say(t){if(!t)return;const n=performance.now(),M=this.said||(this.said=new Map());if(this.state==='play'&&n-(M.get(t)??-1e9)<9e3)return;M.set(t,n);if(M.size>60)M.delete(M.keys().next().value);
+    if(this.state==='play'&&MINOR.test(t)){this.ui.note(t);return;}clearTimeout(this.sayT);const w=(this.sayAt||0)+1100-n;if(w>0&&this.state==='play'){this.sayT=setTimeout(()=>this.shout(t),w);return;}this.shout(t);}
+  shout(t){this.sayAt=performance.now();const e=$('say');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');}
   goal(t,pos,sub,prog){this.orders.goal(t,pos,sub,prog);}
   spawn(n,x,z,o={}){if(!this.world.free(x,z)&&n!=='wasp')for(let i=0;i<40;i++){const a=rnd(6.28),r=.6+i*.12,X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(this.world.free(X,Z)){x=X;z=Z;break;}}
     const rm=this.world.roomAt(x,z);if(o.drop&&rm)o.drop=Math.min(o.drop,rm.h-1.5);const e=new(this.cls?.[n]||Enemy)(this,n,x,z,o);this.enemies.push(e);if(e.boss){if(this.snd.bank.entries[e.n+'In'])this.sound(e.n+'In');this.sound('musBoss');}if(o.drop){this.fx.blast2?.();this.fx.add(P.GLOW,x,o.drop+.8,z,0,0,0,.3,1.6,.3,4,2,1);this.calm=false;}return e;}
