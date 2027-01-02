@@ -12,14 +12,14 @@ float fbm(vec3 p){return n3(p)*.55+n3(p*2.1)*.28+n3(p*4.3)*.17;}`;
 const fireMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{k:{value:0},s:{value:rnd(50)},hot:{value:1}},
   vertexShader:`${NOISE}uniform float k,s;varying vec3 p;varying float f;void main(){p=position;float n=fbm(position*1.9+vec3(s,k*1.6,0.));vec3 q=position*(.72+n*.62);vec4 m=modelViewMatrix*vec4(q,1.);f=abs(dot(normalize(normalMatrix*normal),normalize(-m.xyz)));gl_Position=projectionMatrix*m;}`,
   fragmentShader:`${NOISE}uniform float k,s,hot;varying vec3 p;varying float f;void main(){float n=fbm(p*3.4+vec3(s,-k*2.2,k)),e=fbm(p*7.+vec3(-k*3.,s,0.));float eat=smoothstep(.35,1.,k);if(n*.7+e*.3<eat*.72)discard;float t=clamp(1.12-k*2.1+(e-.45)*1.5+(f-.5)*.5,0.,1.);
-    vec3 c=mix(vec3(.035,.03,.028),vec3(.9,.13,.015),smoothstep(.05,.4,t));c=mix(c,vec3(2.3,.72,.12),smoothstep(.35,.75,t));c=mix(c,vec3(4.2,2.6,1.1),smoothstep(.75,1.,t));float a=smoothstep(0.,.35,f)*(1.-smoothstep(.72,1.,k));gl_FragColor=vec4(c*hot,a);}`});
+    vec3 c=mix(vec3(.035,.03,.028),vec3(.9,.13,.015),smoothstep(.05,.4,t));c=mix(c,vec3(2.3,.72,.12),smoothstep(.35,.75,t));c=mix(c,vec3(4.2,2.6,1.1),smoothstep(.75,1.,t));float a=smoothstep(0.,.5,f)*(1.-smoothstep(.7,1.,k))*mix(smoothstep(.3,.75,n)*.55*(1.-k*.6),1.,smoothstep(.08,.4,t));gl_FragColor=vec4(c*hot,a);}`});
 const add=(vs,fs,o)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{a:{value:0},c:{value:new THREE.Vector3(1,.6,.3)}},vertexShader:vs,fragmentShader:fs,...o});
 const ringMat=()=>add('varying vec2 q;void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',`varying vec2 q;uniform float a;uniform vec3 c;void main(){float r=length(q),n=sin(atan(q.y,q.x)*23.+r*40.)*.5+.5;float e=smoothstep(.55,.97,r)*smoothstep(1.,.985,r);gl_FragColor=vec4(c*e*e*a*(.8+.35*n),1.);}`);
 const shellMat=()=>add('varying float f;void main(){vec4 m=modelViewMatrix*vec4(position,1.);f=max(0.,1.-abs(dot(normalize(normalMatrix*normal),normalize(-m.xyz))));gl_Position=projectionMatrix*m;}','varying float f;uniform float a;uniform vec3 c;void main(){gl_FragColor=vec4(c*pow(f,5.)*a,1.);}');
 const smooth=k=>k*k*(3-2*k),u=new THREE.Vector3(),w=new THREE.Vector3(),X=new THREE.Vector3(1,0,0);
 export class Impact{
   // o.stand: where the player floats, in metres from the middle of the base
-  constructor(G,base,ship,o={}){this.G=G;this.B=base;this.S=ship;this.t=-4.2;this.d=BREAKS.starbase.ram;this.g=new THREE.Group();G.scene.add(this.g);this.balls=[];this.waves=[];this.ev=[];this.at=base.at;this.ate=0;this.hit=false;
+  constructor(G,base,ship,o={}){this.G=G;this.B=base;this.S=ship;this.t=-4.2;this.d=BREAKS.starbase.ram;this.g=new THREE.Group();G.world.scene.add(this.g);this.balls=[];this.waves=[];this.ev=[];this.at=base.at;this.ate=0;this.hit=false;
     this.ball=new THREE.IcosahedronGeometry(1,G.g.qn==='low'?12:22);this.disc=new THREE.RingGeometry(.5,1,120,1);this.sph=new THREE.IcosahedronGeometry(1,12);base.near();base.pow.value=1;
     const p=G.player,c=G.cam;[p.x,p.y,p.z]=(o.stand||[-900,330,-2250]).map((v,i)=>v+[this.at.x,this.at.y,this.at.z][i]);p.vx=p.vy=p.vz=0;p.pitch=0;G.space.adrift=true;G.space.wind=null;G.space.enter();this.p0=new THREE.Vector3(p.x,p.y,p.z);c.near=1.5;c.far=14000;c.updateProjectionMatrix();
     const R=ship.root;R.moving=true;for(const r of G.world.rooms)r.gone=r.blown=true;if(G.world.coneM)G.world.coneM.visible=false;
@@ -30,7 +30,7 @@ export class Impact{
     E(.5,()=>this.fire(...L(-980,30,60),150,2.8));E(1.2,()=>this.fire(...L(-780,-20,-50),130,2.6));E(1.9,()=>this.fire(...L(-560,10,40),150,2.8));
     // into the keep
     E(2.75,()=>{G.space.flash=.6;G.shake(1);this.boom(1.6);this.fire(...L(-235,20,0),300,4);ring(L(-240,20,0),X,1400,2,[1.5,.75,.35],1);});
-    E(3.5,()=>ship.blow(ship.at.x,ship.at.y,ship.at.z));ship.on(k=>{if(k==='blown')for(const s of ship.sets)if(s.mesh)s.mesh.visible=false;});
+    E(3.5,()=>ship.blow(ship.at.x,ship.at.y,ship.at.z));
     // out of the far side
     E(4.1,()=>{G.slowT=1.2;G.space.flash=.5;G.shake(.9);this.boom(1.4);this.fire(...L(270,10,0),290,4);this.fire(...L(420,-10,30),170,3);ring(L(260,10,0),X,1200,1.8,[1.5,.8,.4],1);});
     for(const[t,x,y,z,r]of[[4.7,80,260,-120,150],[5,-120,-130,-90,160],[5.3,60,420,40,140],[5.6,-60,560,-30,130],[5.85,40,720,20,120]])E(t,()=>{this.fire(...L(x,y,z),r,2.6);G.shake(.5);this.boom(.9);});
@@ -59,6 +59,7 @@ export class Impact{
     B.pow.value=this.dark===2?.25:this.dark?Math.max(.02,B.pow.value-dt*4):t>2.8?.55+.45*Math.sign(Math.sin(t*31)*Math.sin(t*17)+.25):1;
     for(let i=this.balls.length-1;i>=0;i--){const b=this.balls[i];b.t+=dt;const k=b.t/b.life;if(k>=1){this.g.remove(b.m);b.m.material.dispose();this.balls.splice(i,1);continue;}b.m.material.uniforms.k.value=k;b.m.scale.setScalar(b.r*(1-Math.pow(1-Math.min(1,k*1.25),3.2)+.05+k*.25));}
     for(let i=this.waves.length-1;i>=0;i--){const b=this.waves[i];b.t+=dt;const k=b.t/b.life;if(k>=1){this.g.remove(b.m);b.m.material.dispose();this.waves.splice(i,1);continue;}const e=1-Math.pow(1-k,1.7);b.m.scale.setScalar(b.r*(b.dir>0?.02+e:1.02-k));b.m.material.uniforms.a.value=b.pow*(b.dir>0?Math.pow(1-k,1.6):Math.sin(k*3.14)*.5);}
+    if(this.S.end?.done&&!this.bare){this.bare=1;for(const s of this.S.sets)if(s.mesh)s.mesh.visible=false;} // decks and cabins are too small to see from here
     // the wave reaches the player
     const T=t-this.d.end;if(T>1.15&&!this.felt){this.felt=1;G.shake(1);G.space.flash=.25;this.boom(1.6);p.vx+=rnd(-3,3);p.vz-=26;p.vy+=7;for(let i=0;i<50;i++)G.fx.add(P.SPARK,p.x+rnd(-60,60),p.y+rnd(-40,40),p.z+rnd(0,160),rnd(-20,20),rnd(-20,20),-rnd(160,420),rnd(.5,1.6),.14,.05,11,6,2.5,1,0,0);}
     if(T>1.2&&T<7&&Math.random()<dt*40)G.fx.add(P.SPARK,p.x+rnd(-70,70),p.y+rnd(-40,40),p.z+150,rnd(-12,12),rnd(-12,12),-rnd(90,260),rnd(.8,2),rnd(.05,.2),.03,10,5.5,2,1,0,0);
@@ -70,7 +71,7 @@ export class Impact{
     const k=smooth(clamp((t+.55)/4.6,0,1)),e=clamp((t-this.d.end)/1.6,0,1);w.set(A.x-1060+k*1090,A.y+40+k*210,A.z);u.set(p.x,p.y+1.2,p.z);const d=w.clone().sub(u).normalize();
     // over the player's shoulder
     c.position.copy(u).addScaledVector(d,-(6.4+e*3));c.position.x+=d.z*(1.9+k*1.5);c.position.z-=d.x*(1.9+k*1.5);c.position.y+=.5+k*.5;c.fov=40+k*16+smooth(e)*10;c.lookAt(w);}
-  dispose(){this.G.scene.remove(this.g);this.ball.dispose();this.disc.dispose();this.sph.dispose();for(const b of[...this.balls,...this.waves])b.m.material.dispose();}
+  dispose(){this.g.removeFromParent();this.ball.dispose();this.disc.dispose();this.sph.dispose();for(const b of[...this.balls,...this.waves])b.m.material.dispose();}
 }
 const q4=new THREE.Quaternion();
 export const ENG=[[30,-62],[30,62],[55,0],[10,-30],[10,30]];

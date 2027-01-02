@@ -9,6 +9,7 @@ import {waves,raid,range} from './arena.js';
 const LIST=[
   {id:'capture',type:'capture',def:capture},
   {id:'wreck',type:'wreck',file:()=>import('./wreck.js')},
+  {id:'ram',type:'ram',file:()=>import('./ram.js')},
   {id:'raid',type:'raid',def:raid},
   {id:'survive',def:waves},
   {id:'range',def:range},

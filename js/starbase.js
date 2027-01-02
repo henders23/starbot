@@ -37,5 +37,5 @@ export class Starbase extends Ship{
   get pow(){return HULL.starbase.pow;} // how brightly its windows burn, 0 to 1
   // small and far away: the same base, drawn as if `dist` metres off in direction dir from the eye
   far(eye,dir,dist,show=900){const k=show/dist;this.group.scale.setScalar(k);this.group.position.copy(eye).addScaledVector(dir,show).addScaledVector(this.at,-k);}
-  near(){this.group.scale.setScalar(1);this.group.position.set(0,0,0);}
+  near(){this.group.visible=true;this.group.scale.setScalar(1);this.group.position.set(0,0,0);}
   ram(){const c=BREAKS.starbase.ram;this.track(c,()=>this.root);this.q.length=0;return c;}}

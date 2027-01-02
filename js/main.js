@@ -57,7 +57,7 @@ class Game{
     for(const[x,y,z,q]of w.cables||[]){if(!q)continue;const H=w.roomAt(x,z)?.h||10,c=new THREE.Mesh(cg,cm);c.scale.y=H-y;c.position.set(x,(H+y)/2,z);w.scene.add(c);w.anim.push(()=>{c.visible=q.alive&&q.hang;});}
     this.hz=new Hazards(this);this.sq=new Squads(this);this.rp=this.rv=this.rr=this.rz=0;this.ars?.dispose();this.ars=new Arsenal(this);
     this.player=new Player(this,w.start);fit(this.player);this.stats={shots:0,hits:0,kills:0,dives:0,bestCombo:0,space:0,t:0,wave:0,heads:0,gags:0};
-    this.mission=M.script(this,this.op);this.navT=0;this.calm=true;this.cam.far=w.ship?3000:900;this.cam.updateProjectionMatrix();this.skyG.ships.visible=!w.ship;if(w.ship)this.prime();}
+    this.mission=M.script(this,this.op);this.navT=0;this.calm=true;this.cam.near=.08;this.skyY=0;this.cam.far=w.ship?3000:900;this.cam.updateProjectionMatrix();this.skyG.ships.visible=!w.ship;if(w.ship)this.prime();}
   // upload the ship and build its shaders now, so the first time it is seen does not stutter
   prime(){const S=this.world.ship,c=this.cam,L=[S.group];S.group.traverse(o=>{if(!o.visible){o.visible=true;L.push(o);}});const g=this.g,w=g.main;this.scene.updateMatrixWorld(true);c.position.set(0,60,420);c.lookAt(0,0,0);c.updateMatrixWorld();g.r.setRenderTarget(w);g.r.render(this.scene,c);for(const o of L)if(o!==S.group)o.visible=false;S.group.visible=false;}
   // start here by torpedo. See js/arrival.js
@@ -304,7 +304,7 @@ class Game{
     this.ars.draw(B);this.pickups(dt);B.end();
     this.fx.update(dt,rdt,W.vents);
     const s=this.sun;const cx=Math.round((p.x+Math.sin(p.yaw)*6)*4)/4,cz=Math.round((p.z+Math.cos(p.yaw)*6)*4)/4;s.position.set(cx+3.5,20,cz+2.5);s.target.position.set(cx,0,cz);s.target.updateMatrixWorld();
-    this.skyG.position.copy(this.cam.position);this.skyG.rotation.y=Math.sin(performance.now()*.00001)*.1;
+    this.skyG.position.copy(this.cam.position);this.skyG.rotation.y=Math.sin(performance.now()*.00001)*.1+this.skyY;
     const m=this.g.mOut.uniforms;this.hurtA=damp(this.hurtA,p.alive?(p.hp<30&&!menu?.25:0):.8,3,rdt);m.fade.value=1+this.space.flash*9;m.slow.value=this.slowA;m.hurt.value=this.hurtA;m.kick.value=this.kick;m.time.value=performance.now()*.001;
     const hot=this.enemies.some(e=>e.alive&&e.state!=='idle');this.chaos=Math.max(0,(this.chaos||0)-rdt*.16);this.snd.calm=this.slowA>.5;this.snd.heat=damp(this.snd.heat,menu||this.state==='over'||this.state==='pause'?0:hot?(this.boss?.alive?1:clamp(.35+this.enemies.length*.022+this.chaos,0,1)):.15,1.5,rdt);this.snd.music();
     if(!menu)this.hud(rdt);}

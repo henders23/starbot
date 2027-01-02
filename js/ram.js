@@ -1,21 +1,21 @@
 // Mission: Ramming Speed. Take the bridge of an enemy warship, point it at an enemy starbase, burn the engines,
 // smash the controls so nobody can turn it, jump out through the window and watch it hit.
-// G.ramHull picks the ship ('machine' unless a mission map says 'raider'). Load with game.hull(kind) and loadStarbase(game.g) first, or call game.ram(kind).
+// op.hull picks the ship: a raider where the war map has one, otherwise the big freighter.
 import * as THREE from '../vendor/three.module.min.js';
 import {Geo} from './geo.js';
 import {clamp,damp,rnd,pick} from './util.js';
 import {P} from './fx.js';
 import {kit} from './levels.js';
-import {Ship} from './breakup.js';
+import {Ship,casing,HULL} from './breakup.js';
 import {Target} from './space.js';
 import {Starbase} from './starbase.js';
 import {Impact,ENG} from './impact.js';
 const HP=Math.PI/2,MT=[.4,.5,0],DK=[.7,.5,0],CH=[.95,.25,0],GL=g=>[0,.5,g],row=(f,a,b)=>{for(let i=a;i<b;i+=2)f(i+1);};
 // how big each ship is and where its bridge sits, so the rooms end up at the top of its tower
-export const HULLS={machine:{len:1000,at:[0,-118,0]},raider:{len:680,at:[0,-118,0]}};
+export const HULLS={machine:{len:1000,at:[0,-118,0]},raider:{len:680,at:[0,-66,0]}};
 const SPEED=330,LEFT=80;
 
-export function ramMap(w){
+export function ramMap(w,op={}){
   w.size(-162,-66,92,92);w.cables=[];w.grid0=1;
   const A=w.room('Magazine',-158,-62,36,36,11,'cargo'),C=w.room('Signal deck',-158,-26,36,44,11,'foundry'),B=w.room('Bridge',-122,-18,44,36,11,'bridge');
   w.areas=[A,C,B];row(x=>w.edge(x,-26,'open'),-142,-138);row(z=>w.edge(-122,z,'open'),-2,2);row(z=>w.edge(-78,z,'big'),-18,18);B.view=true;
@@ -39,10 +39,11 @@ export function ramMap(w){
   w.gateA=w.door(-140,-26,0,4,true,'cargo');w.gateB=w.door(-122,0,1,4,true,'bridge');
   w.drops=[[[-148,-54],[-134,-56],[-128,-40],[-150,-46],[-137,-34],[-144,-40],[-132,-48]],[[-152,-12],[-144,-10],[-136,-16],[-128,-10],[-128,10],[-144,8],[-152,12],[-136,6]],[[-118,-12],[-118,12],[-110,-7],[-110,7],[-103,0],[-95,-10],[-95,10],[-112,0]]];
   w.start={x:-140,z:-54,yaw:0};
-  w.ready=game=>{const k=HULLS[game.ramHull]?game.ramHull:'machine',H=HULLS[k];
+  w.ready=game=>{const k=/^frigate/.test(op.hull||'')&&HULL.raider?'raider':'machine',H=HULLS[k];
     const gone=new Set();for(const l of w.hash.values())for(const q of l)if(q.wall&&q.x0>-79&&q.x1<-77&&q.z0>-18.5&&q.z1<18.5)gone.add(q);for(const q of gone)w.remove(q);
     w.ship=new Ship(w,k,{len:H.len,at:H.at,keep:'aft',dense:[],carve:[[-159.5,-1.2,-63.5,-120.5,12.2,19.5],[-123,-1.2,-19.5,-70,12.2,19.5],[-80,-3,-26,60,30,26]]});
-    w.base=new Starbase(w,{at:[0,0,0]});w.base.mesh.renderOrder=-1;
+    casing(w.ship,[[-140,13,-22,41,2.4,86],[-160,5,-22,1.6,18,86],[-140,5,-64.5,41,18,1.6],[-140,5,20.5,41,18,1.6],[-119,5,-43,1.6,18,44],[-99,13,0,44,2.4,42],[-99,5,-20.5,44,18,1.6],[-99,5,20.5,44,18,1.6],[-130,16,-10,16,5,26],[-142,16.5,-40,12,6,16],[-134,22,-6,5,9,7],[-76.6,12.6,0,2,2.6,43],[-76.6,-1.2,0,2,2.2,43]]);
+    w.base=new Starbase(w,{at:[0,0,0]});{const s=w.ship,d=s.dispose.bind(s);s.dispose=()=>{d();w.base.dispose();};}
     // engine fire behind the ship: cones of light, lit when the engines are at full power
     const g=new THREE.ConeGeometry(1,1,18,1,true).rotateZ(HP).translate(-.5,0,0),q=g.attributes.position,a=new Float32Array(q.count*3);for(let i=0;i<q.count;i++){const f=Math.pow(clamp(1+q.getX(i),0,1),2.2);a[i*3]=.55*f;a[i*3+1]=.85*f;a[i*3+2]=1.5*f;}g.setAttribute('color',new THREE.BufferAttribute(a,3));
     w.plume=new THREE.Group();for(const[y,z]of ENG)for(const[r,l]of[[20,420],[10,230]]){const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false,fog:false}));m.material.color.setScalar(r>15?1.6:5);m.position.set(H.at[0]-H.len*.5+6,H.at[1]+y,H.at[2]+z);m.scale.set(l,r,r);w.plume.add(m);}w.plume.visible=false;w.scene.add(w.plume);};}
@@ -52,16 +53,17 @@ const CON=[['Helm',-87,0,1.9],['Throttle',-91,-10.5,1.5],['Navigation',-91,10.5,
 const desk=(big)=>{const s=big?1.25:1,g=new Geo(.5).box(0,-.55*s,0,1.5*s,1.5*s,3*s,0x343b43,DK,{b:.12}).box(.35*s,.5*s,0,.25,1.3*s,3.2*s,0x59636c,MT,{b:.08,rz:-.3}).box(.15*s,.52*s,0,.06,1*s,2.8*s,0x58c8ff,GL(1.5),{rz:-.3}).box(-.25*s,.24*s,0,1*s,.08,2.8*s,0x20262c,DK,{b:.02,rz:.12});for(let i=0;i<7;i++)g.box(-.3*s,.31*s,(-1.2+i*.4)*s,.3,.06,.2,i%3?0xffb050:0xff4028,GL(2.2),{rz:.12});for(const q of[-1,1])g.cyl(0,-.4*s,q*1.55*s,.14,.14,1.8*s,0x8c8f8c,MT,{s:10});if(big)g.ring(-.7,.75,0,.55,.08,0xd8a040,[.4,.5,.5],{ry:HP,s:24});return g;},
   ruin=()=>new Geo(.6).box(0,-1,0,1.4,.8,2.6,0x1c1a18,DK,{b:.15,rz:.07}).box(.3,-.5,.5,.5,.7,1,0x2a2422,DK,{b:.1,rz:.5,rx:.2}).box(-.2,-.5,-.7,.4,.5,.7,0x2a2422,DK,{b:.1,rz:-.4});
 
-export function ram(G){const W=G.world,S={stage:0,ph:'mag',t:0,sp:0,made:0,left:LEFT,turn:1.05,power:0,q:[]},p=()=>G.player,Q=[],T=[],later=(t,f)=>Q.push({t,f}),sc=()=>G.space,base=()=>W.base;
+export function ram(G,op={}){const NAME=op.place==='twin'?'Iron Hearth':op.free===false?'Slag Dock':'the starbase';const W=G.world,S={stage:0,ph:'mag',t:0,sp:0,made:0,left:LEFT,turn:1.05,power:0,q:[]},p=()=>G.player,Q=[],T=[],later=(t,f)=>Q.push({t,f}),sc=()=>G.space,base=()=>W.base;
   const near=()=>G.enemies.filter(e=>e.alive).length,ctl=()=>T.filter(t=>t.alive&&t.o.kind==='ctl'),panes=()=>T.filter(t=>t.alive&&t.o.kind==='pane'),dir=new THREE.Vector3(),eye=new THREE.Vector3();
+  const glass=W.mGlass.clone();glass.opacity=.06;glass.envMapIntensity=.22;
   const mk=o=>{const t=new Target(G,o);T.push(t);return t;};
   const spawnIn=(i,k,o={})=>{const L=W.drops[i].filter(([x,z])=>Math.hypot(x-p().x,z-p().z)>6),[x,z]=pick(L.length?L:W.drops[i]);return G.spawn(k,x+rnd(-1,1),z+rnd(-1,1),{drop:8+rnd(2),...o});};
   const crowd=(i,L)=>L.forEach((k,n)=>{const[x,z]=W.drops[i][n%W.drops[i].length];G.spawn(k,x+rnd(-1,1),z+rnd(-1,1),{idle:true,yaw:rnd(6.28)});});
   const give=(o)=>G.orders.give(o),open=d=>{d.locked=false;d.hold=true;G.sound('goal');};
   const wave=(i,max,cap,L)=>{const n=near();if(!G.calm&&S.sp<0&&S.made<max&&n<cap){S.sp=n<4?rnd(.4,.9):rnd(1.3,2.3);for(let k=0;k<2&&S.made<max;k++){S.made++;spawnIn(i,pick(L));}}};
   const phase=(ph)=>{S.ph=ph;S.t=0;S.sp=1;S.made=0;};
-  for(const[n,x,z]of CON)mk({kind:'ctl',n,at:[x,n==='Helm'?1.75:1.35,z],h:n==='Helm'?[1.1,1.35,1.9]:[.9,1.3,1.6],hp:620,boom:5,geo:desk(n==='Helm'),stump:ruin(),pts:2200000,dead:smashed}).off=true;
-  {const g=()=>new Geo(1).box(0,0,0,.08,8.6,3.9,0xffffff,[0,.1,0],{b:.01});for(let i=0;i<9;i++){const t=mk({kind:'pane',raw:1,n:'Window',at:[-78,5,-16+i*4],h:[.12,4.4,2],hp:60,glass:1,geo:g(),mat:W.mGlass,pts:60000,dead:burst});t.off=true;}}
+  for(const[n,x,z]of CON)mk({kind:'ctl',n,at:[x,n==='Helm'?1.75:1.35,z],h:n==='Helm'?[1.1,1.35,1.9]:[.9,1.3,1.6],hp:1500,boom:5,geo:desk(n==='Helm'),stump:ruin(),pts:2200000,dead:smashed}).off=true;
+  {const g=()=>new Geo(1).box(0,0,0,.08,8.6,3.9,0xffffff,[0,.1,0],{b:.01});for(let i=0;i<9;i++){const t=mk({kind:'pane',raw:1,n:'Window',at:[-78,5,-16+i*4],h:[.12,4.4,2],hp:60,glass:1,geo:g(),mat:glass,pts:60000,dead:burst});t.off=true;}}
   function smashed(t){const n=4-ctl().length;G.freeze(.12,1);G.shake(.7);G.say(['','Controls hit','Two down','One left','Nobody can stop it now'][n]);G.fx.light(t.x,t.y+1,t.z,0x80c0ff,160,.5,18);for(let i=0;i<8;i++)later(rnd(.1,1.4),()=>G.fx.sparks(t.x+rnd(-1,1),rnd(.4,2.5),t.z+rnd(-1.5,1.5),0,.6,0,10,[.6,.8,1],7));
     if(n===1)captain();if(n===4)getOut();}
   function captain(){if(S.cap)return;S.cap=1;later(1.2,()=>{const e=G.boss=G.spawn('marauder',-114,0,{drop:8});e.hp=e.max*=.62;G.intro(e);G.orders.bonus({text:'Destroy the captain',kill:[e],onDone(){G.stats.captain=1;}});});}
@@ -70,12 +72,12 @@ export function ram(G){const W=G.world,S={stage:0,ph:'mag',t:0,sp:0,made:0,left:
   const thrust=()=>{phase('smash');S.stage=2;for(const t of ctl())t.off=false;G.checkpoint(2);G.alarm=true;G.sound('alarm');G.shake(1);G.slowT=.5;G.say('Full thrusters');W.plume.visible=true;for(const e of G.enemies)if(e.alive&&!e.boss){e.vx-=9;e.stun=Math.max(e.stun||0,1.2);}for(const D of W.deb)for(const b of D.a)if(b.on){b.vx-=rnd(4,9);b.vy+=rnd(1,3);b.rest=false;}
     later(1.4,()=>give({text:'Smash the controls',sub:'So nobody can turn it round',icon:'break',kill:T.filter(t=>t.o.kind==='ctl')}));};
   // the starbase outside: where it is now, and how far
-  const sky=()=>{const a=S.turn,d=S.ph==='smash'||S.ph==='out'||S.ph==='fall'?Math.max(1700,S.left*SPEED+1700):LEFT*SPEED+1700;dir.set(Math.cos(a),-.012,Math.sin(a)).normalize();eye.copy(G.cam.position);G.skyY=-a;base().far(eye,dir,d,Math.min(d,7000));S.dist=d;};
+  const sky=()=>{const a=S.turn,d=S.ph==='smash'||S.ph==='out'||S.ph==='fall'?1700+15000*Math.pow(clamp(S.left/LEFT,0,1),1.25):16700;dir.set(Math.cos(a),-.012,Math.sin(a)).normalize();eye.copy(G.cam.position);G.skyY=-a;base().far(eye,dir,d,Math.min(d,7000));S.dist=d;base().group.visible=W.ship.group.visible;};
   const streaks=(dt,k)=>{if(Math.random()>dt*60*k)return;const c=G.cam.position,a=rnd(6.28),r=rnd(26,120);G.fx.add(P.SPARK,c.x+rnd(120,420),c.y+Math.sin(a)*r,c.z+Math.cos(a)*r,-rnd(500,900)*k,0,0,rnd(.5,.9),.09,.05,2.2,2.8,4,.8,0,0);};
   const begin=()=>{const I=G.impact=new Impact(G,base(),W.ship);S.I=I;S.ph='hit';W.plume.visible=false;for(const t of sc().targets)t.g.visible=false;for(const e of G.enemies)e.gone=true;G.orders.clear();G.alarm=false;};
-  return{S,T,dispose(){S.I?.dispose();G.skyY=0;},
-    start(cp=0){S.stage=cp;G.calm=cp>0;const q=p();if(cp){q.give(2);q.give(3);q.give(5);q.give(4);open(W.gateA);}if(cp>0)open(W.gateB);
-      if(!cp){G.arrive();crowd(0,['trooper','trooper','hunter','trooper','reaper','trooper','trooper']);crowd(1,['trooper','hunter','trooper','heavy','reaper','trooper']);G.pickup('gun',-146,-52,2);G.pickup('gun',-133,-37,3);G.pickup('gun',-136,-10,5);G.pickup('gun',-150,2,4);give({head:'Ramming Speed',text:'Fight to the bridge',sub:'Clear the magazine',icon:'kill'});}
+  return{S,T,
+    start(cp=0){S.stage=cp;G.cam.far=14000;G.cam.updateProjectionMatrix();G.calm=cp>0;const q=p();if(cp){q.give(2);q.give(3);q.give(5);q.give(4);open(W.gateA);}if(cp>0)open(W.gateB);
+      if(!cp){G.arrive();crowd(0,['trooper','trooper','hunter','trooper','reaper','trooper','trooper']);crowd(1,['trooper','hunter','trooper','heavy','reaper','trooper']);G.pickup('gun',-146,-52,2);G.pickup('gun',-133,-37,3);G.pickup('gun',-136,-10,5);G.pickup('gun',-150,2,4);give({head:'Ramming Speed',text:'Fight to the bridge',sub:`This ship is going through ${NAME}`,icon:'kill'});}
       else{q.x=cp===1?-126:-92;q.z=cp===1?0:4;q.yaw=HP;if(cp===1){crowd(2,['trooper','trooper','hunter','trooper','heavy','trooper']);helm();}else{S.turn=0;S.cap=1;thrust();}}
       sky();},
     update(dt){S.t+=dt;S.sp-=dt;for(let i=Q.length-1;i>=0;i--)if((Q[i].t-=dt)<=0)Q.splice(i,1)[0].f();const q=p(),n=near(),O=G.orders.cur;

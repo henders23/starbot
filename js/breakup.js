@@ -126,6 +126,10 @@ function hullMat(H,gfx){const m=new THREE.MeshStandardMaterial({map:H.map,normal
         #include <lights_fragment_maps>`);};
   m.customProgramCacheKey=()=>'hull'+(H.win||'');return m;}
 
+// plating around rooms that stand proud of the hull, in the hull's own paint. boxes: [x,y,z,w,h,d]. It belongs to section sec of the ship
+export function casing(ship,boxes,sec='aft'){const H=HULL[ship.kind],P=[],N=[],V=[],I=[];for(const[x,y,z,w,h,d]of boxes){const g=new THREE.BoxGeometry(w,h,d),p=g.attributes.position,n=g.attributes.normal,o=P.length/3;for(let i=0;i<p.count;i++){const X=p.getX(i)+x,Y=p.getY(i)+y,Z=p.getZ(i)+z;P.push(X,Y,Z);N.push(n.getX(i),n.getY(i),n.getZ(i));V.push((Math.abs(n.getX(i))>.5?Z:X)/40,(Math.abs(n.getY(i))>.5?Z:Y)/40);}for(const i of g.index.array)I.push(o+i);}
+  const g=new THREE.BufferGeometry(),c=ship.at;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(V,2));g.setAttribute('aPc',new THREE.Float32BufferAttribute(new Float32Array(P.length/3),1));g.setAttribute('aEdge',new THREE.Float32BufferAttribute(new Float32Array(P.length/3),1));g.setIndex(I);
+  const S=new Shards([[c.x,c.y,c.z]],ship.body[sec]),m=new THREE.Mesh(g,shardMat(hullMat(H,ship.w.gfx),S));m.frustumCulled=false;ship.group.add(m);ship.sets.push({S,sec:[sec],mesh:m,all:sec});return m;}
 // ---------- ships ----------
 // Break points agreed with the campaign map, for a ship one unit long with its bow at +0.5.
 export const CUTS={guns:.2,reactor:-.04,engine:-.29};
