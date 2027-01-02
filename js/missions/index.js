@@ -13,6 +13,7 @@ const LIST=[
   {id:'remix',quick:['Board a new ship', 'Three rooms, laid out differently each time'],type:'capture',def:remix},
   {id:'wreck',quick:['Wreck the warship', 'Tear it apart, piece by piece, then get out'],type:'wreck',file:()=>import('./wreck.js')},
   {id:'ram',quick:['Ramming Speed','Steal a warship, aim it at a starbase, get off in time'],type:'ram',file:()=>import('./ram.js')},
+  {id:'maze',quick:['The Labyrinth','One enormous spider, and your guns only slow it down'],type:'maze',places:['lamp'],file:()=>import('./maze.js')},
   {id:'gladiator',quick:['Gladiator','Dropped unarmed in a pit. Win the crowd and it throws you guns'],type:'arena',file:()=>import('./gladiator.js')},
   {id:'dinos',quick:['Dinosaur pit', 'A raptor pack, the Ram and the Tyrant'],file:()=>import('./dinos.js')},
   {id:'franken',quick:['Patchwork','Kill the captain. Then burn what it is rebuilding itself from'],type:'franken',file:()=>import('./franken.js')},
